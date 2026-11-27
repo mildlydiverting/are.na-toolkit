@@ -4911,10 +4911,13 @@ async function exportPngDots(state, withBackground) {
     ]);
   }
 
-  function proportionBar() {
-    const items = applyFloor(S.palette.map(c => ({ hex: c.hex, proportion: c.proportion })), 0.01);
-    return h('div', { className: 'prop-bar', role: 'img', 'aria-label': `Share of the image each colour covers: ${S.palette.map(c => `${c.hex} ${Math.round(c.proportion * 100)}%`).join(', ')}` },
-      items.map(it => h('span', { style: { flex: String(it.proportion), background: it.hex }, title: `${it.hex} · ${Math.round(it.proportion * 100)}%` })));
+  // One bar for either palette. `label(c)` names a colour in the tooltip and the screen-reader text.
+  // Base colours get a 1% floor here; semantic proportions already carry a 5% floor from swatchProportions.
+  function proportionBar(colours, label, floor) {
+    const pct = (c) => Math.round(c.proportion * 100);
+    const items = floor ? applyFloor(colours.map(c => ({ ...c })), floor) : colours;
+    return h('div', { className: 'prop-bar', role: 'img', 'aria-label': `Share of the image each colour covers: ${colours.map(c => `${label(c)} ${pct(c)}%`).join(', ')}` },
+      items.map(it => h('span', { style: { flex: String(it.proportion), background: it.hex }, title: `${label(it)} · ${pct(it)}%` })));
   }
 
   function renderResults() {
@@ -4925,10 +4928,11 @@ async function exportPngDots(state, withBackground) {
       return resultsEl.replaceChildren(ATK.StatusMessage({ tone: 'info', children: 'Extracting colours…' }));
     }
     resultsEl.replaceChildren(
-      proportionBar(),
+      proportionBar(S.palette, c => c.hex, 0.01),
       h('div', { className: 'swatch-grid' }, S.palette.map(c => swatchCard(c, `${c.hex} · ${Math.round(c.proportion * 100)}%`))),
       S.semantic.length ? h('h2', null, 'Semantic palette') : null,
       S.semantic.length ? h('p', { className: 'muted' }, 'Six roles picked from the same image. Read-only here; you can include them when you export.') : null,
+      S.semantic.length ? proportionBar(S.semantic, c => `${c.role} ${c.hex}`) : null,
       S.semantic.length ? h('div', { className: 'swatch-grid' }, S.semantic.map(c => swatchCard(c, `${c.role} · ${c.hex}`))) : null,
     );
   }
