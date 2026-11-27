@@ -543,21 +543,28 @@
       items.map(it => h('span', { style: { flex: String(it.proportion), background: it.hex }, title: `${label(it)} · ${pct(it)}%` })));
   }
 
+  // The results panel's contents. Built straight into the panel when the step is drawn (it isn't on the
+  // page yet then), and redrawn by renderResults() when the extraction or the names change.
+  function resultsContent() {
+    if (extractError) return [ATK.StatusMessage({ tone: 'error', label: 'Extraction', children: extractError })];
+    if (!S.palette.length) return [ATK.StatusMessage({ tone: 'info', children: 'Extracting colours…' })];
+    const semantic = S.semantic.length ? [
+      h('h2', null, 'Semantic palette'),
+      h('p', { className: 'muted' }, 'Six roles picked from the same image. Read-only here; you can include them when you export.'),
+      proportionBar(S.semantic, c => `${c.role} ${c.hex}`),
+      h('div', { className: 'swatch-grid' }, S.semantic.map(c => swatchCard(c, `${c.role} · ${c.hex}`))),
+    ] : [];
+    return [
+      proportionBar(S.palette, c => c.hex, 0.01),
+      h('div', { className: 'swatch-grid' }, S.palette.map(c => swatchCard(c, `${c.hex} · ${Math.round(c.proportion * 100)}%`))),
+      ...semantic,
+    ];
+  }
+
   function renderResults() {
     if (!resultsEl || !resultsEl.isConnected) return;
     if (continueBtn) continueBtn.disabled = !S.palette.length;
-    if (extractError) return resultsEl.replaceChildren(ATK.StatusMessage({ tone: 'error', label: 'Extraction', children: extractError }));
-    if (!S.palette.length) {
-      return resultsEl.replaceChildren(ATK.StatusMessage({ tone: 'info', children: 'Extracting colours…' }));
-    }
-    resultsEl.replaceChildren(
-      proportionBar(S.palette, c => c.hex, 0.01),
-      h('div', { className: 'swatch-grid' }, S.palette.map(c => swatchCard(c, `${c.hex} · ${Math.round(c.proportion * 100)}%`))),
-      S.semantic.length ? h('h2', null, 'Semantic palette') : null,
-      S.semantic.length ? h('p', { className: 'muted' }, 'Six roles picked from the same image. Read-only here; you can include them when you export.') : null,
-      S.semantic.length ? proportionBar(S.semantic, c => `${c.role} ${c.hex}`) : null,
-      S.semantic.length ? h('div', { className: 'swatch-grid' }, S.semantic.map(c => swatchCard(c, `${c.role} · ${c.hex}`))) : null,
-    );
+    resultsEl.replaceChildren(...resultsContent());
   }
 
   function stepBase() {
@@ -586,11 +593,10 @@
     const navRow = nav({ back: true, next: { label: 'Continue →', disabled: !S.palette.length, onClick: advance } });
     continueBtn = navRow.lastElementChild;
 
+    resultsEl.replaceChildren(...resultsContent());   // "Extracting colours…" until the first extraction lands
     if (S.palette.length) {
-      renderResults();
       if ([...S.palette, ...S.semantic].some(c => c.name === undefined)) loadNames();
     } else {
-      renderResults();                          // shows "Extracting colours…" first
       extractTimer = setTimeout(runExtraction, 30);
     }
 
@@ -634,19 +640,25 @@
     ]);
   }
 
-  function renderRamps() {
-    if (!rampsEl || !rampsEl.isConnected) return;
+  // The ramps panel's contents. Built straight into the panel when the step is drawn (it isn't on the
+  // page yet then), and redrawn by renderRamps() when a control changes.
+  function rampsContent() {
     if (!S.ramps.enabled) {
-      return rampsEl.replaceChildren(ATK.StatusMessage({ tone: 'info', children: 'Ramps are off. The export will carry the base colours only.' }));
+      return [ATK.StatusMessage({ tone: 'info', children: 'Ramps are off. The export will carry the base colours only.' })];
     }
     if (!S.palette.length) {
-      return rampsEl.replaceChildren(ATK.StatusMessage({ tone: 'info', children: 'There is no base palette yet. Go back to Base palette first.' }));
+      return [ATK.StatusMessage({ tone: 'info', children: 'There is no base palette yet. Go back to Base palette first.' })];
     }
     computeRamps();
-    rampsEl.replaceChildren(
+    return [
       h('p', { className: 'muted' }, 'Dot marks the colour taken from the image. Click any tone to copy its hex.'),
       ...S.palette.map((c, i) => rampRow(c, S.ramps.result[i])),
-    );
+    ];
+  }
+
+  function renderRamps() {
+    if (!rampsEl || !rampsEl.isConnected) return;
+    rampsEl.replaceChildren(...rampsContent());
   }
 
   function stepRamps() {
@@ -675,7 +687,7 @@
     });
     controls.hidden = !r.enabled;
 
-    renderRamps();
+    rampsEl.replaceChildren(...rampsContent());
     return [
       h('h2', null, 'Ramps'),
       h('p', { className: 'muted' }, 'Optional. Each base colour gets a ramp from light to dark, with its hue kept and its own tone left exactly as extracted.'),

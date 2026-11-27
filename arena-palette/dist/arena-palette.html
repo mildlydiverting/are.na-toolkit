@@ -2960,10 +2960,7 @@ function blockResult(digits) {
 
 </script>
 <script>
-// colour.js: pure colour maths — hex/RGB/HSL conversion, HSL tints and shades, text colour.
-
-const TINT_STEPS = 3;
-const SHADE_STEPS = 3;
+// colour.js: pure colour maths — hex/RGB/HSL conversion and text colour. Ramps are OKLCH, in ramps.js.
 
 // ── COLOUR UTILITIES ──────────────────────────────────────────────────────────
 function rgbToHex([r,g,b]) {
@@ -2995,28 +2992,6 @@ function rgbToHsl([r,g,b]) {
     }
   }
   return [Math.round(h*360), Math.round(s*100), Math.round(l*100)];
-}
-
-function hslToRgb(h, s, l) {
-  s /= 100; l /= 100;
-  const k = n => (n + h/30) % 12;
-  const a = s * Math.min(l, 1-l);
-  const f = n => l - a * Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n), 1)));
-  return [Math.round(f(0)*255), Math.round(f(8)*255), Math.round(f(4)*255)];
-}
-
-function makeTintsShades(rgb) {
-  const [h, s, l] = rgbToHsl(rgb);
-  const tints = [], shades = [];
-  for (let i = TINT_STEPS; i >= 1; i--) {
-    const newL = Math.min(95, l + (i * (95 - l) / (TINT_STEPS + 1)));
-    tints.push(hslToRgb(h, s, newL));
-  }
-  for (let i = 1; i <= SHADE_STEPS; i++) {
-    const newL = Math.max(5, l - (i * l / (SHADE_STEPS + 1)));
-    shades.push(hslToRgb(h, s, newL));
-  }
-  return { tints, shades };
 }
 
 function textColour(rgb) {
@@ -5039,21 +5014,28 @@ async function exportPngStars(state) {
       items.map(it => h('span', { style: { flex: String(it.proportion), background: it.hex }, title: `${label(it)} · ${pct(it)}%` })));
   }
 
+  // The results panel's contents. Built straight into the panel when the step is drawn (it isn't on the
+  // page yet then), and redrawn by renderResults() when the extraction or the names change.
+  function resultsContent() {
+    if (extractError) return [ATK.StatusMessage({ tone: 'error', label: 'Extraction', children: extractError })];
+    if (!S.palette.length) return [ATK.StatusMessage({ tone: 'info', children: 'Extracting colours…' })];
+    const semantic = S.semantic.length ? [
+      h('h2', null, 'Semantic palette'),
+      h('p', { className: 'muted' }, 'Six roles picked from the same image. Read-only here; you can include them when you export.'),
+      proportionBar(S.semantic, c => `${c.role} ${c.hex}`),
+      h('div', { className: 'swatch-grid' }, S.semantic.map(c => swatchCard(c, `${c.role} · ${c.hex}`))),
+    ] : [];
+    return [
+      proportionBar(S.palette, c => c.hex, 0.01),
+      h('div', { className: 'swatch-grid' }, S.palette.map(c => swatchCard(c, `${c.hex} · ${Math.round(c.proportion * 100)}%`))),
+      ...semantic,
+    ];
+  }
+
   function renderResults() {
     if (!resultsEl || !resultsEl.isConnected) return;
     if (continueBtn) continueBtn.disabled = !S.palette.length;
-    if (extractError) return resultsEl.replaceChildren(ATK.StatusMessage({ tone: 'error', label: 'Extraction', children: extractError }));
-    if (!S.palette.length) {
-      return resultsEl.replaceChildren(ATK.StatusMessage({ tone: 'info', children: 'Extracting colours…' }));
-    }
-    resultsEl.replaceChildren(
-      proportionBar(S.palette, c => c.hex, 0.01),
-      h('div', { className: 'swatch-grid' }, S.palette.map(c => swatchCard(c, `${c.hex} · ${Math.round(c.proportion * 100)}%`))),
-      S.semantic.length ? h('h2', null, 'Semantic palette') : null,
-      S.semantic.length ? h('p', { className: 'muted' }, 'Six roles picked from the same image. Read-only here; you can include them when you export.') : null,
-      S.semantic.length ? proportionBar(S.semantic, c => `${c.role} ${c.hex}`) : null,
-      S.semantic.length ? h('div', { className: 'swatch-grid' }, S.semantic.map(c => swatchCard(c, `${c.role} · ${c.hex}`))) : null,
-    );
+    resultsEl.replaceChildren(...resultsContent());
   }
 
   function stepBase() {
@@ -5082,11 +5064,10 @@ async function exportPngStars(state) {
     const navRow = nav({ back: true, next: { label: 'Continue →', disabled: !S.palette.length, onClick: advance } });
     continueBtn = navRow.lastElementChild;
 
+    resultsEl.replaceChildren(...resultsContent());   // "Extracting colours…" until the first extraction lands
     if (S.palette.length) {
-      renderResults();
       if ([...S.palette, ...S.semantic].some(c => c.name === undefined)) loadNames();
     } else {
-      renderResults();                          // shows "Extracting colours…" first
       extractTimer = setTimeout(runExtraction, 30);
     }
 
@@ -5130,19 +5111,25 @@ async function exportPngStars(state) {
     ]);
   }
 
-  function renderRamps() {
-    if (!rampsEl || !rampsEl.isConnected) return;
+  // The ramps panel's contents. Built straight into the panel when the step is drawn (it isn't on the
+  // page yet then), and redrawn by renderRamps() when a control changes.
+  function rampsContent() {
     if (!S.ramps.enabled) {
-      return rampsEl.replaceChildren(ATK.StatusMessage({ tone: 'info', children: 'Ramps are off. The export will carry the base colours only.' }));
+      return [ATK.StatusMessage({ tone: 'info', children: 'Ramps are off. The export will carry the base colours only.' })];
     }
     if (!S.palette.length) {
-      return rampsEl.replaceChildren(ATK.StatusMessage({ tone: 'info', children: 'There is no base palette yet. Go back to Base palette first.' }));
+      return [ATK.StatusMessage({ tone: 'info', children: 'There is no base palette yet. Go back to Base palette first.' })];
     }
     computeRamps();
-    rampsEl.replaceChildren(
+    return [
       h('p', { className: 'muted' }, 'Dot marks the colour taken from the image. Click any tone to copy its hex.'),
       ...S.palette.map((c, i) => rampRow(c, S.ramps.result[i])),
-    );
+    ];
+  }
+
+  function renderRamps() {
+    if (!rampsEl || !rampsEl.isConnected) return;
+    rampsEl.replaceChildren(...rampsContent());
   }
 
   function stepRamps() {
@@ -5171,7 +5158,7 @@ async function exportPngStars(state) {
     });
     controls.hidden = !r.enabled;
 
-    renderRamps();
+    rampsEl.replaceChildren(...rampsContent());
     return [
       h('h2', null, 'Ramps'),
       h('p', { className: 'muted' }, 'Optional. Each base colour gets a ramp from light to dark, with its hue kept and its own tone left exactly as extracted.'),

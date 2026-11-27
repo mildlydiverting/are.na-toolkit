@@ -1,7 +1,4 @@
-// colour.js: pure colour maths — hex/RGB/HSL conversion, HSL tints and shades, text colour.
-
-export const TINT_STEPS = 3;
-export const SHADE_STEPS = 3;
+// colour.js: pure colour maths — hex/RGB/HSL conversion and text colour. Ramps are OKLCH, in ramps.js.
 
 // ── COLOUR UTILITIES ──────────────────────────────────────────────────────────
 export function rgbToHex([r,g,b]) {
@@ -33,28 +30,6 @@ export function rgbToHsl([r,g,b]) {
     }
   }
   return [Math.round(h*360), Math.round(s*100), Math.round(l*100)];
-}
-
-export function hslToRgb(h, s, l) {
-  s /= 100; l /= 100;
-  const k = n => (n + h/30) % 12;
-  const a = s * Math.min(l, 1-l);
-  const f = n => l - a * Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n), 1)));
-  return [Math.round(f(0)*255), Math.round(f(8)*255), Math.round(f(4)*255)];
-}
-
-export function makeTintsShades(rgb) {
-  const [h, s, l] = rgbToHsl(rgb);
-  const tints = [], shades = [];
-  for (let i = TINT_STEPS; i >= 1; i--) {
-    const newL = Math.min(95, l + (i * (95 - l) / (TINT_STEPS + 1)));
-    tints.push(hslToRgb(h, s, newL));
-  }
-  for (let i = 1; i <= SHADE_STEPS; i++) {
-    const newL = Math.max(5, l - (i * l / (SHADE_STEPS + 1)));
-    shades.push(hslToRgb(h, s, newL));
-  }
-  return { tints, shades };
 }
 
 export function textColour(rgb) {

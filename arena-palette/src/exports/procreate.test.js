@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { buildProcreatePalette, countProcreateSwatches, PROCREATE_SLOTS } from './procreate.js';
-import { fixtureCtx, hslRamps } from './export-fixture.js';
+import { fixtureCtx } from './export-fixture.js';
+
+// Seven-tone ramps for a longer palette; only the number of swatches matters to these tests.
+const sevenToneRamps = (palette) => palette.map(() => ({ steps: Array(7).fill('#808080'), markerIndex: 3 }));
 
 describe('buildProcreatePalette', () => {
   const slots = JSON.parse(buildProcreatePalette(fixtureCtx));
@@ -30,7 +33,7 @@ describe('buildProcreatePalette', () => {
 
   it('silently drops anything past 30 (v1.31 behaviour)', () => {
     const palette = Array.from({ length: 6 }, (_, i) => [i * 40, 100, 50]);
-    const many = { ...fixtureCtx, palette, proportions: [], ramps: hslRamps(palette) };
+    const many = { ...fixtureCtx, palette, proportions: [], ramps: sevenToneRamps(palette) };
     const out = JSON.parse(buildProcreatePalette(many));
     expect(out).toHaveLength(30);
     expect(out.every(Boolean)).toBe(true);
@@ -45,6 +48,6 @@ describe('buildProcreatePalette', () => {
     expect(countProcreateSwatches(fixtureCtx)).toBe(26);
     expect(countProcreateSwatches({ ...fixtureCtx, ramps: null })).toBe(5);
     const palette = Array.from({ length: 6 }, (_, i) => [i * 40, 100, 50]);
-    expect(countProcreateSwatches({ ...fixtureCtx, palette, ramps: hslRamps(palette) })).toBeGreaterThan(PROCREATE_SLOTS);
+    expect(countProcreateSwatches({ ...fixtureCtx, palette, ramps: sevenToneRamps(palette) })).toBeGreaterThan(PROCREATE_SLOTS);
   });
 });
