@@ -688,10 +688,9 @@
 
   /* ── Step 6: Export ───────────────────────────────────────── */
   // Text, swatch-file and PNG exports. "Base colours and ramps" adds the OKLCH ramps from step 5 (when they are on).
-  // PNGs still draw v1's three tints and three shades; they follow the ramps in the Phase 4 PNG rework.
   const exportRamps = () => (S.export.scope === 'all' && S.ramps.enabled ? rampsFor(S.palette, rampOpts()) : null);
   const exportCtx = () => buildExportContext({ image: S.image.block, palette: S.palette, semantic: S.export.semantic ? S.semantic : [], ramps: exportRamps() });
-  const pngState = () => ({ image: S.image.block, imageEl: S.image.img, palette: S.palette, semantic: S.export.semantic ? S.semantic : [] });
+  const pngState = () => ({ image: S.image.block, imageEl: S.image.img, palette: S.palette, semantic: S.export.semantic ? S.semantic : [], ramps: exportRamps() });
 
   async function runExport(label, fn) {
     try {
@@ -754,10 +753,11 @@
         }],
         ['Simple Colour Palette (JSON)', () => exportScp(exportCtx())],
       ]),
-      exportGroup('PNG', 'A reference card, or a grid of dots. These always show three tints and three shades, whatever you chose above.', [
+      exportGroup('PNG', 'A reference card, a grid of dots, or a scatter of are.na stars sized by how much of the image each colour covers. Dots and stars have transparent backgrounds.', [
         ['Bars', () => exportPngBars(pngState())],
         ['Dots', () => exportPngDots(pngState(), false)],
         ['Dots with image background', () => exportPngDots(pngState(), true)],
+        ['Stars', () => exportPngStars(pngState())],
       ]),
       h('div', { className: 'export-group' }, [
         h('h3', null, 'Copy'),
