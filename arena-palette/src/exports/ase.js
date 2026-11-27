@@ -13,6 +13,8 @@ export function downloadBinary(buffer, filename) {
 }
 
 // ── EXPORT — ASE (Adobe Swatch Exchange) ──────────────────────────────────────
+export const aseBaseGroupName = (ctx) => (ctx.blockId ? `arena block ${ctx.blockId}` : 'Base colours');
+
 export function buildAse(ctx) {
   const palette = ctx.palette;
   // ASE binary format — big-endian throughout
@@ -73,8 +75,8 @@ export function buildAse(ctx) {
   const blocks = [];
   let blockCount = 0;
 
-  // 1. Base colours group
-  blocks.push(...groupStartBlock('Base colours'));
+  // 1. Base colours group, named after the are.na block the image came from
+  blocks.push(...groupStartBlock(aseBaseGroupName(ctx)));
   blockCount++;
   palette.forEach((rgb, i) => {
     const baseHex = rgbToHex(rgb);

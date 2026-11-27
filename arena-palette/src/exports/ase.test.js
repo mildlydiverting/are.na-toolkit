@@ -33,7 +33,12 @@ describe('buildAse, base colours only', () => {
   it('has just the base and semantic groups', () => {
     const ase = readAse(buildAse({ ...fixtureCtx, ramps: null }));
     expect(ase.header.count).toBe(9); // 5 base + 4 semantic
-    expect(ase.blocks.filter(b => b.type === 0xC001).map(b => b.name)).toEqual(['Base colours', 'Semantic palette']);
+    expect(ase.blocks.filter(b => b.type === 0xC001).map(b => b.name)).toEqual(['arena block 123', 'Semantic palette']);
+  });
+
+  it('falls back to "Base colours" when there is no block id', () => {
+    const ase = readAse(buildAse({ ...fixtureCtx, ramps: null, blockId: null }));
+    expect(ase.blocks[0].name).toBe('Base colours');
   });
 });
 
@@ -62,7 +67,7 @@ describe('buildAse', () => {
   it('names the groups', () => {
     const groups = ase.blocks.filter(b => b.type === 0xC001).map(b => b.name);
     expect(groups).toEqual([
-      'Base colours', 'Semantic palette', '#ff0000 Red', '#0a141e', '#c8b45a Mustard',
+      'arena block 123', 'Semantic palette', '#ff0000 Red', '#0a141e', '#c8b45a Mustard',
     ]);
   });
 

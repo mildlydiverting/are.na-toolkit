@@ -336,6 +336,7 @@ export function buildExportContext({ image, palette, semantic = [], ramps = null
     ramps:       ramps ? ramps.map(r => ({ steps: [...r.steps], markerIndex: r.markerIndex })) : null,
     title:       image?.title || '',
     blockUrl:    image?.blockUrl || '',
+    blockId:     image?.id ?? null,
     channel:     slugName(image),
     slug:        exportSlug(image),
   };

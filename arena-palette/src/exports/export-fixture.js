@@ -21,6 +21,7 @@ export const fixtureCtx = {
   ramps:    hslRamps([[255, 0, 0], [10, 20, 30], [200, 180, 90]]),
   title:    'Test image',
   blockUrl: 'https://www.are.na/block/123',
+  blockId:  123,
   channel:  'chromatic-vwdupl8d0lk',
   slug:     'chromatic-block-123',
 };
