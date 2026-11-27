@@ -1,6 +1,6 @@
 # arena-palette: context note for new chat
 
-*Rewritten 26 November 2026 mid-way through the v2.0 migration (branch `arena-palette-v2`). Plan: `_notes/arena-palette-notes/arena-palette-v2-build-plan.md`. This file becomes `NOTES.md` when v2.0 ships.*
+*Rewritten 26 November 2026, updated 27 November, mid-way through the v2.0 migration (branch `arena-palette-v2`). Plan: `_notes/arena-palette-notes/arena-palette-v2-build-plan.md`. This file becomes `NOTES.md` when v2.0 ships.*
 
 ## What this is
 
@@ -16,8 +16,8 @@ v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplica
 | 2 Pick image | Built. Grid of 12 (a pasted block takes one slot, channels share the rest), per-slot Refresh and Lock, Refresh all (keeps locked), credit panel. A lone pasted block skips straight past this step. |
 | 3 Base palette | Built. Extraction settings, proportion bar, base swatches with colour names, read-only semantic palette. Click a swatch to copy its hex. |
 | 4 Edit | Placeholder. Phase 4. |
-| 5 Ramps | Placeholder. Phase 3. |
-| 6 Export | Built with v1's formats (hex, RGB, HSL, CSS, ASE, GPL, Procreate, Simple Colour Palette JSON, three PNGs, Copy all hex) and an "Include the semantic palette" tickbox. Tints and shades are always included for now. |
+| 5 Ramps | Built. "Generate tints and shades" tickbox (off by default), tones per colour (3–11, default 7), lightest (0.95) and darkest (0.20) lightness, hue rotation (±30°). One ramp per base colour, the extracted colour marked "tone N of M". Click a tone to copy its hex. Hue drift is not in the UI yet. |
+| 6 Export | Built with v1's formats (hex, RGB, HSL, CSS, ASE, GPL, Procreate, Simple Colour Palette JSON, three PNGs, Copy all hex) and an "Include the semantic palette" tickbox. A "What to include" choice (Base colours only / Base colours and ramps) appears once ramps are on; it feeds every text and palette-file format. **PNGs still draw v1's fixed 3 tints + 3 shades and ignore the choice** (Phase 4). |
 
 Saved in localStorage: sources, token (only while "Remember token" is ticked), extraction settings, and the theme (Neutral by default). v1's saved values are migrated once. Nothing about the palette itself is saved.
 
@@ -29,23 +29,35 @@ Saved in localStorage: sources, token (only while "Remember token" is ticked), e
 - `grid.js`: `planGridSlots`, how the 12 slots are shared between sources
 - `image-cache.js`: each image loads once
 - `extract.js`: Color Thief wrapper (`extractPalette(img, settings)`, `extractSwatches`, `swatchProportions`, `applyFloor`)
-- `colour.js`: hex / RGB / HSL conversion, HSL tints and shades, text colour
+- `colour.js`: hex / RGB / HSL conversion, HSL tints and shades (now only used by the PNG renderers), text colour
+- `ramps.js`: pure OKLCH ramps: `toneLadder`, `rampFor(hex, opts)` → `{ steps, markerIndex }`, `rampsFor(palette, opts)`. Uses the global `culori`; the extracted colour is kept verbatim at its marker. Hue drift is implemented (degrees per 1.0 of lightness, `hueDrift: { tint, shade }`) but has no control yet.
 - `names.js`: color.pizza lookup (`fetchColorNames`, `nameFor`, `nameKey`)
 - `storage.js`: keys, `loadPaletteStorage` (with the v1 migration), `savePaletteStorage`
 - `escape.js`: `escapeHtml`, `safeUrl`
 - `exports/`: `text.js` (hex, RGB, HSL, CSS, SCP, GPL, and `buildExportContext`), `ase.js`, `procreate.js`, `png.js`
-- `styles.css`: layout only. `third_party/color-thief.js`: Color Thief 3.5.0 (MIT)
+- `styles.css`: layout only. `third_party/`: Color Thief 3.5.0 (MIT) and culori 4.0.2 (MIT, `culori.min.js`, exposes the global `culori`), each with its licence
 - Tests sit beside the code (`*.test.js`; `npm test` from the repo root)
 
 Top-level names must be unique across all files, because the include resolver inlines them into one script. Build with `node arena-palette/build.js` (`--watch` rebuilds on save, `--docs` also copies to `docs/`). Preview with `python3 -m http.server 8000 --directory arena-palette/dist`.
 
 ## What's left (see the plan, section 10)
 
-- **Phase 3, Ramps:** `ramps.js` (OKLCH tone ladders with the extracted colour marked), the Ramps step, `buildExportContext` taking "Base only / Base + ramps".
-- **Phase 4:** Edit step (swatch editing, add, remove, reorder, lock), PNG renderers for any ramp length, PNG preview, colour-search links.
-- **Phase 5:** breakpoint pass, v2.0 version string and screenshot, README and NOTES.md, update `AGENTS.md`, push.
-- Native range sliders are used for two extraction settings because the design system has no Slider; propose one to the artifact before shipping.
+- **Phase 4:** rework the PNG renderers (`exports/png.js`) to take ramps of any length and honour Base only / Base + ramps (they are hard-wired to 3 + 3 cells); PNG preview on the Export step; colour-search links (`search-links.js`); the **Edit step** (swatch editing, add, remove, reorder, lock, reset to extracted). Locked colours must survive "Extract again".
+- **Hue drift:** try it on three real images from Kim's channels; keep the control or cut it and note why in NOTES.md.
+- **Colour names for ramp tones:** not looked up (ramp tones show hex only).
+- **Ramp settings are not saved** between sessions (the plan has them in `arena-palette-settings-v2`).
+- **Phase 5:** breakpoint pass, v2.0 version string and screenshot, `--docs` build, README, NOTES.md (replaces this file), update the `AGENTS.md` tool table, push.
+- Native range sliders are used for the extraction and ramp settings because the design system has no Slider; propose one to the artifact before shipping.
 - The layout of the extraction settings panel is a "revisit later".
+- Kim's todo list for this tool is `TODO-arena-palette.md` in the project's Dropbox folder (`are.na-toolkit-dbx`): ASE group name should be "arena block {id}" rather than "Base colours", plus a review of naming across palettes, blocks and downloads.
+
+## Handoff: picking this up in a new chat
+
+1. Read this file, then the plan (`claude/arena-palette-v2-build-plan.md` in Project knowledge), then `claude/arena-palette-v2-handoff.md`.
+2. Kim's rules: ask before changing code; be concise; British English; she commits (the shell has no git identity); `shared/ui/` is changed only with her go-ahead.
+3. `npm test` can't run in the agent's Linux shell (the Mac `node_modules` has a macOS binding), so verify pure functions with `node --input-type=module -e …` and ask Kim to run the suite.
+4. Preview: `python3 -m http.server 8000 --directory arena-palette/dist` must keep running. In a cloud session the built-in browser pane could not reach it the last time; if so, ask Kim to open it and report.
+5. Top-level names share one global scope in the built page, so keep them unique across files.
 
 ## Architecture facts worth keeping
 
@@ -57,7 +69,7 @@ Top-level names must be unique across all files, because the include resolver in
 - `applyFloor(items, minProp)` normalises proportions (1% floor for the bar, 5% for the semantic roles).
 - A palette entry is `{ hex, name, proportion, locked, source }`. `name` is `undefined` until looked up and `''` when color.pizza has no name.
 - **Colour names:** `https://api.color.pizza/v1/`, batched as comma-separated hex values without `#`. Maps are keyed lower-case without the `#`; always use `nameFor(nameMap, hex)` and `nameKey(hex)`.
-- Exporters take a context from `buildExportContext({ image, palette, semantic })`; builders (`buildHex`, `buildAse`, …) are pure and snapshot-tested. PNG renderers take `buildRendererData({ image, imageEl, palette, semantic })`.
+- Exporters take a context from `buildExportContext({ image, palette, semantic, ramps })`; `ramps` is `rampsFor(...)` output (or `null` for base colours only). `rampLayout(ramp)` in `exports/text.js` turns a ramp into labelled steps (`tint N` counting away from the base, the base, `shade N`), so ramps can be any length; builders (`buildHex`, `buildAse`, …) are pure and snapshot-tested. PNG renderers take `buildRendererData({ image, imageEl, palette, semantic })`.
 - `exportSlug(image)` strips the are.na hash from the channel slug and adds the block id, e.g. `chromatic-block-44858120`; a pasted block is `block-<id>`.
 
 ### Are.na v3 API, confirmed image fields
