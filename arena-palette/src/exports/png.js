@@ -1,5 +1,5 @@
 // exports/png.js: canvas renderers (bars, dots, stars) and PNG downloads.
-import { rgbToHex, hexToRgb } from '../colour.js';
+import { rgbToHex, hexToRgb } from '../../../shared/colour/colour.js';
 import { exportSlug } from './text.js';
 import { LOGO_PATH_D, drawLogoOnCanvas, drawChrome, ASTERISK_PATH_D, pngRandom, pngHashString } from '../../../shared/colour/stars.js';
 

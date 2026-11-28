@@ -1,6 +1,6 @@
 // exports/procreate.js: Procreate .palette export.
 import { nameFor } from '../names.js';
-import { rgbToHex, hexToRgb } from '../colour.js';
+import { rgbToHex, hexToRgb } from '../../../shared/colour/colour.js';
 import { swatchLabel, rampLayout, downloadText } from './text.js';
 
 export const PROCREATE_SLOTS = 30;

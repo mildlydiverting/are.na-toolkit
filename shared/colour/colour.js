@@ -1,4 +1,4 @@
-// colour.js: pure colour maths — hex/RGB/HSL conversion and text colour. Ramps are OKLCH, in ramps.js.
+// colour.js: pure colour maths — hex/RGB/HSL conversion and text colour. No dependencies.
 
 // ── COLOUR UTILITIES ──────────────────────────────────────────────────────────
 export function rgbToHex([r,g,b]) {

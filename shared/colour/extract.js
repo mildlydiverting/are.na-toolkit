@@ -1,4 +1,5 @@
-// extract.js: Color Thief wrapper — base palette, semantic swatches, proportion floor.
+// extract.js: Color Thief wrapper — base palette, semantic swatches, proportion floor. Needs the global ColorThief (shared/third_party/color-thief.js).
+import { rgbToHex } from './colour.js';
 
 // Default settings, used when a tool passes none. Palette's own defaults live in its storage.js.
 export const EXTRACT_DEFAULTS = {

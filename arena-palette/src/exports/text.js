@@ -1,6 +1,6 @@
 // exports/text.js: filenames, labels and the text exports (hex, RGB, HSL, CSS, SCP, GPL).
 import { nameFor, nameKey } from '../names.js';
-import { rgbToHex, hexToRgb, rgbToHsl } from '../colour.js';
+import { rgbToHex, hexToRgb, rgbToHsl } from '../../../shared/colour/colour.js';
 
 // ── EXPORTS ───────────────────────────────────────────────────────────────────
 export function downloadText(content, filename) {

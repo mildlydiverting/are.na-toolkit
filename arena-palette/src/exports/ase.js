@@ -1,6 +1,6 @@
 // exports/ase.js: binary download helper and Adobe Swatch Exchange export.
 import { nameFor } from '../names.js';
-import { rgbToHex, hexToRgb } from '../colour.js';
+import { rgbToHex, hexToRgb } from '../../../shared/colour/colour.js';
 import { swatchLabel, rampLayout } from './text.js';
 
 export function downloadBinary(buffer, filename) {
