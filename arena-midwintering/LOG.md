@@ -1,0 +1,56 @@
+# arena-midwintering: build log
+
+Newest last. Branch `arena-midwintering`, off `arena-palette-v2`. Plan: `arena-midwintering-build-plan.md`. Sessions so far: 28 November 2026 (Sonnet 5.5).
+
+## 28 November 2026
+
+### Phase 0: promote shared code (committed)
+
+Moved without changing logic; each module's tests went with it.
+
+| From `arena-palette/src/` | To |
+|---|---|
+| `arena-fetch.js`, `parse-input.js`, `escape.js` | `shared/api/` |
+| `extract.js` | `shared/colour/extract.js` |
+| `third_party/color-thief.js` + licence | `shared/third_party/` |
+| `LOGO_PATH_D`, `drawLogoOnCanvas`, `drawChrome`, `ASTERISK_PATH_D`, `pngRandom`, `pngHashString` (cut from `exports/png.js`) | `shared/colour/stars.js` |
+
+- `extract.js` no longer imports palette's `storage.js`; it has its own exported `EXTRACT_DEFAULTS`.
+- `drawChrome` already took separate logo and text colours (default black), so no "ink" parameter was needed.
+- Checked by diffing palette's built page before and after: only the moved blocks and the `extractPalette` default differ. `npm test` passed (37 files, 472 tests).
+- **Mistake, fixed:** I told Kim to run `build.js --docs`, which replaced `docs/arena-palette.html` (the live, older build) with the unreleased v2 build, a ~6,000-line change. She restored it and amended the commit. `docs/` for palette changes only when palette v2 ships.
+
+### Promotions that followed (second commit)
+
+- `colour.js` (+ test) to `shared/colour/`. Kim asked me to check the palette plans first. The v2 plan (§9) said "nothing from `colour.js` goes shared", but that predates midwintering, `colour.js` no longer uses culori, and it is four small pure functions. `ramps.js` and culori stay in palette.
+- `image-cache.js` (+ test) to `shared/api/`, because midwintering needs `loadImageElement`.
+- `extract.js` now imports `rgbToHex` from `./colour.js` instead of relying on a global.
+
+### Phase 1: skeleton, Source, Pick image (committed)
+
+- `arena-midwintering/`: `build.js`, `src/index.html`, `app.js`, `styles.css`, `colours.js` (+ test), `README.md`, `NOTES.md`.
+- Source: one input (block link or number, channel slug or link), `?block=<id>` starts from a block. Optional token via the shared `auth-step` in a Connect modal (header `AccountMenu`).
+- Pick image: 12 random images from a channel with Refresh per slot and Refresh all (no Lock). A lone block skips Pick.
+- Extraction runs when an image is chosen: 10 base colours at `quality: 'hi'` plus 6 semantic swatches, kept in `S.colours`. A cross-origin failure shows one message and lets the person choose another.
+- Layout change at Kim's request: one button on its own line below the input, right aligned, normal size. It reads Fetch, then becomes Continue → once something has been fetched. Editing the input resets it.
+- Kim checked it in a browser: it works.
+
+### Phase 2: drift engine (built; commit and maths review pending)
+
+- `src/drift.js`: `driftField`, `starAt`, `copiesFor`, the `DRIFT` constants. `src/drift.test.js`: 22 tests (determinism, loop closure, whole-number laps and cycles, depth ordering, star counts, sizes and coverage, odd input).
+- Speeds with the plan's values: 12 s, 8 s and 6 s to cross the canvas (`LAPS` 2, 3, 4 over `T` = 24 s).
+- Not yet included in `index.html`; Phase 3 adds it after `shared/colour/stars.js`.
+- The plan has Opus reviewing the maths. That has not happened.
+
+### Decisions taken in passing
+
+- Depth from size rank, share normalisation across all 16 colours, symmetric star count on tall and wide canvases, depth 0.5 for a lone colour (all recorded in `NOTES.md`).
+- Tests that Vitest can't run here were run under plain Node with a tiny stand-in for `describe`/`it`/`expect`, kept outside the repo.
+- Temporary files I left in `src/` were removed once Kim approved deletion for the session.
+
+### Open from this session
+
+- Pick flashes briefly for a single block before moving on (Kim's note; revisit).
+- Extraction speed at `quality: 'hi'` on large originals is unmeasured.
+- Palette docs (`CONTEXT.md`, `README.md`) still mention `third_party/` and files that have moved; not updated.
+- `AGENTS.md` tool table not yet updated (Phase 7).
