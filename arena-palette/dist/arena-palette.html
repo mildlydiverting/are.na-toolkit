@@ -3382,13 +3382,22 @@ function loadImageElement(url) {
 <script>
 // extract.js: Color Thief wrapper — base palette, semantic swatches, proportion floor.
 
+// Default settings, used when a tool passes none. Palette's own defaults live in its storage.js.
+const EXTRACT_DEFAULTS = {
+  count:         6,
+  quality:       'med',
+  colorSpace:    'oklch',
+  ignoreWhite:   true,
+  minSaturation: 0,
+};
+
 function qualityValue(q) {
   return q === 'hi' ? 1 : q === 'lo' ? 30 : 10;
 }
 
 // ── COLOUR EXTRACTION ────────────────────────────────────────────────────────
 // `s` is S.extract: { count, quality, colorSpace, ignoreWhite, minSaturation, … }.
-function extractPalette(imgEl, s = STORE_DEFAULT_EXTRACT) {
+function extractPalette(imgEl, s = EXTRACT_DEFAULTS) {
   const colors = ColorThief.getPaletteSync(imgEl, {
     colorCount:    s.count,
     quality:       qualityValue(s.quality),
@@ -4040,9 +4049,8 @@ function exportProcreatePalette(ctx) {
 
 </script>
 <script>
-// exports/png.js: canvas renderers (bars, dots, stars) and PNG downloads.
-
-// ── PNG RENDERER — shared ─────────────────────────────────────────────────────
+// stars.js: the are.na logo and asterisk, seeded randomness and the footer chrome shared by the PNG and canvas renderers.
+// Promoted from arena-palette/src/exports/png.js, logic unchanged.
 
 // Are.na logo path (SVG viewBox 0 0 13 8)
 const LOGO_PATH_D = 'M12.8745 5.60598L11.0723 4.13301C10.962 4.04311 10.962 3.89549 11.0723 3.80532L12.8745 2.33271C12.9852 2.24262 13.0314 2.09042 12.9774 1.99467C12.9233 1.8992 12.7722 1.86521 12.642 1.91915L10.499 2.80685C10.3687 2.86134 10.246 2.78708 10.2265 2.64233L9.90419 0.263056C9.88431 0.118402 9.77971 0 9.67139 0C9.56359 0 9.45908 0.118402 9.43972 0.262966L9.11728 2.64242C9.09757 2.78717 8.97499 2.86125 8.84454 2.80694L6.737 1.93399C6.6063 1.87987 6.39338 1.87987 6.26302 1.93399L4.15514 2.80694C4.02478 2.86125 3.90203 2.78717 3.88249 2.64242L3.56048 0.262966C3.5406 0.118402 3.43617 0 3.32829 0C3.22006 0 3.11538 0.118402 3.09593 0.262966L2.77348 2.64242C2.75395 2.78717 2.63128 2.86125 2.50092 2.80694L0.358028 1.91942C0.227755 1.86521 0.076908 1.89938 0.0227932 1.99476C-0.0312351 2.0906 0.0148402 2.24289 0.125145 2.3328L1.92753 3.80541C2.03792 3.89558 2.03792 4.0432 1.92753 4.13319L0.125145 5.60598C0.0144945 5.69606 -0.0313216 5.85735 0.0226203 5.96415C0.0768216 6.07114 0.227669 6.11411 0.357769 6.05981L2.48147 5.17283C2.612 5.11862 2.73337 5.19243 2.75161 5.33717L3.05798 7.73721C3.07648 7.88169 3.19784 8 3.32769 8C3.45735 8 3.57881 7.88178 3.5974 7.73721L3.90428 5.33717C3.92243 5.19243 4.04432 5.1187 4.17416 5.17283L6.26302 6.0447C6.39321 6.09918 6.60621 6.09918 6.73649 6.0447L8.82501 5.17283C8.95502 5.11862 9.07656 5.19243 9.09515 5.33717L9.40203 7.73721C9.42035 7.88169 9.54181 8 9.67131 8C9.80115 8 9.9226 7.88178 9.94102 7.73721L10.2479 5.33717C10.2666 5.19243 10.3879 5.1187 10.518 5.17283L12.6419 6.05981C12.7716 6.11411 12.9229 6.07105 12.977 5.96424C13.0312 5.85762 12.9851 5.69633 12.8745 5.60625L12.8745 5.60598ZM8.28939 4.15171L6.70225 5.42249C6.59117 5.51149 6.40894 5.51149 6.29821 5.42249L4.71055 4.15171C4.59956 4.06271 4.59869 3.91617 4.70882 3.82581L6.29942 2.52285C6.40955 2.4325 6.59013 2.4325 6.70035 2.52285L8.29095 3.82581C8.40134 3.91608 8.40047 4.06262 8.28922 4.1518L8.28939 4.15171Z';
@@ -4063,6 +4071,33 @@ function drawChrome(ctx, blockUrl, logoX, logoY, logoW, logoH, logoColour, textC
   ctx.textBaseline = 'middle';
   ctx.fillText(blockUrl, logoX + logoW + 16, logoY + logoH / 2 - 2);
 }
+
+// Are.na asterisk (SVG viewBox 0 0 7 8)
+const ASTERISK_PATH_D = 'M2.60945 5.17281C2.74616 5.11862 2.87398 5.19243 2.89351 5.33702L3.21624 7.73707C3.23551 7.88153 3.36324 7.99984 3.49941 7.99984C3.63558 7.99984 3.76365 7.88161 3.78301 7.73707L4.10574 5.33702C4.12539 5.19227 4.253 5.11854 4.38971 5.17281L6.62327 6.0597C6.75961 6.114 6.91872 6.07091 6.9756 5.96413C7.03249 5.85736 6.98404 5.69619 6.8679 5.60612V5.60588L4.97276 4.13289C4.85679 4.04297 4.85679 3.89539 4.97276 3.80519L6.86799 2.3326C6.98433 2.24249 7.03296 2.09029 6.97615 1.99457C6.91935 1.89885 6.76032 1.86509 6.62344 1.91904L4.36981 2.80684C4.23284 2.86135 4.10371 2.7871 4.08305 2.64232L3.74429 0.263054C3.72346 0.11839 3.6134 0 3.4995 0C3.38559 0 3.27646 0.11839 3.25588 0.262974L2.91678 2.64244C2.89604 2.78718 2.76716 2.86123 2.63002 2.80696L0.376309 1.91912C0.239382 1.86517 0.0804835 1.89909 0.0235534 1.99465C-0.0333768 2.09021 0.0154145 2.24257 0.131763 2.33268L2.02694 3.80527C2.14296 3.89547 2.14296 4.04305 2.02694 4.13297H2.02665L0.131552 5.60592V5.6062C0.0152879 5.69627 -0.0331659 5.85756 0.0238485 5.96417C0.080863 6.07079 0.239846 6.11408 0.376183 6.05978L2.60974 5.17277Z';
+
+// Small, fast, seeded PRNG (mulberry32) → floats in [0, 1).
+function pngRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pngHashString(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+</script>
+<script>
+// exports/png.js: canvas renderers (bars, dots, stars) and PNG downloads.
+
+// ── PNG RENDERER — shared ─────────────────────────────────────────────────────
 
 function loadImageForCanvas(url) {
   return new Promise(resolve => {
@@ -4336,9 +4371,6 @@ async function renderDots(canvas, data, withBackground) {
 // colours means bigger stars. The scatter is seeded from the block id: the same palette always lands
 // the same way, so the preview matches the download.
 
-// Are.na asterisk (SVG viewBox 0 0 7 8)
-const ASTERISK_PATH_D = 'M2.60945 5.17281C2.74616 5.11862 2.87398 5.19243 2.89351 5.33702L3.21624 7.73707C3.23551 7.88153 3.36324 7.99984 3.49941 7.99984C3.63558 7.99984 3.76365 7.88161 3.78301 7.73707L4.10574 5.33702C4.12539 5.19227 4.253 5.11854 4.38971 5.17281L6.62327 6.0597C6.75961 6.114 6.91872 6.07091 6.9756 5.96413C7.03249 5.85736 6.98404 5.69619 6.8679 5.60612V5.60588L4.97276 4.13289C4.85679 4.04297 4.85679 3.89539 4.97276 3.80519L6.86799 2.3326C6.98433 2.24249 7.03296 2.09029 6.97615 1.99457C6.91935 1.89885 6.76032 1.86509 6.62344 1.91904L4.36981 2.80684C4.23284 2.86135 4.10371 2.7871 4.08305 2.64232L3.74429 0.263054C3.72346 0.11839 3.6134 0 3.4995 0C3.38559 0 3.27646 0.11839 3.25588 0.262974L2.91678 2.64244C2.89604 2.78718 2.76716 2.86123 2.63002 2.80696L0.376309 1.91912C0.239382 1.86517 0.0804835 1.89909 0.0235534 1.99465C-0.0333768 2.09021 0.0154145 2.24257 0.131763 2.33268L2.02694 3.80527C2.14296 3.89547 2.14296 4.04305 2.02694 4.13297H2.02665L0.131552 5.60592V5.6062C0.0152879 5.69627 -0.0331659 5.85756 0.0238485 5.96417C0.080863 6.07079 0.239846 6.11408 0.376183 6.05978L2.60974 5.17277Z';
-
 const STARS = {
   field:      { x: 60, y: 60, w: 1080, h: 980 },  // keeps clear of the logo and link at the bottom
   coverage:   0.30,   // share of the field the stars' bounding boxes add up to
@@ -4347,24 +4379,6 @@ const STARS = {
   maxH:       440,
   tries:      200,    // random positions tried per star before settling for the least crowded one
 };
-
-// Small, fast, seeded PRNG (mulberry32) → floats in [0, 1).
-function pngRandom(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function pngHashString(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
 
 // Every colour that goes on the card, with a weight: base colours and semantic colours by their share
 // of the image, ramp tones by a fraction of their base colour's share (the base itself appears once).

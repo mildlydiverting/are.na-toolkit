@@ -101,23 +101,24 @@
   <footer id="footer"></footer>
 
   <!-- @include shared/ui/bundle.js -->
-  <!-- @include ./third_party/color-thief.js -->
+  <!-- @include shared/third_party/color-thief.js -->
   <!-- @include ./third_party/culori.min.js -->
   <!-- @include shared/api/arena-client.js -->
   <!-- @include shared/api/throttle.js -->
-  <!-- @include ./escape.js -->
-  <!-- @include ./parse-input.js -->
+  <!-- @include shared/api/escape.js -->
+  <!-- @include shared/api/parse-input.js -->
   <!-- @include ./colour.js -->
   <!-- @include ./ramps.js -->
-  <!-- @include ./arena-fetch.js -->
+  <!-- @include shared/api/arena-fetch.js -->
   <!-- @include ./grid.js -->
   <!-- @include ./names.js -->
   <!-- @include ./storage.js -->
   <!-- @include ./image-cache.js -->
-  <!-- @include ./extract.js -->
+  <!-- @include shared/colour/extract.js -->
   <!-- @include ./exports/text.js -->
   <!-- @include ./exports/ase.js -->
   <!-- @include ./exports/procreate.js -->
+  <!-- @include shared/colour/stars.js -->
   <!-- @include ./exports/png.js -->
   <!-- @include ./app.js -->
   <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Palette only reads from are.na: public channels, or private ones with a read token. Nothing is written back.' }));</script>

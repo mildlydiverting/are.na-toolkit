@@ -1,7 +1,7 @@
 // arena-fetch.js: are.na v3 channel reads — meta, block at page, random image blocks.
 // Every request goes through a client from createArenaClient({ throttle }) (shared/api), which
 // paces them 150 ms apart and backs off on 429.
-import { ArenaError } from '../../shared/api/arena-client.js';
+import { ArenaError } from './arena-client.js';
 
 export const MAX_RETRIES = 12;
 export const FETCH_RATE_LIMIT_MESSAGE = 'are.na is asking us to slow down. Wait a minute, then try again.';

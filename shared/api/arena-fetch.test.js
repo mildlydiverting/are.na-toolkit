@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ArenaError, createArenaClient } from '../../shared/api/arena-client.js';
-import { createThrottle } from '../../shared/api/throttle.js';
+import { ArenaError, createArenaClient } from './arena-client.js';
+import { createThrottle } from './throttle.js';
 import { fetchChannelImages, fetchChannelMeta, fetchBlockAtPage, fetchBlock, imageFromBlock, MAX_RETRIES, FETCH_RATE_LIMIT_MESSAGE } from './arena-fetch.js';
 
 const image = (id, extra = {}) => ({

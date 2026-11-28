@@ -1,5 +1,13 @@
 // extract.js: Color Thief wrapper — base palette, semantic swatches, proportion floor.
-import { STORE_DEFAULT_EXTRACT } from './storage.js';
+
+// Default settings, used when a tool passes none. Palette's own defaults live in its storage.js.
+export const EXTRACT_DEFAULTS = {
+  count:         6,
+  quality:       'med',
+  colorSpace:    'oklch',
+  ignoreWhite:   true,
+  minSaturation: 0,
+};
 
 export function qualityValue(q) {
   return q === 'hi' ? 1 : q === 'lo' ? 30 : 10;
@@ -7,7 +15,7 @@ export function qualityValue(q) {
 
 // ── COLOUR EXTRACTION ────────────────────────────────────────────────────────
 // `s` is S.extract: { count, quality, colorSpace, ignoreWhite, minSaturation, … }.
-export function extractPalette(imgEl, s = STORE_DEFAULT_EXTRACT) {
+export function extractPalette(imgEl, s = EXTRACT_DEFAULTS) {
   const colors = ColorThief.getPaletteSync(imgEl, {
     colorCount:    s.count,
     quality:       qualityValue(s.quality),
