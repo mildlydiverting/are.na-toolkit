@@ -146,6 +146,18 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
       paint(c.getContext('2d'), size, size, driftField({ colours, seed: currentSeed, width: size, height: size }), t);
       return c;
     },
+    // For the GIF export: a function that draws the loop at `size` px and returns RGBA pixels for frame i of `fps`.
+    // Frame 0 is the start of the drift period, so exactly period × fps frames loop without a seam. The live canvas isn't touched.
+    frameSource(size, fps) {
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      const list = driftField({ colours, seed: currentSeed, width: size, height: size });
+      return (i) => {
+        paint(g, size, size, list, i / fps);
+        return g.getImageData(0, 0, size, size).data;
+      };
+    },
     setPlaying(on) {
       playing = !!on;
       if (playing) start(); else stop();

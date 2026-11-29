@@ -17,7 +17,7 @@
                             Plan: arena-midwintering-build-plan.md
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
-  Dependencies: Color Thief 3.5.0 (inlined from shared/third_party/)
+  Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
   ──────────────────────────────────────────────────────────────────
 -->
 <!-- @include shared/ui/tokens.css -->
@@ -45,6 +45,7 @@
 
   <!-- @include shared/ui/bundle.js -->
   <!-- @include shared/third_party/color-thief.js -->
+  <!-- @include shared/third_party/gifenc.js -->
   <!-- @include shared/api/arena-client.js -->
   <!-- @include shared/api/throttle.js -->
   <!-- @include shared/api/escape.js -->
@@ -59,6 +60,9 @@
   <!-- @include ./drift.js -->
   <!-- @include ./glimmers.js -->
   <!-- @include ./url-state.js -->
+  <!-- @include ./gif-encode.js -->
+  <!-- @include ./oauth.js -->
+  <!-- @include ./post.js -->
   <!-- @include ./app.js -->
   <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Midwintering only reads from are.na unless you choose to post. Nothing is stored about your wish.' }));</script>
 </body>

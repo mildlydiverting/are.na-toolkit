@@ -85,3 +85,11 @@ Moved without changing logic; each module's tests went with it.
 ### Phase 5: PNG export (29 Nov, built; Kim to try)
 
 - Drawing split into `paint()` in `glimmers.js`; new `snapshot(size)`; Download PNG button in `app.js`. Smoke-tested with stubbed canvas objects; `dist/` rebuilt; no git; `docs/` untouched.
+
+### Phase 5: optional GIF export (29 Nov, built; Kim to try)
+
+- Kim chose 600 px at 25 fps. Vendored gifenc; wrote `gif-encode.js` and tests; `frameSource()` in `glimmers.js`; "Download GIF…" dialog in `app.js`. Node prototype gave 13.0 MB (ffmpeg 15.9 MB); delta frames gave no saving. `dist/` rebuilt; no git; `docs/` untouched.
+
+### Phase 6: sign-in, wish and post (29 Nov, built; Kim to try live)
+
+- Registered the are.na OAuth app (live redirect only). Own token key. Wrote `oauth.js` and `post.js` (41 tests under the stand-in runner), the four-stage Wish and post step, the Connect dialog's sign-in button and the return handler. `dist/` rebuilt; no git; `docs/` untouched, so nothing here is live yet.

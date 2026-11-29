@@ -1,0 +1,142 @@
+import { describe, it, expect } from 'vitest';
+import {
+  POST_CHANNEL, LIMITS, cleanText, titleFrom, altTextFor, descriptionFor, metadataFor, publicUrlFor, blockBody,
+  resolveChannel, postGlimmers, PostError, blockLinkFor,
+} from './post.js';
+
+const URLS = { blockUrl: 'https://www.are.na/block/123', bookmarkUrl: 'https://example.test/m.html?block=123&seed=7' };
+
+describe('cleanText', () => {
+  it('trims, tidies line endings and cuts to the limit', () => {
+    expect(cleanText('  hello\r\nthere  ', 50)).toBe('hello\nthere');
+    expect(cleanText('abcdef', 3)).toBe('abc');
+    expect(cleanText(null, 5)).toBe('');
+  });
+  it('counts emoji as one character', () => {
+    expect(cleanText('🌟🌟🌟', 2)).toBe('🌟🌟');
+  });
+});
+
+describe('titleFrom', () => {
+  it('uses a short wish whole', () => { expect(titleFrom('More light', 'Moss')).toBe('More light'); });
+  it('flattens line breaks', () => { expect(titleFrom('a\n\nb', 'Moss')).toBe('a b'); });
+  it('cuts a long wish at a word boundary with an ellipsis', () => {
+    const t = titleFrom('I hope for a quiet year with long slow mornings and plenty of time to draw', 'Moss');
+    expect(t.endsWith('…')).toBe(true);
+    expect(Array.from(t).length).toBeLessThanOrEqual(LIMITS.title + 1);
+    expect(t).toBe('I hope for a quiet year with long slow mornings and plenty…');
+  });
+  it('cuts one very long word hard, keeping every character it keeps', () => {
+    const t = titleFrom('x'.repeat(100), 'Moss');
+    expect(t).toBe('x'.repeat(60) + '…');
+  });
+  it('does not split a word that ends exactly at the limit', () => {
+    const w = 'a'.repeat(59) + ' bcd';
+    expect(titleFrom(w, 'M')).toBe('a'.repeat(59) + '…');
+  });
+  it('falls back to the block title, or a plain word', () => {
+    expect(titleFrom('', 'Moss')).toBe('Glimmers from Moss');
+    expect(titleFrom('   ', '')).toBe('Glimmers');
+  });
+});
+
+describe('descriptionFor', () => {
+  it('has wish, name and credit in order', () => {
+    expect(descriptionFor({ wish: 'Rest.', name: 'Kim', blockTitle: 'Moss', blockUrl: URLS.blockUrl }))
+      .toBe('Rest.\n\n— Kim\n\nGlimmers from [Moss](https://www.are.na/block/123)');
+  });
+  it('is only the credit with no wish or name', () => {
+    expect(descriptionFor({ wish: '', name: '', blockTitle: 'Moss', blockUrl: URLS.blockUrl })).toBe('Glimmers from [Moss](https://www.are.na/block/123)');
+  });
+  it('leaves brackets out of the title so the link stays whole, and names an untitled block', () => {
+    expect(descriptionFor({ wish: '', name: '', blockTitle: 'A [b] c', blockUrl: URLS.blockUrl })).toContain('[A b c]');
+    expect(descriptionFor({ wish: '', name: '', blockTitle: '', blockUrl: URLS.blockUrl })).toContain('[block 123]');
+  });
+  it('keeps the wish’s own paragraphs', () => {
+    expect(descriptionFor({ wish: 'one\n\ntwo', name: '', blockTitle: 'M', blockUrl: URLS.blockUrl })).toContain('one\n\ntwo\n\nGlimmers');
+  });
+});
+
+describe('altTextFor and metadataFor', () => {
+  it('describes the picture, not the wish', () => {
+    expect(altTextFor('Moss', 123)).toBe('Falling are.na asterisks in colours taken from Moss, block 123');
+    expect(altTextFor('', 123)).toBe('Falling are.na asterisks in colours taken from block 123');
+  });
+  it('records provenance and drops what is empty', () => {
+    expect(metadataFor({ blockId: 123, seed: 7, colours: [{ hex: '#aabbcc' }, { hex: '#112233' }], wish: 'Hi', name: '' }))
+      .toEqual({ midwintering_source: '123', midwintering_seed: 7, midwintering_colours: '#aabbcc,#112233', midwintering_wish: 'Hi' });
+  });
+});
+
+describe('blockBody', () => {
+  it('has every field, with the bookmark as the source URL and one channel', () => {
+    const b = blockBody({ url: 'https://s3.test/k.png', channel: POST_CHANNEL, blockId: 123, blockTitle: 'Moss', ...URLS, seed: 7, colours: [], wish: 'Hi', name: 'Kim' });
+    expect(b).toMatchObject({ value: 'https://s3.test/k.png', channels: [{ id: POST_CHANNEL }], title: 'Hi', original_source_url: URLS.bookmarkUrl });
+    expect(b.description).toContain('— Kim');
+    expect(b.channel_ids).toBe(undefined);   // channels or channel_ids, never both
+  });
+  it('posts to the test channel while building', () => { expect(POST_CHANNEL).toBe('zz-test-channel'); });
+  it('strips the signature from an upload address', () => {
+    expect(publicUrlFor('https://s3.amazonaws.com/b/uploads/u/f.png?X-Amz-Signature=abc&x=1')).toBe('https://s3.amazonaws.com/b/uploads/u/f.png');
+  });
+});
+
+describe('postGlimmers', () => {
+  const fields = { blockId: 123, blockTitle: 'Moss', ...URLS, seed: 7, colours: [], wish: 'Hi', name: '' };
+  function setup({ putStatus = 200, createError = null, presignError = null, putThrows = false } = {}) {
+    const log = [];
+    const client = {
+      async request(path, params, opts) {
+        log.push({ kind: 'client', path, method: opts?.method, body: opts?.body });
+        if (path === '/uploads/presign') { if (presignError) throw presignError; return { files: [{ upload_url: 'https://s3.test/up/f.png?sig=1', key: 'up/f.png', content_type: 'image/png' }], expires_in: 3600 }; }
+        if (createError) throw createError;
+        return { id: 999, type: 'Image' };
+      },
+    };
+    const fetchImpl = async (url, init) => { log.push({ kind: 'put', url, init }); if (putThrows) throw new TypeError('Failed to fetch'); return { ok: putStatus < 400, status: putStatus }; };
+    return { log, client, fetchImpl };
+  }
+  const run = (s, extra = {}) => postGlimmers({ client: s.client, fetchImpl: s.fetchImpl, blob: new Uint8Array([1]), filename: 'f.png', contentType: 'image/png', channel: POST_CHANNEL, fields, ...extra });
+
+  it('presigns, uploads, then creates, in that order', async () => {
+    const s = setup(); const stages = [];
+    const block = await run(s, { onStage: x => stages.push(x) });
+    expect(block.id).toBe(999);
+    expect(stages).toEqual(['presign', 'upload', 'create']);
+    expect(s.log.map(e => e.kind === 'put' ? 'PUT' : `${e.method} ${e.path}`)).toEqual(['POST /uploads/presign', 'PUT', 'POST /blocks']);
+  });
+  it('asks for the right file, and PUTs with only the signed content type', async () => {
+    const s = setup(); await run(s);
+    expect(s.log[0].body).toEqual({ files: [{ filename: 'f.png', content_type: 'image/png' }] });
+    expect(s.log[1].url).toBe('https://s3.test/up/f.png?sig=1');
+    expect(s.log[1].init.headers).toEqual({ 'Content-Type': 'image/png' });   // no Authorization to S3
+  });
+  it('creates the block from the unsigned address', async () => {
+    const s = setup(); await run(s);
+    expect(s.log[2].body.value).toBe('https://s3.test/up/f.png');
+  });
+  it('stops at a failed upload and never creates a block', async () => {
+    for (const opts of [{ putStatus: 403 }, { putThrows: true }]) {
+      const s = setup(opts);
+      const err = await run(s).catch(e => e);
+      expect(err).toBeInstanceOf(PostError);
+      expect(err.stage).toBe('upload');
+      expect(s.log.some(e => e.path === '/blocks')).toBe(false);
+    }
+  });
+  it('reports a failed presign without uploading', async () => {
+    const s = setup({ presignError: Object.assign(new Error('nope'), { status: 401 }) });
+    const err = await run(s).catch(e => e);
+    expect(err.stage).toBe('presign');
+    expect(s.log.some(e => e.kind === 'put')).toBe(false);
+  });
+  it('says so kindly when the channel is closed to the person', async () => {
+    const err = await run(setup({ createError: Object.assign(new Error('forbidden'), { status: 403 }) })).catch(e => e);
+    expect(err.stage).toBe('create');
+    expect(err.message).toBe('You can’t add to that channel.');
+  });
+  it('finds a channel’s id and name', async () => {
+    expect(await resolveChannel({ getChannel: async () => ({ id: 5, slug: 's', title: 'T' }) }, 's')).toEqual({ id: 5, slug: 's', title: 'T' });
+    expect(blockLinkFor({ id: 9 })).toBe('https://www.are.na/block/9');
+  });
+});

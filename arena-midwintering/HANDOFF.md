@@ -63,4 +63,8 @@ Shared code used: `shared/api/` (arena-client, throttle, arena-fetch, parse-inpu
 
 ## Phase 5 direction (29 Nov)
 
-Kim chose: still PNG as the default export/post, with an optional GIF. Waiting for her verdict on the 600 px 20 fps test GIF (12.8 MB) before fixing the GIF settings. Needs `gifenc` vendored into `shared/third_party/` (the agent's network may not fetch it). See the end of `NOTES.md`.
+Kim chose: still PNG as the default export/post, with an optional GIF. Settings fixed at 600 px, 25 fps. gifenc is vendored and the GIF export is built (see the end of `NOTES.md`); waiting for Kim to try it in a browser. Next: Phase 6 (wish and post).
+
+## Phase 6 state (29 Nov)
+
+Built, untested in a browser: sign-in (OAuth PKCE, live page only), wish and name, review (the dry run), post to `zz-test-channel` as a PNG or GIF. Needs: `--docs` for midwintering and a push so Kim can try sign-in live (the only registered redirect), then a first test post to the test channel with her go-ahead. Then Phase 7 (swap `POST_CHANNEL`, open `midwintering`, copy, breakpoints, themes). See the end of `NOTES.md`.

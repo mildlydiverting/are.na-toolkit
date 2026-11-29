@@ -160,6 +160,7 @@ body {
 .is-full-view .step-pane > :not(.glimmers-frame) { display: none; }
 .is-full-view .midwintering-main { display: block; max-width: none; padding: 0; }
 .is-full-view .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.glimmers-gif-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .glimmers-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 @media (max-width: 760px) {
@@ -167,3 +168,11 @@ body {
   .pick-chosen { grid-template-columns: minmax(0, 1fr); }
   .page-title h1 { font-size: 34px; line-height: 40px; }
 }
+
+/* Wish and post */
+.wish-counter { text-align: right; margin: 0; min-height: 1.2em; }
+.wish-format { border: 0; padding: 0; margin: var(--space-4) 0; display: grid; gap: var(--space-2); }
+.wish-format legend { font-weight: 600; padding: 0; margin-bottom: var(--space-1); }
+.wish-preview { display: block; max-width: 100%; height: auto; border-radius: var(--radius-md, 6px); background: var(--surface-subtle, transparent); }
+.wish-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.signin-row { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
