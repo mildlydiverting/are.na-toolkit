@@ -4,7 +4,7 @@
 // The token goes through the shared auth-step, so it is checked, then kept in memory, session or local storage like a pasted one.
 
 export const OAUTH = {
-  clientId: 'RxpTNdy_ONm_o2FRCasPrrQb4M6c_r-Hc07ibAzx',   // public by design (PKCE has no secret)
+  clientId: 'RxpTNdy_ONm_o2FRCasPrrQb4M6c_r-Hc07ibAzxNVQ',   // public by design (PKCE has no secret)
   authoriseUrl: 'https://www.are.na/oauth/authorize',
   tokenUrl: 'https://api.are.na/v3/oauth/token',
   scope: 'write',

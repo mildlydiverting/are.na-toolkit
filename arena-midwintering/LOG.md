@@ -93,3 +93,7 @@ Moved without changing logic; each module's tests went with it.
 ### Phase 6: sign-in, wish and post (29 Nov, built; Kim to try live)
 
 - Registered the are.na OAuth app (live redirect only). Own token key. Wrote `oauth.js` and `post.js` (41 tests under the stand-in runner), the four-stage Wish and post step, the Connect dialog's sign-in button and the return handler. `dist/` rebuilt; no git; `docs/` untouched, so nothing here is live yet.
+
+### Sign-in fix (29 Nov)
+
+- The first live sign-in failed ("unable to authorise application"): the client ID in `oauth.js` was missing its last three characters (copied short). Corrected to the full ID from the app page; rebuilt with midwintering's own `--docs`.
