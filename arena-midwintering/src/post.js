@@ -5,11 +5,12 @@
 
 // Dev target while building (plan §9.3). Phase 7 swaps this for the public `midwintering` channel; never ship it as is.
 export const POST_CHANNEL = 'zz-test-channel';
-export const LIMITS = { wish: 500, name: 60, title: 60 };
+export const LIMITS = { wish: 500, title: 60 };
+// are.na shows who posted, so there is no name field. The source title and URL go on every block (Kim, 29 Nov).
+export const SOURCE_TITLE = 'midwintering (animated view)';
 export const COPY = {
   wishQuestion: 'What are you wishing or hoping for as the year turns?',
-  wishHint: 'It will be posted with your glimmers.',
-  namePlaceholder: 'Your name, if you’d like',
+  wishHint: 'Your wish will be posted with your glimmers.',
   publicNote: 'Your wish will be public on are.na.',
 };
 
@@ -31,27 +32,26 @@ export function titleFrom(wish, blockTitle) {
 }
 
 export const altTextFor = (blockTitle, blockId) =>
-  `Falling are.na asterisks in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
+  `Falling are.na asterisks, gentle as snow,  in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
 
-// [wish] / — [name] / Glimmers from [block title](url). Parts that are missing are left out.
-export function descriptionFor({ wish, name, blockTitle, blockUrl }) {
+// [wish] / Glimmers from [block title](url). With no wish it is only the credit line.
+// The wish is passed on as typed: are.na reads descriptions as markdown, and that is fine here (Kim, 29 Nov).
+export function descriptionFor({ wish, blockTitle, blockUrl }) {
   const parts = [];
-  const w = cleanText(wish, LIMITS.wish), n = cleanText(name, LIMITS.name).replace(/\s+/g, ' ');
+  const w = cleanText(wish, LIMITS.wish);
   if (w) parts.push(w);
-  if (n) parts.push(`— ${n}`);
   const label = String(blockTitle || `block ${blockUrl.split('/').pop()}`).replace(/[[\]]/g, '');
   parts.push(`Glimmers from [${label}](${blockUrl})`);
   return parts.join('\n\n');
 }
 
 // Provenance only (metadata isn't searchable). Empty values are left out; each value is kept under are.na's 2000-character limit.
-export function metadataFor({ blockId, seed, colours, wish, name }) {
+export function metadataFor({ blockId, seed, colours, wish }) {
   const meta = {
     midwintering_source: String(blockId),
     midwintering_seed: Number(seed),
     midwintering_colours: (colours || []).map(c => c.hex).join(','),
     midwintering_wish: cleanText(wish, LIMITS.wish),
-    midwintering_name: cleanText(name, LIMITS.name),
   };
   for (const k of Object.keys(meta)) if (meta[k] === '' || Number.isNaN(meta[k])) delete meta[k];
   return meta;
@@ -60,15 +60,16 @@ export function metadataFor({ blockId, seed, colours, wish, name }) {
 // The public address of an uploaded object: the presigned address without its signature.
 export const publicUrlFor = (uploadUrl) => uploadUrl.split('?')[0];
 
-export function blockBody({ url, channel, blockId, blockTitle, blockUrl, bookmarkUrl, seed, colours, wish, name }) {
+export function blockBody({ url, channel, blockId, blockTitle, blockUrl, bookmarkUrl, seed, colours, wish }) {
   return {
     value: url,
     channels: [{ id: channel }],
     title: titleFrom(wish, blockTitle),
-    description: descriptionFor({ wish, name, blockTitle, blockUrl }),
+    description: descriptionFor({ wish, blockTitle, blockUrl }),
     alt_text: altTextFor(blockTitle, blockId),
     original_source_url: bookmarkUrl,   // the link to the live, moving version
-    metadata: metadataFor({ blockId, seed, colours, wish, name }),
+    original_source_title: SOURCE_TITLE,
+    metadata: metadataFor({ blockId, seed, colours, wish }),
   };
 }
 

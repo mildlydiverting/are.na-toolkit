@@ -97,3 +97,7 @@ Moved without changing logic; each module's tests went with it.
 ### Sign-in fix (29 Nov)
 
 - The first live sign-in failed ("unable to authorise application"): the client ID in `oauth.js` was missing its last three characters (copied short). Corrected to the full ID from the app page; rebuilt with midwintering's own `--docs`.
+
+### After the first post (29 Nov)
+
+- Removed the name field; added the source title; kept the wish unescaped (markdown allowed); Kim's copy edits included. 27 post tests; `dist/` and `docs/arena-midwintering.html` rebuilt with midwintering's own `--docs`.
