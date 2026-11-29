@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midwintering</title>
+<meta name="description" content="Pick an are.na image and watch its colours fall as quiet, drifting asterisks. Keep the view, or post your glimmers and a hope for the turn of the year.">
+<link rel="canonical" href="https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html">
+<!--
+  arena-midwintering (in progress)
+  ──────────────────────────────────────────────────────────────────
+  Changelog:
+
+    Phase 1 — Skeleton, Source and Pick image. Colours are taken from the chosen image.
+    Phase 3 — Glimmers canvas: drifting stars, theme, controls, full screen.
+    Phase 4 (in progress) — Bookmarkable view: ?block, seed, c (colours), view=full; Copy link.
+                            Plan: arena-midwintering-build-plan.md
+
+  API: Are.na REST API v3 — https://www.are.na/developers/explore
+  Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
+  ──────────────────────────────────────────────────────────────────
+-->
+<!-- @include shared/ui/tokens.css -->
+<!-- @include shared/ui/bundle.css -->
+<!-- @include ./styles.css -->
+</head>
+<body>
+  <header class="midwintering-header" id="header">
+    <!-- breadcrumb, account and theme chooser mount here -->
+  </header>
+
+  <main class="midwintering-main">
+    <div class="page-title">
+      <h1>Midwintering</h1>
+      <p class="lede">Choose an are.na image. Its colours fall like quiet snow.</p>
+    </div>
+
+    <div class="midwintering-layout">
+      <aside class="step-rail" id="step-rail" aria-label="Steps"></aside>
+      <section class="step-pane" id="step-pane" aria-live="polite"></section>
+    </div>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <!-- @include shared/ui/bundle.js -->
+  <!-- @include shared/third_party/color-thief.js -->
+  <!-- @include shared/third_party/gifenc.js -->
+  <!-- @include shared/api/arena-client.js -->
+  <!-- @include shared/api/throttle.js -->
+  <!-- @include shared/api/escape.js -->
+  <!-- @include shared/api/parse-input.js -->
+  <!-- @include shared/api/arena-fetch.js -->
+  <!-- @include shared/api/image-cache.js -->
+  <!-- @include shared/widgets/auth-step.js -->
+  <!-- @include shared/colour/colour.js -->
+  <!-- @include shared/colour/extract.js -->
+  <!-- @include shared/colour/stars.js -->
+  <!-- @include ./colours.js -->
+  <!-- @include ./drift.js -->
+  <!-- @include ./glimmers.js -->
+  <!-- @include ./url-state.js -->
+  <!-- @include ./gif-encode.js -->
+  <!-- @include ./oauth.js -->
+  <!-- @include ./post.js -->
+  <!-- @include ./app.js -->
+  <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Midwintering only reads from are.na unless you choose to post. Nothing is stored about your wish.' }));</script>
+</body>
+</html>

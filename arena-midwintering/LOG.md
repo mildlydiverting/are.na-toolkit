@@ -1,0 +1,95 @@
+# arena-midwintering: build log
+
+Newest last. Branch `arena-midwintering`, off `arena-palette-v2`. Plan: `arena-midwintering-build-plan.md`. Sessions so far: 28 November 2026 (Sonnet 5.5).
+
+## 28 November 2026
+
+### Phase 0: promote shared code (committed)
+
+Moved without changing logic; each module's tests went with it.
+
+| From `arena-palette/src/` | To |
+|---|---|
+| `arena-fetch.js`, `parse-input.js`, `escape.js` | `shared/api/` |
+| `extract.js` | `shared/colour/extract.js` |
+| `third_party/color-thief.js` + licence | `shared/third_party/` |
+| `LOGO_PATH_D`, `drawLogoOnCanvas`, `drawChrome`, `ASTERISK_PATH_D`, `pngRandom`, `pngHashString` (cut from `exports/png.js`) | `shared/colour/stars.js` |
+
+- `extract.js` no longer imports palette's `storage.js`; it has its own exported `EXTRACT_DEFAULTS`.
+- `drawChrome` already took separate logo and text colours (default black), so no "ink" parameter was needed.
+- Checked by diffing palette's built page before and after: only the moved blocks and the `extractPalette` default differ. `npm test` passed (37 files, 472 tests).
+- **Mistake, fixed:** I told Kim to run `build.js --docs`, which replaced `docs/arena-palette.html` (the live, older build) with the unreleased v2 build, a ~6,000-line change. She restored it and amended the commit. `docs/` for palette changes only when palette v2 ships.
+
+### Promotions that followed (second commit)
+
+- `colour.js` (+ test) to `shared/colour/`. Kim asked me to check the palette plans first. The v2 plan (§9) said "nothing from `colour.js` goes shared", but that predates midwintering, `colour.js` no longer uses culori, and it is four small pure functions. `ramps.js` and culori stay in palette.
+- `image-cache.js` (+ test) to `shared/api/`, because midwintering needs `loadImageElement`.
+- `extract.js` now imports `rgbToHex` from `./colour.js` instead of relying on a global.
+
+### Phase 1: skeleton, Source, Pick image (committed)
+
+- `arena-midwintering/`: `build.js`, `src/index.html`, `app.js`, `styles.css`, `colours.js` (+ test), `README.md`, `NOTES.md`.
+- Source: one input (block link or number, channel slug or link), `?block=<id>` starts from a block. Optional token via the shared `auth-step` in a Connect modal (header `AccountMenu`).
+- Pick image: 12 random images from a channel with Refresh per slot and Refresh all (no Lock). A lone block skips Pick.
+- Extraction runs when an image is chosen: 10 base colours at `quality: 'hi'` plus 6 semantic swatches, kept in `S.colours`. A cross-origin failure shows one message and lets the person choose another.
+- Layout change at Kim's request: one button on its own line below the input, right aligned, normal size. It reads Fetch, then becomes Continue → once something has been fetched. Editing the input resets it.
+- Kim checked it in a browser: it works.
+
+### Phase 2: drift engine (built; commit and maths review pending)
+
+- `src/drift.js`: `driftField`, `starAt`, `copiesFor`, the `DRIFT` constants. `src/drift.test.js`: 22 tests (determinism, loop closure, whole-number laps and cycles, depth ordering, star counts, sizes and coverage, odd input).
+- Speeds with the plan's values: 12 s, 8 s and 6 s to cross the canvas (`LAPS` 2, 3, 4 over `T` = 24 s).
+- Not yet included in `index.html`; Phase 3 adds it after `shared/colour/stars.js`.
+- The plan has Opus reviewing the maths. That has not happened.
+
+### Decisions taken in passing
+
+- Depth from size rank, share normalisation across all 16 colours, symmetric star count on tall and wide canvases, depth 0.5 for a lone colour (all recorded in `NOTES.md`).
+- Tests that Vitest can't run here were run under plain Node with a tiny stand-in for `describe`/`it`/`expect`, kept outside the repo.
+- Temporary files I left in `src/` were removed once Kim approved deletion for the session.
+
+### Open from this session
+
+- Pick flashes briefly for a single block before moving on (Kim's note; revisit).
+- Extraction speed at `quality: 'hi'` on large originals is unmeasured.
+- Palette docs (`CONTEXT.md`, `README.md`) still mention `third_party/` and files that have moved; not updated.
+- `AGENTS.md` tool table not yet updated (Phase 7).
+
+### Phase 3: canvas, and the Pick flash (built; Kim to preview and commit)
+
+- Pick flash: a lone block now stays on Source while its image loads (input and button disabled, status shown), then goes straight to Glimmers. A failure drops to Pick with the message (`fallBackToPick`). Coming back to Source from Glimmers with colours already taken goes straight on.
+- `src/glimmers.js` (new): canvas player. Square frame scaled for `devicePixelRatio`; `requestAnimationFrame` on `starAt`; asterisk drawn as palette does; chrome via `drawChrome`; theme read from `--surface-page` and `--text-primary`; pauses when the page is hidden; full screen with debounced rebuild.
+- `app.js`: Glimmers step with Pause/Play, Shuffle (new seed only), Full screen, "Choose another image" and a real link to the block, then "Make a wish →". `S.paused` starts true under `prefers-reduced-motion`.
+- `index.html` includes `shared/colour/stars.js`, `drift.js` and `glimmers.js` ahead of `app.js`; `styles.css` has the frame and tool-row styles.
+- Checked: `node --check`, built page parses, no duplicate top-level names, no leftover import/export lines. Not run: `npm test` (no test changes), browser checks.
+- Built into `dist/` only; `docs/` untouched, no git commands run.
+
+### T = 30, and Phase 4: bookmarkable view (built; Kim to preview and commit)
+
+- Kim asked for slower falling: `DRIFT.T` 24 to 30 s (far, middle, near stars cross in 15, 10, 7.5 s). Laps stay whole, so the loop is still seamless; the GIF will be 375 frames at 12.5 fps.
+- `src/url-state.js` and `url-state.test.js` (20 tests): parse, serialise, quantise, validation. Drift tests (22) still pass.
+- `app.js`: bookmark start (canvas first, block fetched for its title), `replaceState` on every render and Shuffle, `view=full` with hint and F/click/Space, Copy link, gentle message for an invalid link. Colours are quantised to whole percent when taken.
+- `glimmers.js` gained `setLabel`; `styles.css` has the full-view and hint styles; `index.html` includes `url-state.js`.
+- Checked: `node --check`, built page parses, no duplicate names. Both test files run under a stand-in for Vitest (outside the repo): 20/20 and 22/22. `npm test` not run (Kim runs it).
+- `dist/` rebuilt; `docs/` untouched; no git commands run.
+
+### Phase 5 spike result (28 Nov)
+
+- Kim uploaded the test GIF by hand. Accepted as an Image block, animates, all size variants are the original. Judder and chunky stars: the stand-in's fault in part (shapes, palette), but 12.5 fps is also too low. Plan §8.1 (12.5 fps) needs revisiting; video export raised as an alternative.
+
+### Phase 5 format tests and decision (28 to 29 Nov)
+
+- Videos become click-to-play Attachment blocks; AVIF is refused; animated WebP is stored but shown as a flattened, fuzzy still; only GIF animates in place. 25 fps is much smoother than 12.5.
+- Kim chose both: still PNG by default, optional GIF. Made a 600 px 20 fps test GIF (12.8 MB) for her to judge.
+
+### Phase 5: PNG export (29 Nov, built; Kim to try)
+
+- Drawing split into `paint()` in `glimmers.js`; new `snapshot(size)`; Download PNG button in `app.js`. Smoke-tested with stubbed canvas objects; `dist/` rebuilt; no git; `docs/` untouched.
+
+### Phase 5: optional GIF export (29 Nov, built; Kim to try)
+
+- Kim chose 600 px at 25 fps. Vendored gifenc; wrote `gif-encode.js` and tests; `frameSource()` in `glimmers.js`; "Download GIF…" dialog in `app.js`. Node prototype gave 13.0 MB (ffmpeg 15.9 MB); delta frames gave no saving. `dist/` rebuilt; no git; `docs/` untouched.
+
+### Phase 6: sign-in, wish and post (29 Nov, built; Kim to try live)
+
+- Registered the are.na OAuth app (live redirect only). Own token key. Wrote `oauth.js` and `post.js` (41 tests under the stand-in runner), the four-stage Wish and post step, the Connect dialog's sign-in button and the return handler. `dist/` rebuilt; no git; `docs/` untouched, so nothing here is live yet.

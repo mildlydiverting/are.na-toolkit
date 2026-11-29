@@ -11,7 +11,7 @@ Six browser tools shipped and live on GitHub Pages (four standalone; palimpsest 
 | Tool | Path | Status |
 |---|---|---|
 | **Hypernormalisation** slideshow | `arena-hypernormalisation/` | Shipped. Single file. See `arena-hypernormalisation/NOTES.md` for state architecture. |
-| **Palette** extractor | `arena-palette/` | Shipped at v1.24; v1.25 patch drafted. See `arena-palette/CONTEXT.md` and `HANDOFF-ase-gpl-procreate.md`. |
+| **Palette** extractor | `arena-palette/` | Live site is v1.31. **v2.0 is in progress** on branch `arena-palette-v2`: a six-step wizard on the new build pipeline; Edit step and PNG rework still to do. See `arena-palette/CONTEXT.md`. |
 | **Picks** random browser | synced from sibling repo | Shipped. Source at github.com/mildlydiverting/are.na-picks; copy at `docs/arena-picks.html`. |
 | **Merge** channel copier | `arena-merge/` | Shipped as a single file (`index.html`, copy at `docs/arena-merge.html`); a `src/` port exists and is awaiting a test on real channels (see `arena-merge/NOTES.md`). Writes to are.na, so it needs a write-scope token. |
 | **Palimpsest** block inspector | `arena-palimpsest/` | Shipped (v1.1, read-only). First tool on the shared build pipeline; its look comes from the shared design-system components. See `arena-palimpsest/NOTES.md`. |
