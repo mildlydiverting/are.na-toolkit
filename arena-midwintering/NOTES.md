@@ -140,3 +140,12 @@ Both: a still PNG is the default export and post (small, quick, its source URL i
 - The GIF encode was split into `renderGifBlob` (used by both the download dialog and posting); `makeFile` renders the PNG or GIF off-screen with a throwaway player.
 - **Untested:** all of it in a browser; the S3 `PUT` from `github.io` (CORS); the token endpoint's CORS; how are.na shows the source URL and a posted GIF; the 403 path for a closed channel.
 - **To do at ship (Phase 7):** swap `POST_CHANNEL` for the public `midwintering` channel (and open it), optional "also add to my channels" via `channel-finder`, copy from Kim, midwintering's own `--docs`, `AGENTS.md` table.
+
+### Changes after the first live post (29 Nov; block 53442877 read back)
+
+- The first real post worked: PNG 1200 × 1200, title, description, alt text, source URL and all `midwintering_*` metadata came back as sent, so the S3 `PUT` and the token exchange both work from `github.io`. Kim then saw no source in are.na's on-page data block; the API held the URL but `source.title` was null, so a title is now sent too (unconfirmed whether that makes it show).
+- **No name field** (Kim): are.na already shows who posted. Removed from the form, the description, the saved sign-in state and the metadata (`midwintering_name` is gone).
+- **Markdown (Kim): the wish is passed on as typed.** are.na reads descriptions as markdown, so `*like this*` becomes italics, and a link in a wish becomes a link on the block. Accepted knowingly. Revisit before the public channel opens if that changes.
+- `SOURCE_TITLE = 'midwintering (animated view)'` is sent as `original_source_title` with `original_source_url` (the live bookmark link); tests assert both.
+- Injection check: no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `eval`, `new Function` or `srcdoc` in midwintering's source; the shared `_el` puts strings in as text nodes and sets event handlers only from functions; links go through `safeUrl`; the URL state is validated (`url-state.js`); the OAuth `state` is checked and the saved sign-in data is parsed defensively.
+- Kim's text edits (Pick description, page description, lede, footer note, wish hint, alt text) are in. The new alt text has a double space after "snow," (test matches it exactly; fix both together if unintended).

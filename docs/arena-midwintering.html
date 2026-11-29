@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Midwintering</title>
-<meta name="description" content="Pick an are.na image and watch its colours fall as quiet, drifting asterisks. Keep the view, or post your glimmers and a hope for the turn of the year.">
+<meta name="description" content="A tiny ritual for the turning of the year. Reflect on what brings you joy, then share hopeful glimmers with others on are.na.">
 <link rel="canonical" href="https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html">
 <!--
   arena-midwintering (in progress)
@@ -1662,7 +1662,7 @@ body {
   <main class="midwintering-main">
     <div class="page-title">
       <h1>Midwintering</h1>
-      <p class="lede">Choose an are.na image. Its colours fall like quiet snow.</p>
+      <p class="lede">A tiny ritual for the turning of the year. Reflect on what brings you joy, then share some hopeful glimmers with others.</p>
     </div>
 
     <div class="midwintering-layout">
@@ -4826,11 +4826,12 @@ function describeSignInError(err) {
 
 // Dev target while building (plan §9.3). Phase 7 swaps this for the public `midwintering` channel; never ship it as is.
 const POST_CHANNEL = 'zz-test-channel';
-const LIMITS = { wish: 500, name: 60, title: 60 };
+const LIMITS = { wish: 500, title: 60 };
+// are.na shows who posted, so there is no name field. The source title and URL go on every block (Kim, 29 Nov).
+const SOURCE_TITLE = 'midwintering (animated view)';
 const COPY = {
   wishQuestion: 'What are you wishing or hoping for as the year turns?',
-  wishHint: 'It will be posted with your glimmers.',
-  namePlaceholder: 'Your name, if you’d like',
+  wishHint: 'Your wish will be posted with your glimmers.',
   publicNote: 'Your wish will be public on are.na.',
 };
 
@@ -4852,27 +4853,26 @@ function titleFrom(wish, blockTitle) {
 }
 
 const altTextFor = (blockTitle, blockId) =>
-  `Falling are.na asterisks in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
+  `Falling are.na asterisks, gentle as snow,  in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
 
-// [wish] / — [name] / Glimmers from [block title](url). Parts that are missing are left out.
-function descriptionFor({ wish, name, blockTitle, blockUrl }) {
+// [wish] / Glimmers from [block title](url). With no wish it is only the credit line.
+// The wish is passed on as typed: are.na reads descriptions as markdown, and that is fine here (Kim, 29 Nov).
+function descriptionFor({ wish, blockTitle, blockUrl }) {
   const parts = [];
-  const w = cleanText(wish, LIMITS.wish), n = cleanText(name, LIMITS.name).replace(/\s+/g, ' ');
+  const w = cleanText(wish, LIMITS.wish);
   if (w) parts.push(w);
-  if (n) parts.push(`— ${n}`);
   const label = String(blockTitle || `block ${blockUrl.split('/').pop()}`).replace(/[[\]]/g, '');
   parts.push(`Glimmers from [${label}](${blockUrl})`);
   return parts.join('\n\n');
 }
 
 // Provenance only (metadata isn't searchable). Empty values are left out; each value is kept under are.na's 2000-character limit.
-function metadataFor({ blockId, seed, colours, wish, name }) {
+function metadataFor({ blockId, seed, colours, wish }) {
   const meta = {
     midwintering_source: String(blockId),
     midwintering_seed: Number(seed),
     midwintering_colours: (colours || []).map(c => c.hex).join(','),
     midwintering_wish: cleanText(wish, LIMITS.wish),
-    midwintering_name: cleanText(name, LIMITS.name),
   };
   for (const k of Object.keys(meta)) if (meta[k] === '' || Number.isNaN(meta[k])) delete meta[k];
   return meta;
@@ -4881,15 +4881,16 @@ function metadataFor({ blockId, seed, colours, wish, name }) {
 // The public address of an uploaded object: the presigned address without its signature.
 const publicUrlFor = (uploadUrl) => uploadUrl.split('?')[0];
 
-function blockBody({ url, channel, blockId, blockTitle, blockUrl, bookmarkUrl, seed, colours, wish, name }) {
+function blockBody({ url, channel, blockId, blockTitle, blockUrl, bookmarkUrl, seed, colours, wish }) {
   return {
     value: url,
     channels: [{ id: channel }],
     title: titleFrom(wish, blockTitle),
-    description: descriptionFor({ wish, name, blockTitle, blockUrl }),
+    description: descriptionFor({ wish, blockTitle, blockUrl }),
     alt_text: altTextFor(blockTitle, blockId),
     original_source_url: bookmarkUrl,   // the link to the live, moving version
-    metadata: metadataFor({ blockId, seed, colours, wish, name }),
+    original_source_title: SOURCE_TITLE,
+    metadata: metadataFor({ blockId, seed, colours, wish }),
   };
 }
 
@@ -4942,7 +4943,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
 
   const STEPS = [
     { id: 'source',   label: 'Source',        description: 'Choose an image block, or a channel to draw one from.' },
-    { id: 'pick',     label: 'Pick image',    description: 'Choose the image to take colours from.' },
+    { id: 'pick',     label: 'Pick image',    description: 'Choose the image to represent your joy' },
     { id: 'glimmers', label: 'Glimmers',      description: 'Watch the colours fall.' },
     { id: 'wish',     label: 'Wish and post', description: 'Add a hope for the year, and post it if you like.' },
   ];
@@ -4959,7 +4960,6 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     colours:     [],      // [{ hex, proportion, role? }] ≤ 16, taken from the chosen image
     seed:        Math.floor(Math.random() * 1e9),
     wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
-    name:        '',
     format:      'png',   // 'png' or 'gif'
     wishStage:   'form',  // 'form' → 'review' → 'posting' → 'done'
     postError:   null,
@@ -5547,7 +5547,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
   const bookmarkLink = () => OAUTH.liveOrigin + OAUTH.livePath + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours });
   const postFields = () => ({
     blockId: S.image.block.id, blockTitle: S.image.block.title, blockUrl: S.image.block.blockUrl,
-    bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish, name: S.name,
+    bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish,
   });
 
   let postChannel = null;       // { id, slug, title } once looked up
@@ -5575,15 +5575,11 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; count(); } });
     wish.maxLength = LIMITS.wish;
     wish.setAttribute('aria-label', COPY.wishQuestion);
-    const name = ATK.Input({ value: S.name, placeholder: COPY.namePlaceholder, onInput: (e) => { S.name = e.target.value; } });
-    name.maxLength = LIMITS.name;
-    name.setAttribute('aria-label', 'Your name (optional)');
-    name.setAttribute('autocomplete', 'off');
     count();
     return [
       h('h2', null, 'Wish and post'),
       h('p', null, [h('strong', null, COPY.wishQuestion), ' ', h('span', { className: 'muted' }, COPY.wishHint)]),
-      wish, counter, name,
+      wish, counter,
       h('fieldset', { className: 'wish-format' }, [
         h('legend', null, 'Post as'),
         ATK.Radio({ label: 'PNG (a still image)', description: 'Quick to post. Its source link opens the moving version.', value: 'png', name: 'format', checked: S.format === 'png', onChange: (v) => { S.format = v; } }),
@@ -5705,7 +5701,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
         onStage: (stage) => postProgress.update({ label: stage === 'create' ? 'Making the block…' : 'Uploading…', value: null }),
       });
       S.posted = { url: blockLinkFor(block), channelTitle: channel.title };
-      S.wish = ''; S.name = '';   // the wish lives in memory only until it is posted
+      S.wish = '';   // the wish lives in memory only until it is posted
       S.wishStage = 'done';
     } catch (err) {
       console.error('arena-midwintering: post failed', err);
@@ -5718,12 +5714,12 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
   }
 
   /* ── Signing in with are.na ───────────────────────────────── */
-  // The redirect leaves the page, so the glimmers link, the wish and name wait in sessionStorage for the length of the trip.
+  // The redirect leaves the page, so the glimmers link and the wish wait in sessionStorage for the length of the trip.
   async function signIn() {
     try {
       const saved = {
         search: serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() }),
-        wish: S.wish, name: S.name, format: S.format, stage: S.wishStage,
+        wish: S.wish, format: S.format, stage: S.wishStage,
       };
       location.assign(await beginSignIn({ loc: location, cryptoImpl: crypto, session: sessionStorage, saved }));
     } catch (err) {
@@ -5738,7 +5734,6 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     try { history.replaceState(null, '', location.pathname); } catch (err) { /* a sandboxed frame may refuse */ }
     const saved = pending?.saved || {};
     if (typeof saved.wish === 'string') S.wish = saved.wish;
-    if (typeof saved.name === 'string') S.name = saved.name;
     if (saved.format === 'gif') S.format = 'gif';
     const state = typeof saved.search === 'string' ? parseState(saved.search) : null;
     const restored = state?.kind === 'bookmark';
@@ -5861,6 +5856,6 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
 })();
 
 </script>
-  <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Midwintering only reads from are.na unless you choose to post. Nothing is stored about your wish.' }));</script>
+  <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.' }));</script>
 </body>
 </html>

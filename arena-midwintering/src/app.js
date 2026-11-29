@@ -6,7 +6,7 @@
 
   const STEPS = [
     { id: 'source',   label: 'Source',        description: 'Choose an image block, or a channel to draw one from.' },
-    { id: 'pick',     label: 'Pick image',    description: 'Choose the image to take colours from.' },
+    { id: 'pick',     label: 'Pick image',    description: 'Choose the image to represent your joy' },
     { id: 'glimmers', label: 'Glimmers',      description: 'Watch the colours fall.' },
     { id: 'wish',     label: 'Wish and post', description: 'Add a hope for the year, and post it if you like.' },
   ];
@@ -23,7 +23,6 @@
     colours:     [],      // [{ hex, proportion, role? }] ≤ 16, taken from the chosen image
     seed:        Math.floor(Math.random() * 1e9),
     wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
-    name:        '',
     format:      'png',   // 'png' or 'gif'
     wishStage:   'form',  // 'form' → 'review' → 'posting' → 'done'
     postError:   null,
@@ -611,7 +610,7 @@
   const bookmarkLink = () => OAUTH.liveOrigin + OAUTH.livePath + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours });
   const postFields = () => ({
     blockId: S.image.block.id, blockTitle: S.image.block.title, blockUrl: S.image.block.blockUrl,
-    bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish, name: S.name,
+    bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish,
   });
 
   let postChannel = null;       // { id, slug, title } once looked up
@@ -639,15 +638,11 @@
     const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; count(); } });
     wish.maxLength = LIMITS.wish;
     wish.setAttribute('aria-label', COPY.wishQuestion);
-    const name = ATK.Input({ value: S.name, placeholder: COPY.namePlaceholder, onInput: (e) => { S.name = e.target.value; } });
-    name.maxLength = LIMITS.name;
-    name.setAttribute('aria-label', 'Your name (optional)');
-    name.setAttribute('autocomplete', 'off');
     count();
     return [
       h('h2', null, 'Wish and post'),
       h('p', null, [h('strong', null, COPY.wishQuestion), ' ', h('span', { className: 'muted' }, COPY.wishHint)]),
-      wish, counter, name,
+      wish, counter,
       h('fieldset', { className: 'wish-format' }, [
         h('legend', null, 'Post as'),
         ATK.Radio({ label: 'PNG (a still image)', description: 'Quick to post. Its source link opens the moving version.', value: 'png', name: 'format', checked: S.format === 'png', onChange: (v) => { S.format = v; } }),
@@ -769,7 +764,7 @@
         onStage: (stage) => postProgress.update({ label: stage === 'create' ? 'Making the block…' : 'Uploading…', value: null }),
       });
       S.posted = { url: blockLinkFor(block), channelTitle: channel.title };
-      S.wish = ''; S.name = '';   // the wish lives in memory only until it is posted
+      S.wish = '';   // the wish lives in memory only until it is posted
       S.wishStage = 'done';
     } catch (err) {
       console.error('arena-midwintering: post failed', err);
@@ -782,12 +777,12 @@
   }
 
   /* ── Signing in with are.na ───────────────────────────────── */
-  // The redirect leaves the page, so the glimmers link, the wish and name wait in sessionStorage for the length of the trip.
+  // The redirect leaves the page, so the glimmers link and the wish wait in sessionStorage for the length of the trip.
   async function signIn() {
     try {
       const saved = {
         search: serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() }),
-        wish: S.wish, name: S.name, format: S.format, stage: S.wishStage,
+        wish: S.wish, format: S.format, stage: S.wishStage,
       };
       location.assign(await beginSignIn({ loc: location, cryptoImpl: crypto, session: sessionStorage, saved }));
     } catch (err) {
@@ -802,7 +797,6 @@
     try { history.replaceState(null, '', location.pathname); } catch (err) { /* a sandboxed frame may refuse */ }
     const saved = pending?.saved || {};
     if (typeof saved.wish === 'string') S.wish = saved.wish;
-    if (typeof saved.name === 'string') S.name = saved.name;
     if (saved.format === 'gif') S.format = 'gif';
     const state = typeof saved.search === 'string' ? parseState(saved.search) : null;
     const restored = state?.kind === 'bookmark';

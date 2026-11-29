@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  POST_CHANNEL, LIMITS, cleanText, titleFrom, altTextFor, descriptionFor, metadataFor, publicUrlFor, blockBody,
+  POST_CHANNEL, SOURCE_TITLE, LIMITS, cleanText, titleFrom, altTextFor, descriptionFor, metadataFor, publicUrlFor, blockBody,
   resolveChannel, postGlimmers, PostError, blockLinkFor,
 } from './post.js';
 
@@ -41,39 +41,52 @@ describe('titleFrom', () => {
 });
 
 describe('descriptionFor', () => {
-  it('has wish, name and credit in order', () => {
-    expect(descriptionFor({ wish: 'Rest.', name: 'Kim', blockTitle: 'Moss', blockUrl: URLS.blockUrl }))
-      .toBe('Rest.\n\n— Kim\n\nGlimmers from [Moss](https://www.are.na/block/123)');
+  it('has the wish, then the credit', () => {
+    expect(descriptionFor({ wish: 'Rest.', blockTitle: 'Moss', blockUrl: URLS.blockUrl }))
+      .toBe('Rest.\n\nGlimmers from [Moss](https://www.are.na/block/123)');
   });
-  it('is only the credit with no wish or name', () => {
-    expect(descriptionFor({ wish: '', name: '', blockTitle: 'Moss', blockUrl: URLS.blockUrl })).toBe('Glimmers from [Moss](https://www.are.na/block/123)');
+  it('passes the wish on as typed, markdown and all', () => {
+    expect(descriptionFor({ wish: 'more *light*', blockTitle: 'M', blockUrl: URLS.blockUrl })).toContain('more *light*');
+  });
+  it('is only the credit with no wish', () => {
+    expect(descriptionFor({ wish: '', blockTitle: 'Moss', blockUrl: URLS.blockUrl })).toBe('Glimmers from [Moss](https://www.are.na/block/123)');
   });
   it('leaves brackets out of the title so the link stays whole, and names an untitled block', () => {
-    expect(descriptionFor({ wish: '', name: '', blockTitle: 'A [b] c', blockUrl: URLS.blockUrl })).toContain('[A b c]');
-    expect(descriptionFor({ wish: '', name: '', blockTitle: '', blockUrl: URLS.blockUrl })).toContain('[block 123]');
+    expect(descriptionFor({ wish: '', blockTitle: 'A [b] c', blockUrl: URLS.blockUrl })).toContain('[A b c]');
+    expect(descriptionFor({ wish: '', blockTitle: '', blockUrl: URLS.blockUrl })).toContain('[block 123]');
   });
   it('keeps the wish’s own paragraphs', () => {
-    expect(descriptionFor({ wish: 'one\n\ntwo', name: '', blockTitle: 'M', blockUrl: URLS.blockUrl })).toContain('one\n\ntwo\n\nGlimmers');
+    expect(descriptionFor({ wish: 'one\n\ntwo', blockTitle: 'M', blockUrl: URLS.blockUrl })).toContain('one\n\ntwo\n\nGlimmers');
   });
 });
 
 describe('altTextFor and metadataFor', () => {
   it('describes the picture, not the wish', () => {
-    expect(altTextFor('Moss', 123)).toBe('Falling are.na asterisks in colours taken from Moss, block 123');
-    expect(altTextFor('', 123)).toBe('Falling are.na asterisks in colours taken from block 123');
+    expect(altTextFor('Moss', 123)).toBe('Falling are.na asterisks, gentle as snow,  in colours taken from Moss, block 123');
+    expect(altTextFor('', 123)).toBe('Falling are.na asterisks, gentle as snow,  in colours taken from block 123');
   });
   it('records provenance and drops what is empty', () => {
-    expect(metadataFor({ blockId: 123, seed: 7, colours: [{ hex: '#aabbcc' }, { hex: '#112233' }], wish: 'Hi', name: '' }))
+    expect(metadataFor({ blockId: 123, seed: 7, colours: [{ hex: '#aabbcc' }, { hex: '#112233' }], wish: 'Hi' }))
       .toEqual({ midwintering_source: '123', midwintering_seed: 7, midwintering_colours: '#aabbcc,#112233', midwintering_wish: 'Hi' });
   });
 });
 
 describe('blockBody', () => {
   it('has every field, with the bookmark as the source URL and one channel', () => {
-    const b = blockBody({ url: 'https://s3.test/k.png', channel: POST_CHANNEL, blockId: 123, blockTitle: 'Moss', ...URLS, seed: 7, colours: [], wish: 'Hi', name: 'Kim' });
-    expect(b).toMatchObject({ value: 'https://s3.test/k.png', channels: [{ id: POST_CHANNEL }], title: 'Hi', original_source_url: URLS.bookmarkUrl });
-    expect(b.description).toContain('— Kim');
+    const b = blockBody({ url: 'https://s3.test/k.png', channel: POST_CHANNEL, blockId: 123, blockTitle: 'Moss', ...URLS, seed: 7, colours: [], wish: 'Hi' });
+    expect(b).toMatchObject({ value: 'https://s3.test/k.png', channels: [{ id: POST_CHANNEL }], title: 'Hi' });
     expect(b.channel_ids).toBe(undefined);   // channels or channel_ids, never both
+  });
+  it('always sets the source title and the source URL', () => {
+    const b = blockBody({ url: 'https://s3.test/k.png', channel: POST_CHANNEL, blockId: 123, blockTitle: 'Moss', ...URLS, seed: 7, colours: [], wish: '' });
+    expect(SOURCE_TITLE).toBe('midwintering (animated view)');
+    expect(b.original_source_title).toBe('midwintering (animated view)');
+    expect(b.original_source_url).toBe(URLS.bookmarkUrl);
+  });
+  it('has no name anywhere', () => {
+    const b = blockBody({ url: 'u', channel: 'c', blockId: 1, blockTitle: 'T', ...URLS, seed: 1, colours: [], wish: 'Hi', name: 'Kim' });
+    expect(JSON.stringify(b)).not.toContain('Kim');
+    expect(b.metadata.midwintering_name).toBe(undefined);
   });
   it('posts to the test channel while building', () => { expect(POST_CHANNEL).toBe('zz-test-channel'); });
   it('strips the signature from an upload address', () => {
