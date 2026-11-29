@@ -121,6 +121,47 @@ body {
 .pick-chosen img { width: 100%; height: auto; display: block; background: var(--surface-media); }
 .pick-chosen figcaption { overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--space-1); }
 
+/* Glimmers: a square frame; in full screen it fills the display. */
+.glimmers-frame {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 1;
+  background: var(--surface-page);
+  outline: 1px solid var(--border-card);
+}
+.glimmers-frame canvas { display: block; width: 100%; height: 100%; }
+.glimmers-frame:fullscreen { max-width: none; aspect-ratio: auto; width: 100vw; height: 100vh; outline: 0; }
+.glimmers-exit { position: absolute; top: var(--space-3); right: var(--space-3); display: none; opacity: 0; }
+.glimmers-frame:fullscreen .glimmers-exit { display: block; }
+.glimmers-exit:hover, .glimmers-exit:focus-visible { opacity: 1; }
+@media (hover: none) { .glimmers-exit { opacity: 0.7; } }
+.glimmers-hint {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font: var(--text-ui);
+  pointer-events: none;
+  animation: glimmers-hint-fade 1s ease 7s forwards;
+}
+.glimmers-frame:fullscreen .glimmers-hint { display: none; }
+@keyframes glimmers-hint-fade { to { opacity: 0; visibility: hidden; } }
+
+/* ?view=full: the canvas alone, filling the window. */
+.is-full-view { overflow: hidden; }
+.is-full-view .midwintering-header,
+.is-full-view .page-title,
+.is-full-view .step-rail,
+.is-full-view footer,
+.is-full-view .step-pane > :not(.glimmers-frame) { display: none; }
+.is-full-view .midwintering-main { display: block; max-width: none; padding: 0; }
+.is-full-view .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.glimmers-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
 @media (max-width: 760px) {
   .midwintering-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .pick-chosen { grid-template-columns: minmax(0, 1fr); }

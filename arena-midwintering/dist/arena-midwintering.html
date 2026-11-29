@@ -11,8 +11,10 @@
   ──────────────────────────────────────────────────────────────────
   Changelog:
 
-    Phase 1 (in progress) — Skeleton, Source and Pick image. Colours are taken from the
-                            chosen image (no UI yet). Plan: arena-midwintering-build-plan.md
+    Phase 1 — Skeleton, Source and Pick image. Colours are taken from the chosen image.
+    Phase 3 — Glimmers canvas: drifting stars, theme, controls, full screen.
+    Phase 4 (in progress) — Bookmarkable view: ?block, seed, c (colours), view=full; Copy link.
+                            Plan: arena-midwintering-build-plan.md
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 (inlined from shared/third_party/)
@@ -1593,6 +1595,47 @@ body {
 }
 .pick-chosen img { width: 100%; height: auto; display: block; background: var(--surface-media); }
 .pick-chosen figcaption { overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--space-1); }
+
+/* Glimmers: a square frame; in full screen it fills the display. */
+.glimmers-frame {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 1;
+  background: var(--surface-page);
+  outline: 1px solid var(--border-card);
+}
+.glimmers-frame canvas { display: block; width: 100%; height: 100%; }
+.glimmers-frame:fullscreen { max-width: none; aspect-ratio: auto; width: 100vw; height: 100vh; outline: 0; }
+.glimmers-exit { position: absolute; top: var(--space-3); right: var(--space-3); display: none; opacity: 0; }
+.glimmers-frame:fullscreen .glimmers-exit { display: block; }
+.glimmers-exit:hover, .glimmers-exit:focus-visible { opacity: 1; }
+@media (hover: none) { .glimmers-exit { opacity: 0.7; } }
+.glimmers-hint {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font: var(--text-ui);
+  pointer-events: none;
+  animation: glimmers-hint-fade 1s ease 7s forwards;
+}
+.glimmers-frame:fullscreen .glimmers-hint { display: none; }
+@keyframes glimmers-hint-fade { to { opacity: 0; visibility: hidden; } }
+
+/* ?view=full: the canvas alone, filling the window. */
+.is-full-view { overflow: hidden; }
+.is-full-view .midwintering-header,
+.is-full-view .page-title,
+.is-full-view .step-rail,
+.is-full-view footer,
+.is-full-view .step-pane > :not(.glimmers-frame) { display: none; }
+.is-full-view .midwintering-main { display: block; max-width: none; padding: 0; }
+.is-full-view .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.glimmers-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 @media (max-width: 760px) {
   .midwintering-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
@@ -3292,6 +3335,52 @@ function applyFloor(items, minProp) {
 
 </script>
 <script>
+// stars.js: the are.na logo and asterisk, seeded randomness and the footer chrome shared by the PNG and canvas renderers.
+// Promoted from arena-palette/src/exports/png.js, logic unchanged.
+
+// Are.na logo path (SVG viewBox 0 0 13 8)
+const LOGO_PATH_D = 'M12.8745 5.60598L11.0723 4.13301C10.962 4.04311 10.962 3.89549 11.0723 3.80532L12.8745 2.33271C12.9852 2.24262 13.0314 2.09042 12.9774 1.99467C12.9233 1.8992 12.7722 1.86521 12.642 1.91915L10.499 2.80685C10.3687 2.86134 10.246 2.78708 10.2265 2.64233L9.90419 0.263056C9.88431 0.118402 9.77971 0 9.67139 0C9.56359 0 9.45908 0.118402 9.43972 0.262966L9.11728 2.64242C9.09757 2.78717 8.97499 2.86125 8.84454 2.80694L6.737 1.93399C6.6063 1.87987 6.39338 1.87987 6.26302 1.93399L4.15514 2.80694C4.02478 2.86125 3.90203 2.78717 3.88249 2.64242L3.56048 0.262966C3.5406 0.118402 3.43617 0 3.32829 0C3.22006 0 3.11538 0.118402 3.09593 0.262966L2.77348 2.64242C2.75395 2.78717 2.63128 2.86125 2.50092 2.80694L0.358028 1.91942C0.227755 1.86521 0.076908 1.89938 0.0227932 1.99476C-0.0312351 2.0906 0.0148402 2.24289 0.125145 2.3328L1.92753 3.80541C2.03792 3.89558 2.03792 4.0432 1.92753 4.13319L0.125145 5.60598C0.0144945 5.69606 -0.0313216 5.85735 0.0226203 5.96415C0.0768216 6.07114 0.227669 6.11411 0.357769 6.05981L2.48147 5.17283C2.612 5.11862 2.73337 5.19243 2.75161 5.33717L3.05798 7.73721C3.07648 7.88169 3.19784 8 3.32769 8C3.45735 8 3.57881 7.88178 3.5974 7.73721L3.90428 5.33717C3.92243 5.19243 4.04432 5.1187 4.17416 5.17283L6.26302 6.0447C6.39321 6.09918 6.60621 6.09918 6.73649 6.0447L8.82501 5.17283C8.95502 5.11862 9.07656 5.19243 9.09515 5.33717L9.40203 7.73721C9.42035 7.88169 9.54181 8 9.67131 8C9.80115 8 9.9226 7.88178 9.94102 7.73721L10.2479 5.33717C10.2666 5.19243 10.3879 5.1187 10.518 5.17283L12.6419 6.05981C12.7716 6.11411 12.9229 6.07105 12.977 5.96424C13.0312 5.85762 12.9851 5.69633 12.8745 5.60625L12.8745 5.60598ZM8.28939 4.15171L6.70225 5.42249C6.59117 5.51149 6.40894 5.51149 6.29821 5.42249L4.71055 4.15171C4.59956 4.06271 4.59869 3.91617 4.70882 3.82581L6.29942 2.52285C6.40955 2.4325 6.59013 2.4325 6.70035 2.52285L8.29095 3.82581C8.40134 3.91608 8.40047 4.06262 8.28922 4.1518L8.28939 4.15171Z';
+
+function drawLogoOnCanvas(ctx, x, y, w, h, colour) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(w / 13, h / 8);
+  ctx.fillStyle = colour || '#000000';
+  ctx.fill(new Path2D(LOGO_PATH_D));
+  ctx.restore();
+}
+
+function drawChrome(ctx, blockUrl, logoX, logoY, logoW, logoH, logoColour, textColour) {
+  drawLogoOnCanvas(ctx, logoX, logoY, logoW, logoH, logoColour || '#000000');
+  ctx.font = '400 28px Karla, sans-serif';
+  ctx.fillStyle = textColour || '#000000';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(blockUrl, logoX + logoW + 16, logoY + logoH / 2 - 2);
+}
+
+// Are.na asterisk (SVG viewBox 0 0 7 8)
+const ASTERISK_PATH_D = 'M2.60945 5.17281C2.74616 5.11862 2.87398 5.19243 2.89351 5.33702L3.21624 7.73707C3.23551 7.88153 3.36324 7.99984 3.49941 7.99984C3.63558 7.99984 3.76365 7.88161 3.78301 7.73707L4.10574 5.33702C4.12539 5.19227 4.253 5.11854 4.38971 5.17281L6.62327 6.0597C6.75961 6.114 6.91872 6.07091 6.9756 5.96413C7.03249 5.85736 6.98404 5.69619 6.8679 5.60612V5.60588L4.97276 4.13289C4.85679 4.04297 4.85679 3.89539 4.97276 3.80519L6.86799 2.3326C6.98433 2.24249 7.03296 2.09029 6.97615 1.99457C6.91935 1.89885 6.76032 1.86509 6.62344 1.91904L4.36981 2.80684C4.23284 2.86135 4.10371 2.7871 4.08305 2.64232L3.74429 0.263054C3.72346 0.11839 3.6134 0 3.4995 0C3.38559 0 3.27646 0.11839 3.25588 0.262974L2.91678 2.64244C2.89604 2.78718 2.76716 2.86123 2.63002 2.80696L0.376309 1.91912C0.239382 1.86517 0.0804835 1.89909 0.0235534 1.99465C-0.0333768 2.09021 0.0154145 2.24257 0.131763 2.33268L2.02694 3.80527C2.14296 3.89547 2.14296 4.04305 2.02694 4.13297H2.02665L0.131552 5.60592V5.6062C0.0152879 5.69627 -0.0331659 5.85756 0.0238485 5.96417C0.080863 6.07079 0.239846 6.11408 0.376183 6.05978L2.60974 5.17277Z';
+
+// Small, fast, seeded PRNG (mulberry32) → floats in [0, 1).
+function pngRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pngHashString(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+</script>
+<script>
 // colours.js: the 16 colours a glimmers canvas is made from (10 base + up to 6 semantic).
 // Each is { hex, proportion, role? }. Base proportions sum to 1; so do the semantic ones, so the drift
 // engine should normalise across the whole list before sizing stars. Names are not looked up here.
@@ -3316,7 +3405,388 @@ function extractColours(img) {
 
 </script>
 <script>
-// app.js: the arena-midwintering wizard. Phase 1: Source and Pick image are built; Glimmers and Wish and post are placeholders.
+// drift.js: the motion engine for arena-midwintering. Pure: no DOM, no canvas, no clock.
+//
+//   driftField({ colours, seed, width, height }) → stars[]   (laid out once; sorted far → near, i.e. draw order)
+//   starAt(star, t, { width, height, T })        → { x, y, rotation }   (where a star is at time t, in seconds)
+//
+// The motion is periodic. Every repeating term (falling laps, sway cycles, wobble cycles) is a whole number per
+// period T, so starAt(star, t) equals starAt(star, t + T) and the live canvas and the GIF loop without a seam.
+// Plan: arena-midwintering-build-plan.md §5.
+
+// Everything that can be tuned by eye lives here.
+const DRIFT = {
+  T:            30,              // seconds per loop (was 24; slowed 25% on 28 Nov)
+  coverage:     0.30,            // share of side² the stars' bounding boxes add up to
+  minH:         0.025,           // star height limits, as a share of side
+  maxH:         0.35,
+  sizeJitter:   0.15,            // ± share, seeded, so copies of one colour aren't identical
+  depthJitter:  0.08,            // ± on depth, so near-equal sizes don't move identically
+  LAPS:         [2, 3, 4],       // whole falls per period, far → near (1 : 1.5 : 2)
+  swayAmp:      [0.12, 0.35],    // × star height, far → near
+  wobbleAmp:    [0.10, 0.35],    // radians, far → near
+  cycles:       [1, 2],          // sway and wobble cycles per period: one of these, seeded
+  aspect:       7 / 8,           // the asterisk is 7 wide by 8 high
+};
+
+const TAU = Math.PI * 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const frac = (v) => ((v % 1) + 1) % 1;
+
+// Each colour's share of the whole, summing to 1. Bad or missing proportions count as zero; if nothing is
+// left, every colour counts the same.
+function shares(colours) {
+  const raw = colours.map(c => (Number.isFinite(c.proportion) && c.proportion > 0 ? c.proportion : 0));
+  const total = raw.reduce((a, b) => a + b, 0);
+  return total > 0 ? raw.map(r => r / total) : raw.map(() => 1 / colours.length);
+}
+
+// How many times each colour appears: one per colour on a square, about two on a 16:9 screen.
+function copiesFor(width, height) {
+  const side = Math.min(width, height);
+  return side > 0 ? Math.max(1, Math.round((width * height) / (side * side))) : 1;
+}
+
+function driftField({ colours, seed, width, height, config = DRIFT }) {
+  if (!colours?.length || !(width > 0) || !(height > 0)) return [];
+  const rand = pngRandom(seed);
+  const side = Math.min(width, height);
+  const share = shares(colours);
+  const copies = copiesFor(width, height);
+
+  // One entry per star, colour by colour, with a seeded size jitter.
+  const items = [];
+  colours.forEach((col, colourIndex) => {
+    for (let n = 0; n < copies; n++) {
+      items.push({ col, colourIndex, weight: share[colourIndex], jitter: 1 + (rand() * 2 - 1) * config.sizeJitter });
+    }
+  });
+
+  // Height ∝ √weight × jitter, scaled so the bounding boxes (aspect · h²) cover `coverage` of side², then clamped.
+  const scale = Math.sqrt((config.coverage * side * side) / (config.aspect * items.reduce((s, it) => s + it.weight * it.jitter ** 2, 0)));
+  const minH = config.minH * side, maxH = config.maxH * side;
+  items.forEach(it => { it.h = clamp(scale * Math.sqrt(it.weight) * it.jitter, minH, maxH); });
+
+  // Depth: size rank (0 smallest and furthest, 1 largest and nearest), plus a little seeded jitter.
+  const bySize = items.map((_, i) => i).sort((a, b) => items[a].h - items[b].h || a - b);
+  const rank = new Array(items.length);
+  bySize.forEach((itemIndex, r) => { rank[itemIndex] = r; });
+  items.forEach((it, i) => {
+    const base = items.length > 1 ? rank[i] / (items.length - 1) : 0.5;
+    it.d = clamp(base + (rand() * 2 - 1) * config.depthJitter, 0, 1);
+  });
+
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  const stars = items.map((it, i) => {
+    const { LAPS } = config;
+    const d = it.d;
+    return {
+      id:           i,
+      colourIndex:  it.colourIndex,
+      hex:          it.col.hex,
+      role:         it.col.role,
+      h:            it.h,
+      w:            it.h * config.aspect,
+      d,
+      laps:         LAPS[Math.min(LAPS.length - 1, Math.floor(d * LAPS.length))],
+      x0:           rand() * width,
+      phase0:       rand(),
+      swayAmp:      it.h * lerp(config.swayAmp[0], config.swayAmp[1], d),
+      swayCycles:   pick(config.cycles),
+      swayPhase:    rand(),
+      wobbleAmp:    lerp(config.wobbleAmp[0], config.wobbleAmp[1], d),
+      wobbleCycles: pick(config.cycles),
+      rot0:         rand() * TAU,
+    };
+  });
+
+  // Draw order: far stars first, near stars on top (by depth, not raw size, so the jitter is respected).
+  return stars.sort((a, b) => a.d - b.d || a.id - b.id);
+}
+
+// Where a star is at time t (seconds). Safe for any t, including negative.
+function starAt(star, t, { width, height, T = DRIFT.T }) {
+  const u = t / T;
+  const span = height + star.h;   // travel includes entering and leaving off-canvas
+  return {
+    x:        star.x0 + star.swayAmp * Math.sin(TAU * (star.swayCycles * u + star.swayPhase)),
+    y:        frac(star.phase0 + star.laps * u) * span - star.h / 2,
+    rotation: star.rot0 + star.wobbleAmp * Math.sin(TAU * star.wobbleCycles * u + star.rot0),
+  };
+}
+
+</script>
+<script>
+// glimmers.js: the live canvas for arena-midwintering (Phase 3). DOM and canvas only; the motion is in drift.js.
+//
+//   createGlimmers({ colours, seed, blockUrl, label, paused, onFullscreen }) → player
+//   player: { element, play(), pause(), setPlaying(on), isPlaying(), setSeed(n), toggleFullscreen(), destroy() }
+//
+// Quiet by design: one requestAnimationFrame loop that stops when the page is hidden or paused, and one
+// debounce timer that is replaced, never stacked. Drift time is accumulated, so resuming carries on from where
+// it stopped with no jump. Plan: arena-midwintering-build-plan.md §6.
+
+function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen }) {
+  const frame = document.createElement('div');
+  frame.className = 'glimmers-frame';
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', label);
+  const exitButton = document.createElement('button');
+  exitButton.type = 'button';
+  exitButton.className = 'atk-btn atk-btn--secondary atk-btn--sm glimmers-exit';
+  exitButton.textContent = 'Exit full screen';
+  frame.append(canvas, exitButton);
+
+  const ctx = canvas.getContext('2d');
+  const star = new Path2D(ASTERISK_PATH_D);
+  const shownUrl = (blockUrl || '').replace(/^https?:\/\/(www\.)?/, '');
+
+  let width = 0, height = 0, dpr = 1;
+  let stars = [];
+  let currentSeed = seed;
+  let theme = { bg: '#ffffff', ink: '#000000' };
+  let playing = !paused;
+  let t = 0;                 // drift time in seconds, always within [0, T)
+  let last = 0;              // timestamp of the previous frame
+  let raf = 0;
+  let rebuildTimer = 0;
+
+  function readTheme() {
+    const css = getComputedStyle(document.documentElement);
+    theme = {
+      bg:  css.getPropertyValue('--surface-page').trim() || '#ffffff',
+      ink: css.getPropertyValue('--text-primary').trim() || '#000000',
+    };
+    draw();
+  }
+
+  function rebuild() {
+    rebuildTimer = 0;
+    stars = driftField({ colours, seed: currentSeed, width, height });
+    draw();
+  }
+
+  // Paints one frame (background, stars, then logo and URL) at time tt onto any 2D context, w by h in CSS-style units.
+  // The live canvas and the PNG export both use it, so they cannot drift apart.
+  function paint(g, w, hh, list, tt) {
+    g.fillStyle = theme.bg;
+    g.fillRect(0, 0, w, hh);
+    const opts = { width: w, height: hh, T: DRIFT.T };
+    for (const s of list) {
+      const p = starAt(s, tt, opts);
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.rotation);
+      g.scale(s.h / 8, s.h / 8);
+      g.translate(-3.5, -4);
+      g.fillStyle = s.hex;
+      g.fill(star);
+      g.restore();
+    }
+    // Chrome is laid out on palette's 1200 px square, scaled to the short side and kept bottom left.
+    const side = Math.min(w, hh);
+    g.save();
+    g.translate(0, hh - side);
+    g.scale(side / 1200, side / 1200);
+    drawChrome(g, shownUrl, 100, 1110, 65, 40, theme.ink, theme.ink);
+    g.restore();
+  }
+
+  function draw() {
+    if (!width || !height) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paint(ctx, width, height, stars, t);
+  }
+
+  function frameLoop(now) {
+    raf = 0;
+    if (!playing || document.hidden) return;
+    t = (t + Math.min(0.1, (now - last) / 1000)) % DRIFT.T;
+    last = now;
+    draw();
+    raf = requestAnimationFrame(frameLoop);
+  }
+  function start() {
+    if (raf || !playing || document.hidden) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frameLoop);
+  }
+  function stop() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
+  // Size the canvas straight away; rebuild the field once resizing settles (same seed, new aspect).
+  const resizeObserver = new ResizeObserver(() => {
+    const w = canvas.clientWidth, hh = canvas.clientHeight;
+    if (!w || !hh) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(hh * dpr);
+    width = w; height = hh;
+    if (!stars.length) return rebuild();
+    draw();
+    clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(rebuild, 150);
+  });
+  resizeObserver.observe(canvas);
+
+  // Theme changes (the chooser, or System following the OS) both end in a data-theme change on <html>.
+  const themeObserver = new MutationObserver(readTheme);
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const colourScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const onScheme = () => requestAnimationFrame(readTheme);
+  colourScheme?.addEventListener('change', onScheme);
+
+  const onVisibility = () => { if (document.hidden) stop(); else start(); };
+  document.addEventListener('visibilitychange', onVisibility);
+
+  const onFullscreenChange = () => {
+    const on = document.fullscreenElement === frame;
+    if (onFullscreen) onFullscreen(on);
+  };
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  exitButton.addEventListener('click', () => { if (document.fullscreenElement === frame) document.exitFullscreen(); });
+
+  readTheme();
+  start();
+
+  return {
+    element: frame,
+    isPlaying: () => playing,
+    setLabel(text) { canvas.setAttribute('aria-label', text); },
+    // A square canvas of the current moment, laid out for `size` px (the same seed, so the same picture as the square view).
+    snapshot(size = 1200) {
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      paint(c.getContext('2d'), size, size, driftField({ colours, seed: currentSeed, width: size, height: size }), t);
+      return c;
+    },
+    setPlaying(on) {
+      playing = !!on;
+      if (playing) start(); else stop();
+    },
+    play()  { this.setPlaying(true); },
+    pause() { this.setPlaying(false); },
+    setSeed(n) {
+      currentSeed = n;
+      rebuild();
+    },
+    toggleFullscreen() {
+      if (document.fullscreenElement === frame) return document.exitFullscreen();
+      if (frame.requestFullscreen) return frame.requestFullscreen();
+    },
+    destroy() {
+      stop();
+      clearTimeout(rebuildTimer);
+      resizeObserver.disconnect();
+      themeObserver.disconnect();
+      colourScheme?.removeEventListener('change', onScheme);
+      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      if (document.fullscreenElement === frame) document.exitFullscreen();
+    },
+  };
+}
+
+</script>
+<script>
+// url-state.js: the bookmarkable view. Pure: no DOM, no location, no clock.
+//
+//   parseState(search)      → { kind: 'empty' | 'invalid' | 'block' | 'bookmark', … }
+//   serialiseState(state)   → '?block=…&seed=…&c=…&view=full&theme=…'  (or '')
+//   quantiseColours(list)   → the same colours with proportions as whole percents of the whole
+//
+// A bookmark carries the 16 colours (hex.percent) so it needn't re-extract the image. The wish is never in the URL.
+// Plan: arena-midwintering-build-plan.md §7.
+
+const URL_STATE = { maxColours: 20, maxSeed: 2147483647 };
+
+const BLOCK_ID = /^\d{1,12}$/;
+const SEED = /^\d{1,10}$/;
+const COLOUR = /^([0-9a-f]{6})\.(\d{1,3})$/i;
+const THEME = /^[a-z][a-z-]{0,19}$/;
+
+// Each colour's share of the combined whole, rounded to a whole percent. Doing this when the colours are taken
+// (not only when the link is made) means a bookmark draws exactly what the person saw.
+function quantiseColours(colours) {
+  const raw = colours.map(c => (Number.isFinite(c.proportion) && c.proportion > 0 ? c.proportion : 0));
+  const total = raw.reduce((a, b) => a + b, 0);
+  return colours.map((c, i) => ({
+    ...c,
+    proportion: Math.round((total > 0 ? raw[i] / total : 1 / colours.length) * 100) / 100,
+  }));
+}
+
+// 'e4572e.21,29335c.14,…', or null if anything can't be written safely.
+function encodeColours(colours) {
+  if (!Array.isArray(colours) || !colours.length || colours.length > URL_STATE.maxColours) return null;
+  const parts = [];
+  for (const c of colours) {
+    const hex = String(c?.hex ?? '').replace(/^#/, '').toLowerCase();
+    const pct = Math.round(c?.proportion * 100);
+    if (!/^[0-9a-f]{6}$/.test(hex) || !Number.isFinite(pct) || pct < 0 || pct > 100) return null;
+    parts.push(`${hex}.${pct}`);
+  }
+  return parts.join(',');
+}
+
+// [{ hex: '#e4572e', proportion: 0.21 }, …], or null if any part is malformed.
+function decodeColours(text) {
+  if (typeof text !== 'string') return null;
+  const parts = text.split(',');
+  if (parts.length > URL_STATE.maxColours) return null;
+  const colours = [];
+  for (const part of parts) {
+    const m = COLOUR.exec(part);
+    if (!m || Number(m[2]) > 100) return null;
+    colours.push({ hex: `#${m[1].toLowerCase()}`, proportion: Number(m[2]) / 100 });
+  }
+  return colours;
+}
+
+const INVALID = { kind: 'invalid' };
+
+// empty: nothing to restore. invalid: something was there but wrong, so start afresh with a message.
+// block: just a block (start from it, extracting colours). bookmark: block, colours and (maybe) seed, view.
+// `theme` is read by the shared ThemeChooser, not here.
+function parseState(search) {
+  const params = new URLSearchParams(search || '');
+  if (!params.has('block') && !params.has('c') && !params.has('seed')) return { kind: 'empty' };
+
+  const block = params.get('block');
+  if (block == null || !BLOCK_ID.test(block)) return INVALID;
+
+  let seed = null;
+  if (params.has('seed')) {
+    const text = params.get('seed');
+    if (!SEED.test(text) || Number(text) > URL_STATE.maxSeed) return INVALID;
+    seed = Number(text);
+  }
+
+  if (!params.has('c')) return { kind: 'block', block, seed };
+  const colours = decodeColours(params.get('c'));
+  if (!colours) return INVALID;
+  return { kind: 'bookmark', block, seed, colours, full: params.get('view') === 'full' };
+}
+
+function serialiseState({ block, seed, colours, full = false, theme = null } = {}) {
+  const parts = [];
+  const hasBlock = block != null && BLOCK_ID.test(String(block));
+  if (hasBlock) parts.push(`block=${block}`);
+  if (hasBlock && Number.isInteger(seed) && seed >= 0 && seed <= URL_STATE.maxSeed) parts.push(`seed=${seed}`);
+  const c = hasBlock ? encodeColours(colours) : null;
+  if (c) parts.push(`c=${c}`);   // commas stay readable
+  if (c && full) parts.push('view=full');
+  if (typeof theme === 'string' && THEME.test(theme)) parts.push(`theme=${theme}`);
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+</script>
+<script>
+// app.js: the arena-midwintering wizard. Source, Pick image and Glimmers (with bookmarkable links) are built; Wish and post is a placeholder.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
@@ -3342,6 +3812,7 @@ function extractColours(img) {
     seed:        Math.floor(Math.random() * 1e9),
     step:        0,
     furthest:    0,
+    paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
 
   const els = {
@@ -3362,6 +3833,10 @@ function extractColours(img) {
   let imageStatus = null, imageError = null;     // Pick: 'Loading image…' / 'Taking colours…', or why that failed
   let refreshingAll = false;
   let autoForward = false;                       // a lone block source skips straight past Pick
+  let glimmers = null;                           // the live canvas player on step 3
+  let glimmersLink = null;                       // its link to the block, relabelled if the title arrives late
+  let fullViewCleanup = null;                    // removes the full-view key handler
+  let fullView = false;                          // opened from a ?view=full link: the canvas alone, filling the window
 
   /* ── Navigation ───────────────────────────────────────────── */
   const canEnter = (i) => i <= S.furthest;
@@ -3371,6 +3846,13 @@ function extractColours(img) {
     if (i < S.step) autoForward = false;   // going back cancels a pending skip past Pick
     S.step = i;
     render();
+  }
+
+  // Something went wrong while skipping Pick, so show Pick with its message.
+  function fallBackToPick() {
+    autoForward = false;
+    S.furthest = Math.max(S.furthest, 1);
+    go(1);
   }
 
   function advance() {
@@ -3424,6 +3906,7 @@ function extractColours(img) {
     gridGen++;
     Object.assign(S, { source: null, sourceError: null, grid: [], image: null, colours: [], furthest: 0 });
     gridLoading = false; gridError = null; imageStatus = null; imageError = null; refreshingAll = false;
+    autoForward = false;
   }
 
   async function fetchSource() {
@@ -3448,16 +3931,21 @@ function extractColours(img) {
     render();
   }
 
-  // A single block needs no choosing, so Pick is passed straight through once the image has loaded.
+  // A single block needs no choosing, so Pick is skipped: stay on Source while the image loads, then go straight on.
   function continueFromSource() {
-    autoForward = S.source?.kind === 'block';
-    advance();
+    if (S.source?.kind !== 'block') { autoForward = false; return advance(); }
+    if (S.image?.img && S.colours.length) { S.furthest = Math.max(S.furthest, 2); return go(2); }
+    autoForward = true;
+    if (S.grid.length) selectImage(0);
+    else if (!gridLoading) loadGrid();
+    render();
   }
 
   function stepSource() {
     const input = ATK.Input({
       value: S.input,
       placeholder: 'Block link or number, channel slug or channel link',
+      disabled: autoForward,
       onInput: (e) => {
         S.input = e.target.value;
         // Editing the box means what was fetched no longer matches it.
@@ -3477,7 +3965,7 @@ function extractColours(img) {
     const messages = h('div', { className: 'stack' });
     const action = h('div', { className: 'source-action' });
     function act() {
-      if (fetching) return;
+      if (fetching || autoForward) return;
       if (S.source) return continueFromSource();
       S.input = input.value;
       fetchSource();
@@ -3486,13 +3974,14 @@ function extractColours(img) {
     function refreshAction() {
       action.replaceChildren(ATK.Button({
         variant: 'primary',
-        children: fetching ? 'Fetching…' : S.source ? 'Continue →' : 'Fetch',
-        disabled: fetching,
+        children: fetching ? 'Fetching…' : autoForward ? 'Fetching image…' : S.source ? 'Continue →' : 'Fetch',
+        disabled: fetching || autoForward,
         onClick: act,
       }));
       messages.replaceChildren(...[
         S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
         S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
+        autoForward ? ATK.StatusMessage({ tone: 'info', children: imageStatus || 'Fetching image…' }) : null,
       ].filter(Boolean));
     }
     refreshAction();
@@ -3523,7 +4012,8 @@ function extractColours(img) {
       gridError = err.message;
     }
     gridLoading = false;
-    if (S.step === 1) render();
+    if (autoForward && gridError) return fallBackToPick();
+    if (S.step <= 1) render();
     if (autoForward && S.grid.length === 1) selectImage(0);
   }
 
@@ -3537,18 +4027,18 @@ function extractColours(img) {
     S.colours = [];
     S.furthest = Math.min(S.furthest, 1);
     imageStatus = 'Loading image…'; imageError = null;
-    if (S.step === 1) render();
+    if (S.step <= 1) render();
     try {
       const img = await imageCache.get(entry.block.original);
       if (S.image !== chosen) return;   // another image was chosen meanwhile
       imageStatus = 'Taking colours…';
-      if (S.step === 1) render();
+      if (S.step <= 1) render();
       await nextFrame();                // let the message show before the (synchronous) extraction
       if (S.image !== chosen) return;
       const colours = extractColours(img);
       if (!colours.length) throw new Error('no colours found');
       chosen.img = img;
-      S.colours = colours;
+      S.colours = quantiseColours(colours);
       imageStatus = null;
       if (autoForward) {
         autoForward = false;
@@ -3561,9 +4051,9 @@ function extractColours(img) {
       S.image = null;
       imageStatus = null;
       imageError = IMAGE_ERROR;
-      autoForward = false;
+      if (autoForward) return fallBackToPick();
     }
-    if (S.step === 1) render();
+    if (S.step <= 1) render();
   }
 
   // Swapping the chosen image's slot means nothing is chosen any more.
@@ -3614,7 +4104,7 @@ function extractColours(img) {
 
   function stepPick() {
     // Start the load after this render finishes, so loadGrid's own renders don't nest inside it.
-    if (!S.grid.length && !gridLoading && !gridError) { gridLoading = true; queueMicrotask(loadGrid); }
+    if (S.source && !S.grid.length && !gridLoading && !gridError) { gridLoading = true; queueMicrotask(loadGrid); }
 
     const tiles = S.grid.map((entry, i) => {
       const b = entry.block;
@@ -3649,6 +4139,7 @@ function extractColours(img) {
     return [
       h('h2', null, 'Pick image'),
       h('p', { className: 'muted' }, 'Choose the image to take colours from.'),
+      !S.source ? ATK.StatusMessage({ tone: 'info', children: 'Add a block or channel on Source first.' }) : null,
       gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
       gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
       gridLoading ? ATK.StatusMessage({ tone: 'info', children: 'Fetching images…' }) : null,
@@ -3663,11 +4154,143 @@ function extractColours(img) {
           extLink(chosen.block.blockUrl, 'view on are.na ↗', `View ${chosen.block.title || 'this image'} on are.na (opens in new tab)`),
         ].filter(Boolean)),
       ]) : null,
-      nav({ back: true, next: { label: 'Continue →', disabled: !chosen, onClick: advance } }),
+      nav({ back: true, next: { label: 'Continue →', disabled: !S.colours.length, onClick: advance } }),
     ].filter(Boolean);
   }
 
-  /* ── Steps 3 and 4: placeholders until Phases 2–6 ──────────── */
+  /* ── Step 3: Glimmers ─────────────────────────────────────── */
+  const glimmersLabel = (block) => `Glimmers: falling stars in ${S.colours.length} colours from ${block.title || 'an are.na image'}`;
+  const viewLabel = (block) => `View ${block.title || 'this image'} on are.na (opens in new tab)`;
+  const currentTheme = () => new URLSearchParams(location.search).get('theme');
+
+  function stopGlimmers() {
+    fullViewCleanup?.();
+    fullViewCleanup = null;
+    glimmers?.destroy();
+    glimmers = null;
+    glimmersLink = null;
+  }
+
+  // The block's title can arrive after the canvas has started (from a bookmark), so relabel what uses it.
+  function refreshGlimmersLabels() {
+    const block = S.image?.block;
+    if (!glimmers || !block) return;
+    glimmers.setLabel(glimmersLabel(block));
+    glimmersLink?.setAttribute('aria-label', viewLabel(block));
+  }
+
+  // Keep the address bar in step with what is on screen: the whole state on Glimmers, only the theme elsewhere.
+  function syncUrl() {
+    const showing = S.step === 2 && S.image && S.colours.length;
+    const search = serialiseState(showing
+      ? { block: S.image.block.id, seed: S.seed, colours: S.colours, full: fullView, theme: currentTheme() }
+      : { theme: currentTheme() });
+    try { history.replaceState(null, '', location.pathname + search + location.hash); } catch (err) { /* a sandboxed frame may refuse */ }
+  }
+
+  async function copyLink() {
+    const base = location.href.split(/[?#]/)[0];
+    const link = base + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() });
+    try {
+      await navigator.clipboard.writeText(link);
+      ATK.Toast.show({ message: 'Link copied.', variant: 'success', duration: 3000 });
+    } catch (err) {
+      ATK.Toast.show({ message: 'Couldn’t copy it. The link is in your address bar.', variant: 'warning', duration: 6000 });
+    }
+  }
+
+  // A 1200 px square PNG of the moment on screen, saved through a temporary link.
+  async function downloadPng(player, block) {
+    try {
+      await document.fonts?.ready;   // so the URL is drawn in the page's font
+      const canvas = player.snapshot(1200);
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `block-${block.id}-midwintering-glimmers.png`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch (err) {
+      console.error('arena-midwintering: PNG export failed', err);
+      ATK.Toast.show({ message: 'Couldn’t make the image. Try again.', variant: 'warning', duration: 6000 });
+    }
+  }
+
+  // Full view has no buttons, so: click or F for full screen (browsers need a gesture), Space to play or pause.
+  function addFullViewControls(player, onToggle) {
+    const canFs = !!document.fullscreenEnabled;
+    const hint = h('p', { className: 'glimmers-hint' }, `${canFs ? 'Press F or click for full screen. ' : ''}Space plays or pauses.`);
+    player.element.append(hint);
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|BUTTON|A|SELECT)$/.test(e.target?.tagName || '')) return;
+      if (canFs && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); player.toggleFullscreen(); }
+      else if (e.key === ' ') { e.preventDefault(); onToggle(); }
+    };
+    const onClick = () => { if (canFs && !document.fullscreenElement) player.toggleFullscreen(); };
+    document.addEventListener('keydown', onKey);
+    player.element.addEventListener('click', onClick);
+    fullViewCleanup = () => { document.removeEventListener('keydown', onKey); };
+  }
+
+  function stepGlimmers() {
+    const block = S.image?.block;
+    if (!block || !S.colours.length) {
+      return [h('h2', null, 'Glimmers'), ATK.StatusMessage({ tone: 'info', children: 'Choose an image first.' }), nav({ back: true })];
+    }
+    let fsButton = null;
+    const player = glimmers = createGlimmers({
+      colours: S.colours,
+      seed: S.seed,
+      blockUrl: block.blockUrl,
+      label: glimmersLabel(block),
+      paused: S.paused,
+      onFullscreen: (on) => { if (fsButton) fsButton.textContent = on ? 'Exit full screen' : 'Full screen'; },
+    });
+
+    // The label says what pressing will do, so no aria-pressed (a changing label and a state would double up).
+    const playButton = ATK.Button({
+      variant: 'secondary',
+      children: S.paused ? 'Play' : 'Pause',
+      onClick: () => {
+        S.paused = !S.paused;
+        player.setPlaying(!S.paused);
+        playButton.textContent = S.paused ? 'Play' : 'Pause';
+      },
+    });
+    const shuffleButton = ATK.Button({
+      variant: 'secondary',
+      children: 'Shuffle',
+      onClick: () => { S.seed = Math.floor(Math.random() * 1e9); player.setSeed(S.seed); syncUrl(); },
+    });
+    if (document.fullscreenEnabled) {
+      fsButton = ATK.Button({ variant: 'secondary', children: 'Full screen', onClick: () => player.toggleFullscreen() });
+    }
+    const copyButton = ATK.Button({ variant: 'secondary', children: 'Copy link', onClick: copyLink });
+    const pngButton = ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) });
+    const another = ATK.Link({ variant: 'muted', href: '#', children: 'Choose another image' });
+    another.addEventListener('click', (e) => { e.preventDefault(); go(1); });
+
+    const shownUrl = (block.blockUrl || '').replace(/^https?:\/\/(www\.)?/, '');
+    glimmersLink = extLink(block.blockUrl, shownUrl, viewLabel(block));
+    if (fullView) {
+      addFullViewControls(player, () => {
+        S.paused = !S.paused;
+        player.setPlaying(!S.paused);
+      });
+    }
+    return [
+      h('h2', null, 'Glimmers'),
+      h('p', { className: 'muted' }, STEPS[2].description),
+      player.element,
+      h('div', { className: 'glimmers-tools' }, [playButton, shuffleButton, fsButton, copyButton, pngButton, another].filter(Boolean)),
+      h('p', { className: 'muted' }, [glimmersLink]),
+      nav({ back: true, next: { label: 'Make a wish →', onClick: advance } }),
+    ];
+  }
+
+  /* ── Step 4: placeholder until Phase 6 ─────────────────────── */
   function stepPlaceholder(i, note, withNext) {
     const s = STEPS[i];
     return [
@@ -3679,12 +4302,14 @@ function extractColours(img) {
   }
 
   function render() {
+    stopGlimmers();
     renderRail();
     els.pane.replaceChildren(...(
       S.step === 0 ? stepSource()
       : S.step === 1 ? stepPick()
-      : S.step === 2 ? stepPlaceholder(2, 'The falling colours arrive in a later phase.', true)
+      : S.step === 2 ? stepGlimmers()
       : stepPlaceholder(3, 'Wishing and posting arrive in a later phase.', false)));
+    syncUrl();
   }
 
   /* ── Header and Connect ───────────────────────────────────── */
@@ -3721,15 +4346,48 @@ function extractColours(img) {
   }
 
   /* ── Start ────────────────────────────────────────────────── */
+  // A bookmark carries its colours, so the canvas starts at once. The block is fetched only for its title and link,
+  // and the view still works if that fails.
+  async function startFromBookmark(state) {
+    S.input = state.block;
+    if (state.seed != null) S.seed = state.seed;
+    fullView = state.full;
+    document.body.classList.toggle('is-full-view', fullView);
+    S.colours = state.colours;
+    const placeholder = { id: state.block, title: '', blockUrl: `https://www.are.na/block/${state.block}`, url: '', original: '' };
+    S.image = { index: 0, block: placeholder, img: null };
+    S.furthest = 2;
+    S.step = 2;
+    render();
+    try {
+      const meta = await fetchBlock(client, state.block);
+      if (S.image?.block !== placeholder) return;   // the person has moved on
+      const block = imageFromBlock(meta, '');
+      S.source = { kind: 'block', id: state.block, meta };
+      S.image.block = block;
+      S.grid = [{ block, busy: false }];
+      refreshGlimmersLabels();
+      if (S.step <= 1) render();
+    } catch (err) {
+      console.warn('arena-midwintering: couldn’t read the block for its title', err);
+    }
+  }
+
+  const initial = parseState(location.search);   // read before the first render rewrites the address
   mountHeader();
   render();
   auth.restore();
 
-  // ?block=<id> fetches that block and goes straight on. (Phase 4 replaces this with the full URL state.)
-  const wanted = new URLSearchParams(location.search).get('block');
-  if (wanted && /^\d+$/.test(wanted)) {
-    S.input = wanted;
+  if (initial.kind === 'invalid') {
+    S.sourceError = 'That link couldn’t be read, so here is the start. Add an image block or a channel to begin.';
+    render();
+  } else if (initial.kind === 'block') {
+    // ?block=<id> fetches that block and goes straight on.
+    if (initial.seed != null) S.seed = initial.seed;
+    S.input = initial.block;
     fetchSource().then(() => { if (S.source) continueFromSource(); });
+  } else if (initial.kind === 'bookmark') {
+    startFromBookmark(initial);
   }
 })();
 

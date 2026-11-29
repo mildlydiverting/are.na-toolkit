@@ -11,8 +11,10 @@
   ──────────────────────────────────────────────────────────────────
   Changelog:
 
-    Phase 1 (in progress) — Skeleton, Source and Pick image. Colours are taken from the
-                            chosen image (no UI yet). Plan: arena-midwintering-build-plan.md
+    Phase 1 — Skeleton, Source and Pick image. Colours are taken from the chosen image.
+    Phase 3 — Glimmers canvas: drifting stars, theme, controls, full screen.
+    Phase 4 (in progress) — Bookmarkable view: ?block, seed, c (colours), view=full; Copy link.
+                            Plan: arena-midwintering-build-plan.md
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 (inlined from shared/third_party/)
@@ -52,7 +54,11 @@
   <!-- @include shared/widgets/auth-step.js -->
   <!-- @include shared/colour/colour.js -->
   <!-- @include shared/colour/extract.js -->
+  <!-- @include shared/colour/stars.js -->
   <!-- @include ./colours.js -->
+  <!-- @include ./drift.js -->
+  <!-- @include ./glimmers.js -->
+  <!-- @include ./url-state.js -->
   <!-- @include ./app.js -->
   <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Midwintering only reads from are.na unless you choose to post. Nothing is stored about your wish.' }));</script>
 </body>

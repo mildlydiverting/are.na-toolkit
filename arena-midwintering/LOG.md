@@ -54,3 +54,34 @@ Moved without changing logic; each module's tests went with it.
 - Extraction speed at `quality: 'hi'` on large originals is unmeasured.
 - Palette docs (`CONTEXT.md`, `README.md`) still mention `third_party/` and files that have moved; not updated.
 - `AGENTS.md` tool table not yet updated (Phase 7).
+
+### Phase 3: canvas, and the Pick flash (built; Kim to preview and commit)
+
+- Pick flash: a lone block now stays on Source while its image loads (input and button disabled, status shown), then goes straight to Glimmers. A failure drops to Pick with the message (`fallBackToPick`). Coming back to Source from Glimmers with colours already taken goes straight on.
+- `src/glimmers.js` (new): canvas player. Square frame scaled for `devicePixelRatio`; `requestAnimationFrame` on `starAt`; asterisk drawn as palette does; chrome via `drawChrome`; theme read from `--surface-page` and `--text-primary`; pauses when the page is hidden; full screen with debounced rebuild.
+- `app.js`: Glimmers step with Pause/Play, Shuffle (new seed only), Full screen, "Choose another image" and a real link to the block, then "Make a wish →". `S.paused` starts true under `prefers-reduced-motion`.
+- `index.html` includes `shared/colour/stars.js`, `drift.js` and `glimmers.js` ahead of `app.js`; `styles.css` has the frame and tool-row styles.
+- Checked: `node --check`, built page parses, no duplicate top-level names, no leftover import/export lines. Not run: `npm test` (no test changes), browser checks.
+- Built into `dist/` only; `docs/` untouched, no git commands run.
+
+### T = 30, and Phase 4: bookmarkable view (built; Kim to preview and commit)
+
+- Kim asked for slower falling: `DRIFT.T` 24 to 30 s (far, middle, near stars cross in 15, 10, 7.5 s). Laps stay whole, so the loop is still seamless; the GIF will be 375 frames at 12.5 fps.
+- `src/url-state.js` and `url-state.test.js` (20 tests): parse, serialise, quantise, validation. Drift tests (22) still pass.
+- `app.js`: bookmark start (canvas first, block fetched for its title), `replaceState` on every render and Shuffle, `view=full` with hint and F/click/Space, Copy link, gentle message for an invalid link. Colours are quantised to whole percent when taken.
+- `glimmers.js` gained `setLabel`; `styles.css` has the full-view and hint styles; `index.html` includes `url-state.js`.
+- Checked: `node --check`, built page parses, no duplicate names. Both test files run under a stand-in for Vitest (outside the repo): 20/20 and 22/22. `npm test` not run (Kim runs it).
+- `dist/` rebuilt; `docs/` untouched; no git commands run.
+
+### Phase 5 spike result (28 Nov)
+
+- Kim uploaded the test GIF by hand. Accepted as an Image block, animates, all size variants are the original. Judder and chunky stars: the stand-in's fault in part (shapes, palette), but 12.5 fps is also too low. Plan §8.1 (12.5 fps) needs revisiting; video export raised as an alternative.
+
+### Phase 5 format tests and decision (28 to 29 Nov)
+
+- Videos become click-to-play Attachment blocks; AVIF is refused; animated WebP is stored but shown as a flattened, fuzzy still; only GIF animates in place. 25 fps is much smoother than 12.5.
+- Kim chose both: still PNG by default, optional GIF. Made a 600 px 20 fps test GIF (12.8 MB) for her to judge.
+
+### Phase 5: PNG export (29 Nov, built; Kim to try)
+
+- Drawing split into `paint()` in `glimmers.js`; new `snapshot(size)`; Download PNG button in `app.js`. Smoke-tested with stubbed canvas objects; `dist/` rebuilt; no git; `docs/` untouched.

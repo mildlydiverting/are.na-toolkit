@@ -10,7 +10,7 @@ import { pngRandom } from '../../shared/colour/stars.js';
 
 // Everything that can be tuned by eye lives here.
 export const DRIFT = {
-  T:            24,              // seconds per loop
+  T:            30,              // seconds per loop (was 24; slowed 25% on 28 Nov)
   coverage:     0.30,            // share of side² the stars' bounding boxes add up to
   minH:         0.025,           // star height limits, as a share of side
   maxH:         0.35,

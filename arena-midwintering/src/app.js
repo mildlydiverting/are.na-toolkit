@@ -1,4 +1,4 @@
-// app.js: the arena-midwintering wizard. Phase 1: Source and Pick image are built; Glimmers and Wish and post are placeholders.
+// app.js: the arena-midwintering wizard. Source, Pick image and Glimmers (with bookmarkable links) are built; Wish and post is a placeholder.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
@@ -24,6 +24,7 @@
     seed:        Math.floor(Math.random() * 1e9),
     step:        0,
     furthest:    0,
+    paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
 
   const els = {
@@ -44,6 +45,10 @@
   let imageStatus = null, imageError = null;     // Pick: 'Loading image…' / 'Taking colours…', or why that failed
   let refreshingAll = false;
   let autoForward = false;                       // a lone block source skips straight past Pick
+  let glimmers = null;                           // the live canvas player on step 3
+  let glimmersLink = null;                       // its link to the block, relabelled if the title arrives late
+  let fullViewCleanup = null;                    // removes the full-view key handler
+  let fullView = false;                          // opened from a ?view=full link: the canvas alone, filling the window
 
   /* ── Navigation ───────────────────────────────────────────── */
   const canEnter = (i) => i <= S.furthest;
@@ -53,6 +58,13 @@
     if (i < S.step) autoForward = false;   // going back cancels a pending skip past Pick
     S.step = i;
     render();
+  }
+
+  // Something went wrong while skipping Pick, so show Pick with its message.
+  function fallBackToPick() {
+    autoForward = false;
+    S.furthest = Math.max(S.furthest, 1);
+    go(1);
   }
 
   function advance() {
@@ -106,6 +118,7 @@
     gridGen++;
     Object.assign(S, { source: null, sourceError: null, grid: [], image: null, colours: [], furthest: 0 });
     gridLoading = false; gridError = null; imageStatus = null; imageError = null; refreshingAll = false;
+    autoForward = false;
   }
 
   async function fetchSource() {
@@ -130,16 +143,21 @@
     render();
   }
 
-  // A single block needs no choosing, so Pick is passed straight through once the image has loaded.
+  // A single block needs no choosing, so Pick is skipped: stay on Source while the image loads, then go straight on.
   function continueFromSource() {
-    autoForward = S.source?.kind === 'block';
-    advance();
+    if (S.source?.kind !== 'block') { autoForward = false; return advance(); }
+    if (S.image?.img && S.colours.length) { S.furthest = Math.max(S.furthest, 2); return go(2); }
+    autoForward = true;
+    if (S.grid.length) selectImage(0);
+    else if (!gridLoading) loadGrid();
+    render();
   }
 
   function stepSource() {
     const input = ATK.Input({
       value: S.input,
       placeholder: 'Block link or number, channel slug or channel link',
+      disabled: autoForward,
       onInput: (e) => {
         S.input = e.target.value;
         // Editing the box means what was fetched no longer matches it.
@@ -159,7 +177,7 @@
     const messages = h('div', { className: 'stack' });
     const action = h('div', { className: 'source-action' });
     function act() {
-      if (fetching) return;
+      if (fetching || autoForward) return;
       if (S.source) return continueFromSource();
       S.input = input.value;
       fetchSource();
@@ -168,13 +186,14 @@
     function refreshAction() {
       action.replaceChildren(ATK.Button({
         variant: 'primary',
-        children: fetching ? 'Fetching…' : S.source ? 'Continue →' : 'Fetch',
-        disabled: fetching,
+        children: fetching ? 'Fetching…' : autoForward ? 'Fetching image…' : S.source ? 'Continue →' : 'Fetch',
+        disabled: fetching || autoForward,
         onClick: act,
       }));
       messages.replaceChildren(...[
         S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
         S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
+        autoForward ? ATK.StatusMessage({ tone: 'info', children: imageStatus || 'Fetching image…' }) : null,
       ].filter(Boolean));
     }
     refreshAction();
@@ -205,7 +224,8 @@
       gridError = err.message;
     }
     gridLoading = false;
-    if (S.step === 1) render();
+    if (autoForward && gridError) return fallBackToPick();
+    if (S.step <= 1) render();
     if (autoForward && S.grid.length === 1) selectImage(0);
   }
 
@@ -219,18 +239,18 @@
     S.colours = [];
     S.furthest = Math.min(S.furthest, 1);
     imageStatus = 'Loading image…'; imageError = null;
-    if (S.step === 1) render();
+    if (S.step <= 1) render();
     try {
       const img = await imageCache.get(entry.block.original);
       if (S.image !== chosen) return;   // another image was chosen meanwhile
       imageStatus = 'Taking colours…';
-      if (S.step === 1) render();
+      if (S.step <= 1) render();
       await nextFrame();                // let the message show before the (synchronous) extraction
       if (S.image !== chosen) return;
       const colours = extractColours(img);
       if (!colours.length) throw new Error('no colours found');
       chosen.img = img;
-      S.colours = colours;
+      S.colours = quantiseColours(colours);
       imageStatus = null;
       if (autoForward) {
         autoForward = false;
@@ -243,9 +263,9 @@
       S.image = null;
       imageStatus = null;
       imageError = IMAGE_ERROR;
-      autoForward = false;
+      if (autoForward) return fallBackToPick();
     }
-    if (S.step === 1) render();
+    if (S.step <= 1) render();
   }
 
   // Swapping the chosen image's slot means nothing is chosen any more.
@@ -296,7 +316,7 @@
 
   function stepPick() {
     // Start the load after this render finishes, so loadGrid's own renders don't nest inside it.
-    if (!S.grid.length && !gridLoading && !gridError) { gridLoading = true; queueMicrotask(loadGrid); }
+    if (S.source && !S.grid.length && !gridLoading && !gridError) { gridLoading = true; queueMicrotask(loadGrid); }
 
     const tiles = S.grid.map((entry, i) => {
       const b = entry.block;
@@ -331,6 +351,7 @@
     return [
       h('h2', null, 'Pick image'),
       h('p', { className: 'muted' }, 'Choose the image to take colours from.'),
+      !S.source ? ATK.StatusMessage({ tone: 'info', children: 'Add a block or channel on Source first.' }) : null,
       gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
       gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
       gridLoading ? ATK.StatusMessage({ tone: 'info', children: 'Fetching images…' }) : null,
@@ -345,11 +366,143 @@
           extLink(chosen.block.blockUrl, 'view on are.na ↗', `View ${chosen.block.title || 'this image'} on are.na (opens in new tab)`),
         ].filter(Boolean)),
       ]) : null,
-      nav({ back: true, next: { label: 'Continue →', disabled: !chosen, onClick: advance } }),
+      nav({ back: true, next: { label: 'Continue →', disabled: !S.colours.length, onClick: advance } }),
     ].filter(Boolean);
   }
 
-  /* ── Steps 3 and 4: placeholders until Phases 2–6 ──────────── */
+  /* ── Step 3: Glimmers ─────────────────────────────────────── */
+  const glimmersLabel = (block) => `Glimmers: falling stars in ${S.colours.length} colours from ${block.title || 'an are.na image'}`;
+  const viewLabel = (block) => `View ${block.title || 'this image'} on are.na (opens in new tab)`;
+  const currentTheme = () => new URLSearchParams(location.search).get('theme');
+
+  function stopGlimmers() {
+    fullViewCleanup?.();
+    fullViewCleanup = null;
+    glimmers?.destroy();
+    glimmers = null;
+    glimmersLink = null;
+  }
+
+  // The block's title can arrive after the canvas has started (from a bookmark), so relabel what uses it.
+  function refreshGlimmersLabels() {
+    const block = S.image?.block;
+    if (!glimmers || !block) return;
+    glimmers.setLabel(glimmersLabel(block));
+    glimmersLink?.setAttribute('aria-label', viewLabel(block));
+  }
+
+  // Keep the address bar in step with what is on screen: the whole state on Glimmers, only the theme elsewhere.
+  function syncUrl() {
+    const showing = S.step === 2 && S.image && S.colours.length;
+    const search = serialiseState(showing
+      ? { block: S.image.block.id, seed: S.seed, colours: S.colours, full: fullView, theme: currentTheme() }
+      : { theme: currentTheme() });
+    try { history.replaceState(null, '', location.pathname + search + location.hash); } catch (err) { /* a sandboxed frame may refuse */ }
+  }
+
+  async function copyLink() {
+    const base = location.href.split(/[?#]/)[0];
+    const link = base + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() });
+    try {
+      await navigator.clipboard.writeText(link);
+      ATK.Toast.show({ message: 'Link copied.', variant: 'success', duration: 3000 });
+    } catch (err) {
+      ATK.Toast.show({ message: 'Couldn’t copy it. The link is in your address bar.', variant: 'warning', duration: 6000 });
+    }
+  }
+
+  // A 1200 px square PNG of the moment on screen, saved through a temporary link.
+  async function downloadPng(player, block) {
+    try {
+      await document.fonts?.ready;   // so the URL is drawn in the page's font
+      const canvas = player.snapshot(1200);
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `block-${block.id}-midwintering-glimmers.png`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch (err) {
+      console.error('arena-midwintering: PNG export failed', err);
+      ATK.Toast.show({ message: 'Couldn’t make the image. Try again.', variant: 'warning', duration: 6000 });
+    }
+  }
+
+  // Full view has no buttons, so: click or F for full screen (browsers need a gesture), Space to play or pause.
+  function addFullViewControls(player, onToggle) {
+    const canFs = !!document.fullscreenEnabled;
+    const hint = h('p', { className: 'glimmers-hint' }, `${canFs ? 'Press F or click for full screen. ' : ''}Space plays or pauses.`);
+    player.element.append(hint);
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|BUTTON|A|SELECT)$/.test(e.target?.tagName || '')) return;
+      if (canFs && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); player.toggleFullscreen(); }
+      else if (e.key === ' ') { e.preventDefault(); onToggle(); }
+    };
+    const onClick = () => { if (canFs && !document.fullscreenElement) player.toggleFullscreen(); };
+    document.addEventListener('keydown', onKey);
+    player.element.addEventListener('click', onClick);
+    fullViewCleanup = () => { document.removeEventListener('keydown', onKey); };
+  }
+
+  function stepGlimmers() {
+    const block = S.image?.block;
+    if (!block || !S.colours.length) {
+      return [h('h2', null, 'Glimmers'), ATK.StatusMessage({ tone: 'info', children: 'Choose an image first.' }), nav({ back: true })];
+    }
+    let fsButton = null;
+    const player = glimmers = createGlimmers({
+      colours: S.colours,
+      seed: S.seed,
+      blockUrl: block.blockUrl,
+      label: glimmersLabel(block),
+      paused: S.paused,
+      onFullscreen: (on) => { if (fsButton) fsButton.textContent = on ? 'Exit full screen' : 'Full screen'; },
+    });
+
+    // The label says what pressing will do, so no aria-pressed (a changing label and a state would double up).
+    const playButton = ATK.Button({
+      variant: 'secondary',
+      children: S.paused ? 'Play' : 'Pause',
+      onClick: () => {
+        S.paused = !S.paused;
+        player.setPlaying(!S.paused);
+        playButton.textContent = S.paused ? 'Play' : 'Pause';
+      },
+    });
+    const shuffleButton = ATK.Button({
+      variant: 'secondary',
+      children: 'Shuffle',
+      onClick: () => { S.seed = Math.floor(Math.random() * 1e9); player.setSeed(S.seed); syncUrl(); },
+    });
+    if (document.fullscreenEnabled) {
+      fsButton = ATK.Button({ variant: 'secondary', children: 'Full screen', onClick: () => player.toggleFullscreen() });
+    }
+    const copyButton = ATK.Button({ variant: 'secondary', children: 'Copy link', onClick: copyLink });
+    const pngButton = ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) });
+    const another = ATK.Link({ variant: 'muted', href: '#', children: 'Choose another image' });
+    another.addEventListener('click', (e) => { e.preventDefault(); go(1); });
+
+    const shownUrl = (block.blockUrl || '').replace(/^https?:\/\/(www\.)?/, '');
+    glimmersLink = extLink(block.blockUrl, shownUrl, viewLabel(block));
+    if (fullView) {
+      addFullViewControls(player, () => {
+        S.paused = !S.paused;
+        player.setPlaying(!S.paused);
+      });
+    }
+    return [
+      h('h2', null, 'Glimmers'),
+      h('p', { className: 'muted' }, STEPS[2].description),
+      player.element,
+      h('div', { className: 'glimmers-tools' }, [playButton, shuffleButton, fsButton, copyButton, pngButton, another].filter(Boolean)),
+      h('p', { className: 'muted' }, [glimmersLink]),
+      nav({ back: true, next: { label: 'Make a wish →', onClick: advance } }),
+    ];
+  }
+
+  /* ── Step 4: placeholder until Phase 6 ─────────────────────── */
   function stepPlaceholder(i, note, withNext) {
     const s = STEPS[i];
     return [
@@ -361,12 +514,14 @@
   }
 
   function render() {
+    stopGlimmers();
     renderRail();
     els.pane.replaceChildren(...(
       S.step === 0 ? stepSource()
       : S.step === 1 ? stepPick()
-      : S.step === 2 ? stepPlaceholder(2, 'The falling colours arrive in a later phase.', true)
+      : S.step === 2 ? stepGlimmers()
       : stepPlaceholder(3, 'Wishing and posting arrive in a later phase.', false)));
+    syncUrl();
   }
 
   /* ── Header and Connect ───────────────────────────────────── */
@@ -403,14 +558,47 @@
   }
 
   /* ── Start ────────────────────────────────────────────────── */
+  // A bookmark carries its colours, so the canvas starts at once. The block is fetched only for its title and link,
+  // and the view still works if that fails.
+  async function startFromBookmark(state) {
+    S.input = state.block;
+    if (state.seed != null) S.seed = state.seed;
+    fullView = state.full;
+    document.body.classList.toggle('is-full-view', fullView);
+    S.colours = state.colours;
+    const placeholder = { id: state.block, title: '', blockUrl: `https://www.are.na/block/${state.block}`, url: '', original: '' };
+    S.image = { index: 0, block: placeholder, img: null };
+    S.furthest = 2;
+    S.step = 2;
+    render();
+    try {
+      const meta = await fetchBlock(client, state.block);
+      if (S.image?.block !== placeholder) return;   // the person has moved on
+      const block = imageFromBlock(meta, '');
+      S.source = { kind: 'block', id: state.block, meta };
+      S.image.block = block;
+      S.grid = [{ block, busy: false }];
+      refreshGlimmersLabels();
+      if (S.step <= 1) render();
+    } catch (err) {
+      console.warn('arena-midwintering: couldn’t read the block for its title', err);
+    }
+  }
+
+  const initial = parseState(location.search);   // read before the first render rewrites the address
   mountHeader();
   render();
   auth.restore();
 
-  // ?block=<id> fetches that block and goes straight on. (Phase 4 replaces this with the full URL state.)
-  const wanted = new URLSearchParams(location.search).get('block');
-  if (wanted && /^\d+$/.test(wanted)) {
-    S.input = wanted;
+  if (initial.kind === 'invalid') {
+    S.sourceError = 'That link couldn’t be read, so here is the start. Add an image block or a channel to begin.';
+    render();
+  } else if (initial.kind === 'block') {
+    // ?block=<id> fetches that block and goes straight on.
+    if (initial.seed != null) S.seed = initial.seed;
+    S.input = initial.block;
     fetchSource().then(() => { if (S.source) continueFromSource(); });
+  } else if (initial.kind === 'bookmark') {
+    startFromBookmark(initial);
   }
 })();

@@ -10,11 +10,15 @@ Branch `arena-midwintering` (off `arena-palette-v2`). Phases 0 and 1 are committ
 |---|---|
 | 0 Promote shared code | Done, committed |
 | 1 Skeleton and Source | Done, committed, checked in a browser |
-| 2 Drift engine | Built; commit and Opus maths review pending |
-| 3 Canvas | **Next** |
+| 2 Drift engine | Committed; Opus maths review pending |
+| 3 Canvas | Built; Kim has previewed it |
+| 4 Bookmarkable view | Built (not committed); Kim to preview and test |
 | 4 Bookmarkable view, 5 Export, 6 Wish and post, 7 Ship | Not started |
 
-## Next: Phase 3, the canvas (plan §6)
+## Phase 3, the canvas (plan §6): built 28 Nov, awaiting Kim's check
+
+The steps below were followed; see `NOTES.md` for what was built and one deviation (no `aria-pressed`). Phase 4 (bookmarkable view) is built too; next is Phase 5, export (start with the §8.0 GIF spike, which needs Kim's go-ahead for a live write).
+
 
 1. Include `shared/colour/stars.js` then `./drift.js` in `src/index.html` (stars first: `drift.js` uses `pngRandom`). `drift.js` imports from `../../shared/colour/stars.js`; the include resolver strips it.
 2. Replace the Glimmers placeholder in `app.js` with a square `<canvas>` frame, scaled for `devicePixelRatio`, driven by `requestAnimationFrame` using `starAt(star, now mod T)`. Draw each star with the asterisk path as palette does (`ctx.scale(h/8, h/8)`, `translate(-3.5, -4)`, rotate by `rotation`).
@@ -35,7 +39,7 @@ Also queued: stop Pick flashing for a single block (see below).
 
 ## Open items
 
-- Pick flashes for a single block before moving on. Likely fix: don't render the Pick pane while `autoForward` is set, show the extraction status on Source instead.
+- Pick flash for a single block: fixed (Source shows the status), awaiting Kim's check.
 - Extraction at `quality: 'hi'` reads every pixel; time it on a big original and drop to `'med'` or downscale if the page stalls.
 - Palette's `CONTEXT.md` and `README.md` still mention `third_party/`, `colour.js` and `image-cache.js` in their old places.
 - Decide whether an OAuth token shares the `arena_toolkit_pat` key (plan §9.4).
@@ -56,3 +60,7 @@ Also queued: stop Pick flashing for a single block (see below).
 
 `arena-midwintering/`: `arena-midwintering-build-plan.md`, `HANDOFF.md`, `LOG.md`, `NOTES.md`, `README.md`, `build.js`, `dist/`, `src/` (`index.html`, `app.js`, `colours.js`, `colours.test.js`, `drift.js`, `drift.test.js`, `styles.css`).
 Shared code used: `shared/api/` (arena-client, throttle, arena-fetch, parse-input, escape, image-cache), `shared/colour/` (colour, extract, stars), `shared/third_party/` (Color Thief), `shared/widgets/auth-step.js`, `shared/ui/`.
+
+## Phase 5 direction (29 Nov)
+
+Kim chose: still PNG as the default export/post, with an optional GIF. Waiting for her verdict on the 600 px 20 fps test GIF (12.8 MB) before fixing the GIF settings. Needs `gifenc` vendored into `shared/third_party/` (the agent's network may not fetch it). See the end of `NOTES.md`.
