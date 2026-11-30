@@ -30,11 +30,19 @@
     <section class="spike-auth" aria-labelledby="auth-heading">
       <label class="spike-label" id="auth-heading" for="arena-token">Are.na personal access token</label>
       <input class="atk-input" style="width:100%" type="password" id="arena-token" autocomplete="off" placeholder="Paste a read-only token">
-      <p class="spike-note">Are.na’s search API requires a Premium or Plus Plus account (formerly Supporter) and an authenticated request. Your token is used only in this page’s requests; it is not saved or sent to the AI service.</p>
+      <p class="spike-note">Are.na’s search API requires a Premium or Plus Plus account and an authenticated request. Your token is used only in this page’s requests; it is not saved or sent to the AI service.</p>
     </section>
+    <div class="spike-sort-row">
+      <label class="spike-label" for="sort-order">Image order</label>
+      <select class="spike-sort" id="sort-order">
+        <option value="random" selected>Random</option>
+        <option value="created_at_desc">Newest first</option>
+        <option value="score_desc">Most relevant</option>
+      </select>
+    </div>
     <div class="spike-actions">
       <button class="spike-button" id="search" type="button">Search Are.na</button>
-      <span class="spike-status" id="status" role="status" aria-live="polite">Add your words and connect with a Premium or Plus Plus token (formerly Supporter) to begin.</span>
+      <span class="spike-status" id="status" role="status" aria-live="polite">Add your words and connect with a Premium or Plus Plus token to begin.</span>
     </div>
     <div class="spike-results" id="results"></div>
   </main>
