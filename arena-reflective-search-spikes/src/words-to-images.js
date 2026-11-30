@@ -1,5 +1,19 @@
 const ARENA_SEARCH_ENDPOINT = 'https://api.are.na/v3/search';
 const ARENA_SEARCH_PER_WORD = 4;
+const ARENA_ME_ENDPOINT = 'https://api.are.na/v3/me';
+
+// The API reports the authenticated account's tier in X-RateLimit-Tier.
+// A missing header is treated as unknown and Search remains the final authority.
+export async function checkArenaSearchAccess(token, { fetchImpl = (...args) => fetch(...args), signal } = {}) {
+  const response = await fetchImpl(ARENA_ME_ENDPOINT, {
+    headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+    signal, credentials: 'omit', referrerPolicy: 'no-referrer'
+  });
+  if (response.status === 401) throw new Error('Are.na did not recognise that token. Check it and try again.');
+  if (!response.ok) throw new Error('Could not check your Are.na account. Please try again.');
+  const tier = (response.headers.get('X-RateLimit-Tier') || '').toLowerCase();
+  return { allowed: tier === 'premium' || tier === 'supporter', tier: tier || 'unknown' };
+}
 
 export async function searchArenaImages(word, token, { fetchImpl = (...args) => fetch(...args), signal } = {}) {
   const query = new URL(ARENA_SEARCH_ENDPOINT);
@@ -7,7 +21,7 @@ export async function searchArenaImages(word, token, { fetchImpl = (...args) => 
   query.searchParams.set('type', 'Image');
   query.searchParams.set('per', String(ARENA_SEARCH_PER_WORD));
   query.searchParams.set('page', '1');
-  const response = await fetchImpl(query, {
+  const response = await fetchImpl(query.toString(), {
     headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
     signal,
     credentials: 'omit',
@@ -16,7 +30,7 @@ export async function searchArenaImages(word, token, { fetchImpl = (...args) => 
   let body = null;
   try { body = await response.json(); } catch { /* handled by status below */ }
   if (response.status === 401) throw new Error('Are.na did not recognise that token. Check it and try again.');
-  if (response.status === 403) throw new Error('Are.na search is a Premium feature. You’ll need a Premium or Plus Plus account (formerly Supporter) to use this experiment.');
+  if (response.status === 403) throw new Error('Are.na search is a Premium-only feature. You’ll need a Premium or Supporter account to use this experiment.');
   if (response.status === 429) throw new Error('Are.na is asking us to slow down. Please wait a little before searching again.');
   if (!response.ok) throw new Error(body?.details?.message || body?.error || 'Are.na search could not be completed.');
   return (body?.data || []).filter(block => block?.type === 'Image' && block?.image).map(block => ({
@@ -71,8 +85,14 @@ export async function searchArenaImages(word, token, { fetchImpl = (...args) => 
     const current = ++requestId;
     button.disabled = true;
     results.replaceChildren();
-    say('Looking for images…');
+    say('Checking your Are.na account…');
     try {
+      const access = await checkArenaSearchAccess(token, { signal: controller.signal });
+      if (!access.allowed && access.tier !== 'unknown') {
+        say('Are.na search is available to Premium and Supporter accounts. Your current API tier is ' + access.tier + '.', 'error');
+        return;
+      }
+      say('Looking for images…');
       // Sequential requests respect the toolkit's polite pacing and make Premium failures legible.
       for (const word of words) {
         const items = await searchArenaImages(word, token, { signal: controller.signal });
