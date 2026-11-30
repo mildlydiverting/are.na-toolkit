@@ -16,7 +16,7 @@ export async function searchArenaImages(word, token, { fetchImpl = (...args) => 
   let body = null;
   try { body = await response.json(); } catch { /* handled by status below */ }
   if (response.status === 401) throw new Error('Are.na did not recognise that token. Check it and try again.');
-  if (response.status === 403) throw new Error('Are.na search is a Premium feature. You’ll need a Premium or Supporter account to use this experiment.');
+  if (response.status === 403) throw new Error('Are.na search is a Premium feature. You’ll need a Premium or Plus Plus account (formerly Supporter) to use this experiment.');
   if (response.status === 429) throw new Error('Are.na is asking us to slow down. Please wait a little before searching again.');
   if (!response.ok) throw new Error(body?.details?.message || body?.error || 'Are.na search could not be completed.');
   return (body?.data || []).filter(block => block?.type === 'Image' && block?.image).map(block => ({
