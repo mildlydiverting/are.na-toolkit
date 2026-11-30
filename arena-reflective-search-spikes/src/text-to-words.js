@@ -49,7 +49,7 @@ export async function requestReflectiveTerms(text, { endpoint = window.Reflectiv
       output.append(chip);
     });
     latestTerms = terms;
-    next.href = 'words-to-images.html?terms=' + encodeURIComponent(terms.join('|'));
+    next.href = 'arena-words-to-images.html?terms=' + encodeURIComponent(terms.join('|'));
     next.setAttribute('aria-disabled', terms.length === 3 ? 'false' : 'true');
   }
 
