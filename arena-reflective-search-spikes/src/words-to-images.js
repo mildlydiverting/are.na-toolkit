@@ -1,5 +1,5 @@
 const ARENA_SEARCH_ENDPOINT = 'https://api.are.na/v3/search';
-const ARENA_SEARCH_PER_WORD = 4;
+const ARENA_SEARCH_PER_WORD = 12;
 const ARENA_ME_ENDPOINT = 'https://api.are.na/v3/me';
 
 // The API reports the authenticated account's tier in X-RateLimit-Tier.
@@ -15,12 +15,17 @@ export async function checkArenaSearchAccess(token, { fetchImpl = (...args) => f
   return { allowed: tier === 'premium' || tier === 'supporter', tier: tier || 'unknown' };
 }
 
-export async function searchArenaImages(word, token, { fetchImpl = (...args) => fetch(...args), signal } = {}) {
+export async function searchArenaImages(word, token, {
+  fetchImpl = (...args) => fetch(...args), signal, sort = 'random', seed
+} = {}) {
   const query = new URL(ARENA_SEARCH_ENDPOINT);
   query.searchParams.set('query', word);
   query.searchParams.set('type', 'Image');
   query.searchParams.set('per', String(ARENA_SEARCH_PER_WORD));
   query.searchParams.set('page', '1');
+  query.searchParams.set('sort', sort);
+  if (sort === 'random' && Number.isInteger(seed)) query.searchParams.set('seed', String(seed));
+
   const response = await fetchImpl(query.toString(), {
     headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
     signal,
@@ -30,7 +35,7 @@ export async function searchArenaImages(word, token, { fetchImpl = (...args) => 
   let body = null;
   try { body = await response.json(); } catch { /* handled by status below */ }
   if (response.status === 401) throw new Error('Are.na did not recognise that token. Check it and try again.');
-  if (response.status === 403) throw new Error('Are.na search is a Premium-only feature. You’ll need a Premium or Supporter account to use this experiment.');
+  if (response.status === 403) throw new Error('Are.na search is a Premium-only feature. You’ll need a Premium or Plus Plus account to use this experiment.');
   if (response.status === 429) throw new Error('Are.na is asking us to slow down. Please wait a little before searching again.');
   if (!response.ok) throw new Error(body?.details?.message || body?.error || 'Are.na search could not be completed.');
   return (body?.data || []).filter(block => block?.type === 'Image' && block?.image).map(block => ({
@@ -48,6 +53,7 @@ export async function searchArenaImages(word, token, { fetchImpl = (...args) => 
   const status = document.getElementById('status');
   const results = document.getElementById('results');
   const tokenField = document.getElementById('arena-token');
+  const sortField = document.getElementById('sort-order');
   const theme = document.getElementById('theme');
   if (window.ArenaToolkit && theme) theme.append(window.ArenaToolkit.ThemeChooser());
   const params = new URLSearchParams(location.search);
@@ -64,20 +70,19 @@ export async function searchArenaImages(word, token, { fetchImpl = (...args) => 
     link.href = item.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    link.title = item.title;
     const img = document.createElement('img');
     img.src = item.image;
     img.alt = item.title;
     img.loading = 'lazy';
-    const title = document.createElement('span');
-    title.className = 'spike-result-title';
-    title.textContent = item.title;
-    link.append(img, title);
+    link.append(img);
     return link;
   }
 
   async function runSearch() {
     const words = [0, 1, 2].map(i => document.getElementById('word-' + i).value.trim());
     const token = tokenField.value.trim();
+    const sort = sortField.value;
     if (words.some(word => !word)) return say('Please add all three words or phrases.', 'error');
     if (!token) return say('Add an Are.na personal access token to search.', 'error');
     if (controller) controller.abort();
@@ -89,32 +94,30 @@ export async function searchArenaImages(word, token, { fetchImpl = (...args) => 
     try {
       const access = await checkArenaSearchAccess(token, { signal: controller.signal });
       if (!access.allowed && access.tier !== 'unknown') {
-        say('Are.na search is available to Premium and Supporter accounts. Your current API tier is ' + access.tier + '.', 'error');
+        say('Are.na search is available to Premium and Plus Plus accounts. Your current API tier is ' + access.tier + '.', 'error');
         return;
       }
       say('Looking for images…');
-      // Sequential requests respect the toolkit's polite pacing and make Premium failures legible.
+      const grid = document.createElement('div');
+      grid.className = 'spike-grid';
+      results.append(grid);
+      // Search terms sequentially to respect Are.na's rate limits.
+      // A fresh seed gives each search run a new random ordering.
+      const seed = Math.floor(Math.random() * 2147483647);
+      let total = 0;
       for (const word of words) {
-        const items = await searchArenaImages(word, token, { signal: controller.signal });
+        const items = await searchArenaImages(word, token, {
+          signal: controller.signal,
+          sort,
+          seed: seed + total
+        });
         if (current !== requestId) return;
-        const section = document.createElement('section');
-        section.className = 'spike-group';
-        const heading = document.createElement('h2');
-        heading.textContent = word;
-        const grid = document.createElement('div');
-        grid.className = 'spike-grid';
-        if (!items.length) {
-          const empty = document.createElement('p');
-          empty.className = 'spike-empty';
-          empty.textContent = 'No image results for this word yet.';
-          grid.append(empty);
-        } else {
-          items.forEach(item => grid.append(resultCard(item)));
-        }
-        section.append(heading, grid);
-        results.append(section);
+        items.forEach(item => grid.append(resultCard(item)));
+        total += items.length;
       }
-      if (current === requestId) say('That’s what Are.na found for these words.');
+      if (current === requestId) {
+        say(total + ' images found across three words.');
+      }
     } catch (error) {
       if (error.name === 'AbortError' || current !== requestId) return;
       say(error.message, 'error');
