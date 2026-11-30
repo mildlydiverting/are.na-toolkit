@@ -1,0 +1,11 @@
+name = "arena-reflective-words"
+main = "src/index.js"
+compatibility_date = "2026-11-30"
+
+[vars]
+AI_PROVIDER = "mistral"
+MISTRAL_MODEL = "mistral-small-latest"
+ALLOWED_ORIGIN = "https://mildlydiverting.github.io,http://localhost:8000,http://127.0.0.1:8000"
+
+# Add a Cloudflare Workers Rate Limiting binding named RATE_LIMITER in the dashboard
+# or via your account's supported Wrangler configuration before public deployment.

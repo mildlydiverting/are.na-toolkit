@@ -1,0 +1,48 @@
+/* Standalone reflective-search experiments. Uses the shared Arena Toolkit tokens. */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-page); color: var(--text-primary); font-family: var(--font-sans); }
+a { color: var(--text-secondary); }
+.spike-shell { width: min(920px, calc(100% - 36px)); margin: 0 auto; padding: 28px 0 64px; }
+.spike-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 64px; }
+.spike-crumb { font-size: 13px; color: var(--text-muted); }
+.spike-crumb a { text-decoration: none; }
+.spike-main { max-width: 760px; margin: 0 auto; }
+.spike-kicker { color: var(--text-muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 14px; }
+.spike-main h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.08; letter-spacing: -.035em; font-weight: 500; margin: 0 0 18px; }
+.spike-lede { max-width: 610px; color: var(--text-secondary); font-size: 17px; line-height: 1.55; margin: 0 0 42px; }
+.spike-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.spike-textarea { display: block; width: 100%; min-height: 220px; padding: 18px; resize: vertical; border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--surface-card); color: var(--text-primary); font: 16px/1.6 var(--font-serif); }
+.spike-textarea:focus, .spike-word:focus { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+.spike-meta { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; color: var(--text-muted); font-size: 12px; }
+.spike-status { min-height: 24px; margin: 22px 0 14px; color: var(--text-muted); font-size: 13px; }
+.spike-status[data-tone="error"] { color: var(--accent-alert); }
+.spike-terms { display: flex; flex-wrap: wrap; gap: 12px; min-height: 60px; margin: 18px 0 30px; }
+.spike-term { display: inline-flex; align-items: center; border: 1px solid var(--border-card); border-radius: 999px; padding: 11px 17px; background: var(--surface-card); font: 18px/1.2 var(--font-serif); }
+.spike-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.spike-next { display: inline-block; padding: 12px 18px; border-radius: var(--radius-sm); background: var(--accent-primary); color: var(--surface-page); text-decoration: none; font-size: 14px; font-weight: 600; }
+.spike-next[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.spike-note { max-width: 640px; margin-top: 38px; color: var(--text-muted); font-size: 12px; line-height: 1.55; }
+.spike-footer { margin-top: 76px; padding-top: 20px; border-top: 1px solid var(--border-card); color: var(--text-muted); font-size: 12px; }
+.spike-auth { margin: 26px 0 30px; }
+.spike-word-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 22px; }
+.spike-word { width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--surface-card); color: var(--text-primary); font: 16px/1.3 var(--font-serif); }
+.spike-results { display: grid; gap: 34px; margin-top: 34px; }
+.spike-group h2 { font-size: 20px; font-weight: 500; margin: 0 0 14px; }
+.spike-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.spike-result { min-width: 0; color: inherit; text-decoration: none; }
+.spike-result img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--surface-media); border-radius: var(--radius-sm); }
+.spike-result-title { display: block; margin-top: 8px; font-size: 12px; line-height: 1.35; }
+.spike-empty { padding: 22px; background: var(--surface-card); color: var(--text-muted); font-size: 13px; }
+.spike-button { border: 0; border-radius: var(--radius-sm); padding: 12px 18px; background: var(--accent-primary); color: var(--surface-page); font: 600 14px var(--font-sans); cursor: pointer; }
+.spike-button:disabled { opacity: .45; cursor: wait; }
+.spike-footer a { color: inherit; }
+@media (max-width: 650px) {
+  .spike-shell { width: min(100% - 28px, 920px); padding-top: 18px; }
+  .spike-header { margin-bottom: 46px; }
+  .spike-word-row { grid-template-columns: 1fr; }
+  .spike-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spike-term { animation: term-arrive .25s ease-out both; }
+  @keyframes term-arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+}
