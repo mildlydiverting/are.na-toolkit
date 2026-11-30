@@ -9,3 +9,20 @@ ALLOWED_ORIGIN = "https://mildlydiverting.github.io,http://localhost:8000,http:/
 
 # Add a Cloudflare Workers Rate Limiting binding named RATE_LIMITER in the dashboard
 # or via your account's supported Wrangler configuration before public deployment.
+
+
+# ...
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = false
+head_sampling_rate = 1
+persist = true
+
+[observability.issue_detection]
+enabled = false
+# ...
