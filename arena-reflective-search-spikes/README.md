@@ -2,8 +2,8 @@
 
 Two independent pages intended to be reusable as future steps in Midwintering:
 
-1. **Text to words** — a reflection is sent to an AI provider and three evocative visual-search terms are returned. Input is debounced (850 ms), requests are aborted when the text changes, and stale responses are ignored.
-2. **Words to images** — three editable terms are searched separately through Are.na API v3. Up to four image results are shown per term.
+1. **Text to words** — a reflection is sent to an AI provider and three evocative individual words are returned. Input is debounced (850 ms), requests are aborted when the text changes, and stale responses are ignored.
+2. **Words to images** — three editable terms are searched separately through Are.na API v3. Up to twelve image results are shown per term in one continuous grid.
 
 The pages and their JavaScript modules are deliberately separate from `arena-midwintering/`. The client functions are exported so a future wizard step can call them without embedding either page.
 
@@ -28,36 +28,70 @@ node arena-reflective-search-spikes/build.js --docs
 
 ## Experiment 1: AI extraction
 
-The browser page calls a small Cloudflare Worker. The Worker owns the AI provider selection and credentials; no provider key is ever sent to the browser.
+The browser page calls a small Cloudflare Worker. The Worker owns provider selection and credentials; no provider key is sent to the browser.
 
-Deploy from `arena-reflective-search-spikes/worker/`:
+### Providers and fallback
+
+Provider selection is configured in `worker/wrangler.toml`:
+
+- `AI_PROVIDER = "mistral"` — primary provider.
+- `FALLBACK_PROVIDER = "cloudflare"` — tried if Mistral fails or returns invalid output.
+- `MISTRAL_MODEL` and `CLOUDFLARE_MODEL` — model IDs can be changed independently.
+
+Both adapters use the shared instructions in `worker/src/providers/prompt.js` and the shared parser in `worker/src/providers/terms.js`. The parser accepts exactly three distinct individual words (letters, optionally with an internal apostrophe); phrases, hyphenated compounds, punctuation and duplicate words are rejected. Invalid primary output therefore triggers the fallback too.
+
+Mistral uses its Chat Completions API and the `MISTRAL_API_KEY` Worker secret. Cloudflare uses the Workers AI binding (`env.AI`) and does not need a separate model API key. The default Cloudflare model is `@cf/zai-org/glm-4.7-flash`.
+
+### Deploy
+
+From the Worker directory:
 
 ```sh
-npm install -g wrangler
-wrangler login
+cd arena-reflective-search-spikes/worker
 wrangler secret put MISTRAL_API_KEY
 wrangler deploy
 ```
 
-Configure `ALLOWED_ORIGIN` in `wrangler.toml` for the origins that will host the page. Add a Workers Rate Limiting binding named `RATE_LIMITER` in Cloudflare before public use. Then set the Worker URL in `src/config.js`:
+You have already added the Mistral secret, so you do not need to add it again unless you replace the key. The `[ai]` binding is declared in `wrangler.toml`. Cloudflare may prompt you to enable Workers AI for this Worker/account on first deployment or use.
+
+Set `ALLOWED_ORIGIN` in `wrangler.toml` for the origins that will host the page. The current values include GitHub Pages and localhost. Add a Workers Rate Limiting binding named `RATE_LIMITER` before sharing the endpoint publicly.
+
+Set the Worker URL in `src/config.js`:
 
 ```js
 window.ReflectiveSearchConfig = {
-  aiEndpoint: 'https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev'
+  aiEndpoint: 'https://arena-reflective-words.YOUR-SUBDOMAIN.workers.dev'
 };
 ```
 
-The provider adapter is isolated in `worker/src/providers/mistral.js`. The registry in `worker/src/providers/index.js` is the only place to add or switch provider implementations. Defaults are `mistral-small-latest` and Mistral's Chat Completions endpoint. The provider uses JSON mode and expects `{ "terms": ["…", "…", "…"] }`.
+The Worker validates input size, origin and request method. It does not store reflections. Text is sent to whichever provider is being used; Mistral and Cloudflare service terms and retention practices apply. Do not use this with sensitive personal information. Configure rate limiting before sharing the endpoint publicly.
 
-Text is sent to Mistral for processing. This prototype does not store reflections. Mistral's own service terms and retention practices still apply. Do not use this with sensitive personal information. The Worker restricts origins, input size and request method; configure rate limiting before sharing the endpoint publicly.
+### Local development
+
+From the Worker directory:
+
+```sh
+wrangler dev
+```
+
+Local requests use the remote Workers AI binding because `remote = true` is set under `[ai]`. The Mistral secret is available to local development only if you explicitly provide it to Wrangler's local secret environment; do not put it in source files. For a simple live test, deploy with `wrangler deploy` and use the deployed Worker URL in `src/config.js`.
+
+To inspect provider selection and failures:
+
+```sh
+wrangler tail arena-reflective-words
+```
+
+Successful requests log which provider returned the terms. If Mistral fails, the logs show that the fallback is being tried.
 
 ## Experiment 2: Are.na image search
 
-Are.na's v3 `GET /search` endpoint is explicitly Premium-only and requires authentication. Premium and Supporter accounts include the Premium search feature. Are.na announced that Supporter is renamed Plus Plus from 1 December 2026. The page therefore asks for a personal access token and lets the API confirm entitlement. A 403 response is explained as a Premium/Supporter requirement; no client-side guess is made about subscription status.
+Are.na's v3 `GET /search` endpoint is Premium-only and requires authentication. The page asks for a personal access token and lets the API confirm entitlement.
 
 - Create a read-only token in [Are.na settings](https://www.are.na/settings/personal-access-tokens).
 - Paste it into the page. It is held only in the page's input field and sent as a Bearer token to Are.na. It is not saved to browser storage or sent to the AI Worker.
-- Each term is searched sequentially with `type=Image` and `per=4`. Sequential requests are deliberately polite.
+- Each term is searched sequentially with `type=Image` and `per=12`. Results are displayed in one uninterrupted image grid.
+- Image ordering can be selected as random, newest first or most relevant.
 
 The token is sensitive. Use a read-only token and clear the field when finished. It is held in page memory only, never localStorage/sessionStorage. This is an experimental static page, not a hardened public multi-user auth flow.
 
@@ -65,13 +99,18 @@ The token is sensitive. Use a read-only token and clear the field when finished.
 
 - [Mistral Chat Completions](https://docs.mistral.ai/api/endpoint/chat)
 - [Mistral JSON mode](https://docs.mistral.ai/inference/conversations/structured-output/json_mode)
+- [Cloudflare Workers AI bindings](https://developers.cloudflare.com/workers-ai/configuration/bindings/)
+- [Cloudflare GLM-4.7-Flash model](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/)
 - [Are.na v3 Search](https://www.are.na/developers/explore/search)
 
-## Not yet done
+## Before public use
 
-- Deploy the Worker and configure the secret, allowed origins and rate-limit binding.
+- Deploy the Worker and check the `AI` binding is enabled.
+- Confirm the Mistral secret is present in the Worker.
+- Configure allowed origins and a rate-limit binding.
 - Set the Worker URL in `src/config.js`.
-- Run the build and browser-test both pages.
+- Test Mistral success, then temporarily set `AI_PROVIDER = "cloudflare"` to test Cloudflare directly. Restore `mistral` as primary afterwards.
+- Test fallback by temporarily using an invalid Mistral model name (restore the correct value immediately after the test).
 - Test a real Premium/Supporter Are.na token and a non-Premium token, without sharing either.
 - Decide later whether to promote any modules to `shared/` or integrate them as Midwintering steps.
 
