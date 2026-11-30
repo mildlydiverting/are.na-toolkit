@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Words to images — Are.na Tools experiment</title>
+<meta name="description" content="Search Are.na images from three words or phrases.">
+<!-- @include shared/ui/tokens.css -->
+<!-- @include shared/ui/bundle.css -->
+<!-- @include ./styles.css -->
+</head>
+<body>
+<div class="spike-shell">
+  <header class="spike-header">
+    <div class="spike-crumb"><a href="index.html">Are.na Tools</a> / experiments</div>
+    <div id="theme"></div>
+  </header>
+  <main class="spike-main">
+    <p class="spike-kicker">Experiment 02 · Words to images</p>
+    <h1>Follow the words</h1>
+    <p class="spike-lede">Change the three words if you like, then look for images that gather around them on Are.na.</p>
+    <section aria-labelledby="words-heading">
+      <h2 id="words-heading" class="spike-label">Your three words</h2>
+      <div class="spike-word-row">
+        <input class="spike-word" id="word-0" aria-label="First search word" maxlength="80">
+        <input class="spike-word" id="word-1" aria-label="Second search word" maxlength="80">
+        <input class="spike-word" id="word-2" aria-label="Third search word" maxlength="80">
+      </div>
+    </section>
+    <section class="spike-auth" aria-labelledby="auth-heading">
+      <label class="spike-label" id="auth-heading" for="arena-token">Are.na personal access token</label>
+      <input class="atk-input" style="width:100%" type="password" id="arena-token" autocomplete="off" placeholder="Paste a read-only token">
+      <p class="spike-note">Are.na’s search API requires a Premium or Supporter account and an authenticated request. Your token is used only in this page’s requests; it is not saved or sent to the AI service.</p>
+    </section>
+    <div class="spike-actions">
+      <button class="spike-button" id="search" type="button">Search Are.na</button>
+      <span class="spike-status" id="status" role="status" aria-live="polite">Add your words and connect with a Premium or Supporter token to begin.</span>
+    </div>
+    <div class="spike-results" id="results"></div>
+  </main>
+  <footer class="spike-footer">A small, standalone experiment. Search is read-only and uses Are.na API v3.</footer>
+</div>
+<!-- @include shared/ui/bundle.js -->
+<!-- @include ./words-to-images.js -->
+</body>
+</html>
