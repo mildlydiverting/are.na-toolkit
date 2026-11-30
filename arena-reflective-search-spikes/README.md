@@ -53,7 +53,7 @@ Text is sent to Mistral for processing. This prototype does not store reflection
 
 ## Experiment 2: Are.na image search
 
-Are.na's v3 `GET /search` endpoint is explicitly Premium-only and requires authentication. Premium and Supporter accounts include the Premium search feature. The page therefore asks for a personal access token and lets the API confirm entitlement. A 403 response is explained as a Premium/Supporter requirement; no client-side guess is made about subscription status.
+Are.na's v3 `GET /search` endpoint is explicitly Premium-only and requires authentication. Premium and Supporter accounts include the Premium search feature. Are.na announced that Supporter is renamed Plus Plus from 1 December 2026. The page therefore asks for a personal access token and lets the API confirm entitlement. A 403 response is explained as a Premium/Supporter requirement; no client-side guess is made about subscription status.
 
 - Create a read-only token in [Are.na settings](https://www.are.na/settings/personal-access-tokens).
 - Paste it into the page. It is held only in the page's input field and sent as a Bearer token to Are.na. It is not saved to browser storage or sent to the AI Worker.
