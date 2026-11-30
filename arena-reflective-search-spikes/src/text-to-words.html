@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text to words — Are.na Tools experiment</title>
+<meta name="description" content="Write a little, and see three evocative words emerge from your text.">
+<!-- @include shared/ui/tokens.css -->
+<!-- @include shared/ui/bundle.css -->
+<!-- @include ./styles.css -->
+</head>
+<body>
+<div class="spike-shell">
+  <header class="spike-header">
+    <div class="spike-crumb"><a href="index.html">Are.na Tools</a> / experiments</div>
+    <div id="theme"></div>
+  </header>
+  <main class="spike-main">
+    <p class="spike-kicker">Experiment 01 · Text to words</p>
+    <h1>What has stayed with you?</h1>
+    <p class="spike-lede">Write about something you have loved, noticed, discovered or found yourself returning to. As you write, three words or short phrases will begin to take shape.</p>
+    <label class="spike-label" for="reflection">A little space to think</label>
+    <textarea class="spike-textarea" id="reflection" maxlength="4000" placeholder="It might be a place, a conversation, a small pleasure, something that surprised you…" spellcheck="true"></textarea>
+    <div class="spike-meta"><span>There is no right way to write this.</span><span id="count">0 / 4,000</span></div>
+    <p class="spike-status" id="status" role="status" aria-live="polite">The words will appear here as you write.</p>
+    <div class="spike-terms" id="terms" aria-label="Three extracted words"></div>
+    <div class="spike-actions">
+      <a class="spike-next" id="next" href="words-to-images.html" aria-disabled="true">Explore images for these words →</a>
+    </div>
+    <p class="spike-note">Your text is sent to the configured AI provider to extract the words. This experiment does not save your reflection. The AI service may process it under its own terms. The extraction service is not configured until a Worker URL is added to the local config.</p>
+  </main>
+  <footer class="spike-footer">A small, standalone experiment. Nothing here changes the Midwintering experience.</footer>
+</div>
+<!-- @include shared/ui/bundle.js -->
+<!-- @include ./config.js -->
+<!-- @include ./text-to-words.js -->
+</body>
+</html>
