@@ -59,7 +59,7 @@ Are.na's v3 `GET /search` endpoint is explicitly Premium-only and requires authe
 - Paste it into the page. It is held only in the page's input field and sent as a Bearer token to Are.na. It is not saved to browser storage or sent to the AI Worker.
 - Each term is searched sequentially with `type=Image` and `per=4`. Sequential requests are deliberately polite.
 
-The token is sensitive. Use a read-only token and clear the field when finished. This is an experimental static page, not a hardened public multi-user auth flow.
+The token is sensitive. Use a read-only token and clear the field when finished. It is held in page memory only, never localStorage/sessionStorage. This is an experimental static page, not a hardened public multi-user auth flow.
 
 ## API references
 
