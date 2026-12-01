@@ -34,55 +34,91 @@ The browser page calls a small Cloudflare Worker. The Worker owns provider selec
 
 Provider selection is configured in `worker/wrangler.toml`:
 
-- `AI_PROVIDER = "mistral"` — primary provider.
-- `FALLBACK_PROVIDER = "cloudflare"` — tried if Mistral fails or returns invalid output.
-- `MISTRAL_MODEL` and `CLOUDFLARE_MODEL` — model IDs can be changed independently.
+```toml
+AI_PROVIDER = "mistral"
+FALLBACK_PROVIDER = "cloudflare"
+MISTRAL_MODEL = "mistral-small-latest"
+CLOUDFLARE_MODEL = "@cf/zai-org/glm-4.7-flash"
+```
 
-Both adapters use the shared instructions in `worker/src/providers/prompt.js` and the shared parser in `worker/src/providers/terms.js`. The parser accepts exactly three distinct individual words (letters, optionally with an internal apostrophe); phrases, hyphenated compounds, punctuation and duplicate words are rejected. Invalid primary output therefore triggers the fallback too.
+- **Mistral** uses its Chat Completions API and the `MISTRAL_API_KEY` Worker secret.
+- **Cloudflare Workers AI** uses the `env.AI` binding and needs no separate model API key. The default model is `@cf/zai-org/glm-4.7-flash`.
+- Either provider can be primary; the other can be configured as fallback.
+- Both adapters use the shared instructions in `worker/src/providers/prompt.js` and the shared parser in `worker/src/providers/terms.js`.
+- The parser accepts exactly three distinct individual words (letters, optionally with an internal apostrophe); phrases, hyphenated compounds, punctuation and duplicate words are rejected. Invalid primary output therefore triggers the fallback too.
 
-Mistral uses its Chat Completions API and the `MISTRAL_API_KEY` Worker secret. Cloudflare uses the Workers AI binding (`env.AI`) and does not need a separate model API key. The default Cloudflare model is `@cf/zai-org/glm-4.7-flash`.
+**Cloudflare has been tested successfully.** GLM-4.7-Flash initially returned a response with `message.content: null` because its reasoning output consumed the completion budget. The Cloudflare adapter now sends:
 
-### Deploy
+```js
+max_completion_tokens: 120,
+chat_template_kwargs: { enable_thinking: false }
+```
+
+With thinking disabled, the Worker successfully logged:
+
+```text
+reflective extraction provider: cloudflare
+```
+
+The current configuration remains Mistral primary / Cloudflare fallback. This means Cloudflare is available as a fallback, and its direct success has been verified by temporarily making it primary. No need to change the production configuration just to repeat that test.
+
+### Deploy and inspect
 
 From the Worker directory:
 
 ```sh
 cd arena-reflective-search-spikes/worker
-wrangler secret put MISTRAL_API_KEY
 wrangler deploy
 ```
 
-You have already added the Mistral secret, so you do not need to add it again unless you replace the key. The `[ai]` binding is declared in `wrangler.toml`. Cloudflare may prompt you to enable Workers AI for this Worker/account on first deployment or use.
-
-Set `ALLOWED_ORIGIN` in `wrangler.toml` for the origins that will host the page. The current values include GitHub Pages and localhost. Add a Workers Rate Limiting binding named `RATE_LIMITER` before sharing the endpoint publicly.
-
-Set the Worker URL in `src/config.js`:
-
-```js
-window.ReflectiveSearchConfig = {
-  aiEndpoint: 'https://arena-reflective-words.YOUR-SUBDOMAIN.workers.dev'
-};
-```
-
-The Worker validates input size, origin and request method. It does not store reflections. Text is sent to whichever provider is being used; Mistral and Cloudflare service terms and retention practices apply. Do not use this with sensitive personal information. Configure rate limiting before sharing the endpoint publicly.
-
-### Local development
-
-From the Worker directory:
+The Mistral secret has already been added to the deployed Worker. Do not add it again unless replacing the key:
 
 ```sh
-wrangler dev
+wrangler secret put MISTRAL_API_KEY
 ```
 
-Local requests use the remote Workers AI binding because `remote = true` is set under `[ai]`. The Mistral secret is available to local development only if you explicitly provide it to Wrangler's local secret environment; do not put it in source files. For a simple live test, deploy with `wrangler deploy` and use the deployed Worker URL in `src/config.js`.
-
-To inspect provider selection and failures:
+To inspect live logs:
 
 ```sh
 wrangler tail arena-reflective-words
 ```
 
-Successful requests log which provider returned the terms. If Mistral fails, the logs show that the fallback is being tried.
+Successful requests log the provider that returned the terms. The Cloudflare adapter logs only the structure of an unexpected response (field names and types), not the submitted reflection or generated text.
+
+The `[ai]` binding is declared in `wrangler.toml`:
+
+```toml
+[ai]
+binding = "AI"
+remote = true
+```
+
+For local development, `remote = true` connects the local Worker to the remote Workers AI binding; Workers AI is not simulated locally.
+
+### Configuration and safety
+
+The Worker URL is set in `src/config.js`:
+
+```js
+window.ReflectiveSearchConfig = {
+  aiEndpoint: 'https://arena-reflective-words.mildlydiverting.workers.dev'
+};
+```
+
+The Worker validates input size, origin and request method. It does not store reflections. Text is sent to whichever AI provider is active; Mistral and Cloudflare service terms and retention practices apply. Do not use this with sensitive personal information.
+
+The current allowed origins include GitHub Pages and localhost. Add a Workers Rate Limiting binding named `RATE_LIMITER` before sharing the endpoint publicly.
+
+### Provider testing
+
+To test Cloudflare directly, temporarily swap the two provider variables in `worker/wrangler.toml`:
+
+```toml
+AI_PROVIDER = "cloudflare"
+FALLBACK_PROVIDER = "mistral"
+```
+
+Deploy, submit a reflection, and check `wrangler tail` for `reflective extraction provider: cloudflare`. Then restore Mistral primary / Cloudflare fallback and deploy again. The direct Cloudflare test has now passed.
 
 ## Experiment 2: Are.na image search
 
@@ -90,7 +126,8 @@ Are.na's v3 `GET /search` endpoint is Premium-only and requires authentication. 
 
 - Create a read-only token in [Are.na settings](https://www.are.na/settings/personal-access-tokens).
 - Paste it into the page. It is held only in the page's input field and sent as a Bearer token to Are.na. It is not saved to browser storage or sent to the AI Worker.
-- Each term is searched sequentially with `type=Image` and `per=12`. Results are displayed in one uninterrupted image grid.
+- Each of the three terms is searched sequentially with `type=Image` and `per=12`: up to 36 images total.
+- Results appear in one uninterrupted grid, without headings between terms.
 - Image ordering can be selected as random, newest first or most relevant.
 
 The token is sensitive. Use a read-only token and clear the field when finished. It is held in page memory only, never localStorage/sessionStorage. This is an experimental static page, not a hardened public multi-user auth flow.
@@ -105,13 +142,13 @@ The token is sensitive. Use a read-only token and clear the field when finished.
 
 ## Before public use
 
-- Deploy the Worker and check the `AI` binding is enabled.
-- Confirm the Mistral secret is present in the Worker.
-- Configure allowed origins and a rate-limit binding.
-- Set the Worker URL in `src/config.js`.
-- Test Mistral success, then temporarily set `AI_PROVIDER = "cloudflare"` to test Cloudflare directly. Restore `mistral` as primary afterwards.
-- Test fallback by temporarily using an invalid Mistral model name (restore the correct value immediately after the test).
-- Test a real Premium/Supporter Are.na token and a non-Premium token, without sharing either.
-- Decide later whether to promote any modules to `shared/` or integrate them as Midwintering steps.
+- [x] Deploy the Worker and confirm the `AI` binding is enabled.
+- [x] Confirm the Mistral secret is present in the Worker.
+- [x] Test Mistral success.
+- [x] Test Cloudflare directly as primary; successful provider log confirmed.
+- [ ] Configure a Workers Rate Limiting binding before sharing the endpoint publicly.
+- [ ] Review allowed origins for the intended hosting locations.
+- [ ] Test a real Premium/Plus Plus Are.na token and a non-Premium token, without sharing either.
+- [ ] Decide later whether to promote any modules to `shared/` or integrate them as Midwintering steps.
 
 Nothing in this spike changes the existing Midwintering experience or performs writes to Are.na.
