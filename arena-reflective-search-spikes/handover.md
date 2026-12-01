@@ -22,7 +22,7 @@ The immediate technical goal was to prove that both experiments work independent
 
 ## Current status
 
-<badge>Cloudflare direct test passed</badge>
+**Status: Cloudflare direct test passed.**
 
 The deployed Worker is `https://arena-reflective-words.mildlydiverting.workers.dev`.
 
