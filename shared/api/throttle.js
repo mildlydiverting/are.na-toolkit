@@ -1,32 +1,61 @@
-// Polite pacing for are.na: 150 ms between requests, and on 429 back off [2, 4, 8] s,
+// Polite pacing for are.na: spacing between requests, and on 429 back off [2, 4, 8] s,
 // honouring Retry-After. Wraps a function that returns a fetch Response.
-export const THROTTLE_GAP_MS = 150;
+//
+// Pass `tier` ('free' | 'premium' | 'supporter') to pace to that account's limits (see rate-limits.js),
+// including the hourly write cap. Call throttled.setTier(tier) once /me has answered.
+// Without a tier it keeps the old fixed 150 ms, which is over every tier's write budget: set a tier,
+// or pass writeGap, for any tool that writes.
+import { gapsForTier, HOURLY_CAP_FRACTION, MIN_GAP_MS } from './rate-limits.js';
+
+export const THROTTLE_GAP_MS = MIN_GAP_MS;
 export const THROTTLE_BACKOFF_S = [2, 4, 8];
+const HOUR_MS = 3_600_000;
 
 // onWait(seconds, attempt) is called before each backoff sleep, so the UI can say so.
-// writeGap (default: same as gap) is the pause after a write, for tools that want to be gentler when
-// changing an account. Call throttled(doFetch, { write: true }) for writes; everything else is a read.
+// gap / writeGap override the tier's spacing; writeGap defaults to gap.
+// Call throttled(doFetch, { write: true }) for writes; everything else is a read.
 export function createThrottle({
-  gap = THROTTLE_GAP_MS,
-  writeGap = gap,
+  tier = null,
+  gap = null,
+  writeGap = null,
   backoff = THROTTLE_BACKOFF_S,
   sleep = ms => new Promise(r => setTimeout(r, ms)),
   now = () => Date.now(),
   onWait = null,
 } = {}) {
   let nextSlot = 0;
+  let current = tier ? gapsForTier(tier) : null;
+  const writeLog = []; // start times of writes in the last hour
+
+  const readSpacing = () => gap ?? current?.gap ?? THROTTLE_GAP_MS;
+  const writeSpacing = () => writeGap ?? current?.writeGap ?? readSpacing();
+
+  // Moves a write's start past the hourly cap if it would break it.
+  function applyHourlyCap(start) {
+    if (!current) return start;
+    const cap = Math.floor(current.writesPerHour * HOURLY_CAP_FRACTION);
+    const prune = at => { while (writeLog.length && writeLog[0] <= at - HOUR_MS) writeLog.shift(); };
+    prune(start);
+    if (writeLog.length >= cap) {
+      start = writeLog[writeLog.length - cap] + HOUR_MS + 1000;
+      prune(start);
+    }
+    writeLog.push(start);
+    return start;
+  }
 
   // Reserve the next start time synchronously, so concurrent callers queue up in order.
-  async function takeSlot(spacing) {
-    const start = Math.max(now(), nextSlot);
-    nextSlot = start + spacing;
+  async function takeSlot(write) {
+    let start = Math.max(now(), nextSlot);
+    if (write) start = applyHourlyCap(start);
+    nextSlot = start + (write ? writeSpacing() : readSpacing());
     const wait = start - now();
     if (wait > 0) await sleep(wait);
   }
 
-  return async function throttled(doFetch, { write = false } = {}) {
+  async function throttled(doFetch, { write = false } = {}) {
     for (let attempt = 0; ; attempt++) {
-      await takeSlot(write ? writeGap : gap);
+      await takeSlot(write);
       const res = await doFetch();
       if (res.status !== 429 || attempt >= backoff.length) return res;
       const retryAfter = Number(res.headers?.get?.('retry-after'));
@@ -34,5 +63,8 @@ export function createThrottle({
       if (onWait) onWait(seconds, attempt + 1);
       await sleep(seconds * 1000);
     }
-  };
+  }
+
+  throttled.setTier = t => { current = t ? gapsForTier(t) : null; };
+  return throttled;
 }

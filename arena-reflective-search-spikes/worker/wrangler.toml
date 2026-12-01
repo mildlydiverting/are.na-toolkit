@@ -3,8 +3,8 @@ main = "src/index.js"
 compatibility_date = "2026-11-30"
 
 [vars]
-AI_PROVIDER = "cloudflare"
-FALLBACK_PROVIDER = "mistral"
+AI_PROVIDER = "mistral"
+FALLBACK_PROVIDER = "cloudflare"
 MISTRAL_MODEL = "mistral-small-latest"
 CLOUDFLARE_MODEL = "@cf/zai-org/glm-4.7-flash"
 ALLOWED_ORIGIN = "https://mildlydiverting.github.io,http://localhost:8000,http://127.0.0.1:8000"
