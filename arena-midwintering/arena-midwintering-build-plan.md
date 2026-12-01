@@ -371,3 +371,16 @@ arena-midwintering/
 2. **Wish copy:** Kim to supply (§9.1).
 
 **Settled 28 Nov:** small stars behind, with depth-based fall rates (§5.2); Shuffle re-rolls the layout only (§6); block title is the start of the wish (§9.1); wish and name both optional (§9.1); `midwintering` is public with no moderation, and own channels are an optional extra (§9.3); everyone signs in to post, via "Sign in with are.na" (OAuth PKCE) or a pasted key, with no server (§9.4).
+
+---
+
+## 14. Related experiment: reflective search spikes (1 December 2026)
+
+A separate spike now exists in `arena-reflective-search-spikes/`. It is **not integrated into this Midwintering build** and does not alter the decisions or phase sequence above. Its purpose is to test two possible future steps independently before deciding how to incorporate them:
+
+1. **Text to words:** a written reflection is sent to an AI endpoint; the response is exactly three evocative individual words.
+2. **Words to images:** the three terms can be edited and searched separately through Are.na v3, returning up to 12 images per term in one continuous grid.
+
+The spike has its own README, work log and model handover in that folder. It uses a Cloudflare Worker to keep provider credentials off the client. Mistral and Cloudflare Workers AI are both implemented behind a provider adapter; provider choice and fallback are configured in the Worker. Cloudflare's GLM-4.7-Flash adapter disables thinking for this short task, and a direct Cloudflare test has succeeded. Current configuration is Mistral primary with Cloudflare fallback.
+
+**Integration is a later decision.** Keep the two spike pages and modules standalone for now. If they are adopted, treat them as separate Midwintering steps and reuse their exported client functions rather than copying their page-level UI. Review the spike handover before touching it. No changes to the existing Midwintering experience, shared UI or Are.na content writes are implied by this experiment.
