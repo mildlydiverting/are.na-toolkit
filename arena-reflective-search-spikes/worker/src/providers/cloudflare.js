@@ -32,12 +32,12 @@ export async function extractWithCloudflare(text, env) {
   const result = await env.AI.run(model, {
     messages: buildMessages(text),
     temperature: 0.35,
-    max_tokens: 120,
-    response_format: { type: 'json_object' }
+    max_completion_tokens: 120,
+    response_format: { type: 'json_object' },
+    // This is a short extraction task; don't spend the output budget on reasoning.
+    chat_template_kwargs: { enable_thinking: false }
   });
 
-  // Workers AI chat models normally return { response: string }.
-  // Keep the choices path as a compatibility fallback for OpenAI-shaped responses.
   const content =
     (typeof result?.response === 'string' && result.response) ||
     (typeof result?.choices?.[0]?.message?.content === 'string' &&
