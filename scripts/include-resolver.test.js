@@ -14,6 +14,7 @@ beforeAll(() => {
   writeFileSync(path.join(root, 'shared', 'a.css'), 'a{}');
   writeFileSync(path.join(root, 'shared', 'bad.js'), 'x = "</script>"');
   writeFileSync(path.join(srcDir, 'app.js'), 'run();');
+  writeFileSync(path.join(srcDir, 'a.js'), 'export const a = 1;\n');
   writeFileSync(path.join(srcDir, 'mod.js'), "import { a } from './a.js';\nexport function f() { return a; }\n");
   writeFileSync(path.join(srcDir, 'frag.html'), '<p>hi</p>');
 });
@@ -30,7 +31,23 @@ describe('resolveIncludes', () => {
   });
 
   it('strips module syntax from inlined js', () => {
-    expect(resolveIncludes('<!-- @include ./mod.js -->', opts())).toBe('<script>\nfunction f() { return a; }\n\n</script>');
+    expect(resolveIncludes('<!-- @include ./a.js -->\n<!-- @include ./mod.js -->', opts())).toBe(
+      '<script>\nconst a = 1;\n\n</script>\n<script>\nfunction f() { return a; }\n\n</script>',
+    );
+  });
+
+  it('errors when an included file imports one that is not included', () => {
+    expect(() => resolveIncludes('<!-- @include ./mod.js -->', opts())).toThrow(/imports "\.\/a\.js", which is not included/);
+  });
+
+  it('names the shared/ marker to add for a missing shared import', () => {
+    writeFileSync(path.join(root, 'shared', 'uses.js'), "import { x } from 'shared/dep.js';\nexport const y = x;\n");
+    expect(() => resolveIncludes('<!-- @include shared/uses.js -->', opts())).toThrow(/@include shared\/dep\.js/);
+  });
+
+  it('ignores bare package imports', () => {
+    writeFileSync(path.join(srcDir, 'pkg.js'), "import { z } from 'some-package';\nexport const q = z;\n");
+    expect(() => resolveIncludes('<!-- @include ./pkg.js -->', opts())).not.toThrow();
   });
 
   it('inlines html raw', () => {

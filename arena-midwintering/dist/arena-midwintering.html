@@ -3638,6 +3638,44 @@ function createArenaClient({ token = null, fetchImpl = (...a) => globalThis.fetc
 
 </script>
 <script>
+// are.na rate limits by account tier, from https://www.are.na/developers/explore
+// Reads and writes have separate budgets; writes also have an hourly cap.
+// Supporter is being renamed ("Plus Plus"): add the new API tier string here once it appears.
+const RATE_LIMITS = {
+  guest: { reads: 30, writes: 0, writesPerHour: 0 }, // unauthenticated, per IP; cannot write
+  free: { reads: 120, writes: 30, writesPerHour: 300 },
+  premium: { reads: 300, writes: 60, writesPerHour: 1500 },
+  supporter: { reads: 600, writes: 120, writesPerHour: 3000 },
+};
+
+// An unknown tier name gets the Free limits: slower, but never over budget.
+const DEFAULT_TIER = 'free';
+const MIN_GAP_MS = 150; // the toolkit's floor between requests
+const RATE_MARGIN_PCT = 110; // stay 10% under each limit
+const HOURLY_CAP_FRACTION = 0.95; // pause before the last 5% of the hourly write budget
+
+function limitsForTier(tier) {
+  return RATE_LIMITS[tier] || RATE_LIMITS[DEFAULT_TIER];
+}
+
+// Milliseconds between requests that keeps `perMinute` requests a minute, with the margin. Integer maths avoids float drift.
+function gapFor(perMinute) {
+  return Math.ceil((60_000 * RATE_MARGIN_PCT) / (100 * perMinute));
+}
+
+// { gap, writeGap, writesPerHour } for a tier. Guests can't write, so their writeGap is the Free one (the API refuses anyway).
+function gapsForTier(tier) {
+  const l = limitsForTier(tier);
+  const writes = l.writes || RATE_LIMITS[DEFAULT_TIER].writes;
+  return {
+    gap: Math.max(MIN_GAP_MS, gapFor(l.reads)),
+    writeGap: gapFor(writes),
+    writesPerHour: l.writesPerHour || RATE_LIMITS[DEFAULT_TIER].writesPerHour,
+  };
+}
+
+</script>
+<script>
 // Polite pacing for are.na: spacing between requests, and on 429 back off [2, 4, 8] s,
 // honouring Retry-After. Wraps a function that returns a fetch Response.
 //

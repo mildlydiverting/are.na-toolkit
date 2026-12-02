@@ -41,6 +41,7 @@ See `CLAUDE.md`.
   pip install -r requirements.txt
   ```
 - Node tooling (≥20): `npm install`, then `npm test` (Vitest) and `npm run build` (every tool with a `build.js`; add `--docs` to copy to `docs/`).
+- **Build guard:** inlining strips `import` lines, so every file a source imports must also be listed as an `@include` in the tool's `src/index.html` (before the file that imports it). The build now fails, naming the marker to add, if one is missing (`scripts/include-resolver.js`). Added 2 Dec 2026 after `throttle.js` started importing `rate-limits.js` and five built pages loaded broken.
 - Serve locally (needed for canvas PNG export — `file://` fails CORS):
   ```bash
   python3 -m http.server 8080
