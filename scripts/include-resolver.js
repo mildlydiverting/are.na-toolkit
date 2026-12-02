@@ -43,7 +43,44 @@ function assertSafe(text, closing, spec) {
   }
 }
 
+// The files a module imports by path (./x.js, ../x.js, shared/x.js), as absolute paths.
+// Bare specifiers (a package name) are left alone.
+export function localImports(text, file, repoRoot = REPO_ROOT) {
+  const specs = [
+    ...text.matchAll(/^import\b[\s\S]*?\bfrom\s+['"]([^'"]+)['"]/gm),
+    ...text.matchAll(/^import\s+['"]([^'"]+)['"]/gm),
+  ].map(m => m[1]);
+  return specs
+    .filter(spec => spec.startsWith('.') || spec.startsWith('shared/'))
+    .map(spec => ({ spec, file: spec.startsWith('shared/') ? path.join(repoRoot, spec) : path.resolve(path.dirname(file), spec) }));
+}
+
+// Inlining strips `import` lines, so an imported file that is not itself included leaves its names
+// undefined and the page fails when it loads. Catch that at build time.
+function assertImportsIncluded(jsFiles, repoRoot) {
+  const included = new Set(jsFiles.map(f => path.resolve(f.file)));
+  for (const { file, spec, text } of jsFiles) {
+    for (const dep of localImports(text, file, repoRoot)) {
+      if (!included.has(path.resolve(dep.file))) {
+        const sharedDir = path.join(repoRoot, 'shared') + path.sep;
+        const marker = dep.file.startsWith(sharedDir)
+          ? path.relative(repoRoot, dep.file).split(path.sep).join('/')
+          : dep.spec;
+        throw new Error(`@include "${spec}" imports "${dep.spec}", which is not included. Add <!-- @include ${marker} --> before it, or the page will fail on load.`);
+      }
+    }
+  }
+}
+
 export function resolveIncludes(html, { srcDir, repoRoot = REPO_ROOT } = {}) {
+  const jsFiles = [...html.matchAll(MARKER)]
+    .filter(([, spec]) => path.extname(spec).toLowerCase() === '.js')
+    .map(([, spec]) => {
+      const file = resolveSource(spec, srcDir, repoRoot);
+      return { spec, file, text: read(file, spec) };
+    });
+  assertImportsIncluded(jsFiles, repoRoot);
+
   return html.replace(MARKER, (_, spec) => {
     const file = resolveSource(spec, srcDir, repoRoot);
     const ext = path.extname(spec).toLowerCase();
