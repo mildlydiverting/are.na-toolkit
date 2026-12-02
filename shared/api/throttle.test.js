@@ -131,6 +131,35 @@ describe('createThrottle writeGap', () => {
       expect(starts[1] - starts[0]).toBeLessThan(2200);
     });
 
+    it('learns the tier from X-RateLimit-Tier and paces writes to it', async () => {
+      const c = fakeClock();
+      const throttled = createThrottle(c);
+      const withTier = tier => ({ status: 200, headers: { get: n => (n === 'x-ratelimit-tier' ? tier : null) } });
+      await throttled(async () => withTier('Premium')); // first reply names the tier (case-insensitive)
+      const starts = [];
+      for (let i = 0; i < 2; i++) await throttled(async () => { starts.push(c.now()); return res(200); }, { write: true });
+      expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(1100);
+      expect(starts[1] - starts[0]).toBeLessThan(2200);
+    });
+
+    it('does not adopt a guest tier from the header', async () => {
+      const c = fakeClock();
+      const throttled = createThrottle(c);
+      await throttled(async () => ({ status: 200, headers: { get: n => (n === 'x-ratelimit-tier' ? 'guest' : null) } }));
+      const starts = [];
+      for (let i = 0; i < 2; i++) await throttled(async () => { starts.push(c.now()); return res(200); });
+      expect(starts[1] - starts[0]).toBeLessThan(500);
+    });
+
+    it('a pinned tier is not changed by the header', async () => {
+      const c = fakeClock();
+      const throttled = createThrottle({ ...c, tier: 'free' });
+      await throttled(async () => ({ status: 200, headers: { get: n => (n === 'x-ratelimit-tier' ? 'supporter' : null) } }));
+      const starts = [];
+      for (let i = 0; i < 2; i++) await throttled(async () => { starts.push(c.now()); return res(200); }, { write: true });
+      expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(2200);
+    });
+
     it('pauses writes at 95% of the hourly cap until the window clears', async () => {
       const c = fakeClock();
       const throttled = createThrottle({ ...c, tier: 'free', writeGap: 0 }); // cap = 285

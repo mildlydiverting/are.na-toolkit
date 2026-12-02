@@ -62,7 +62,7 @@ Top-level names must be unique across all files, because the include resolver in
 ## Architecture facts worth keeping
 
 - Are.na API v3 only (`https://api.are.na/v3`). Never v2.
-- Every read goes through the shared throttle (150 ms gap, 429 backoff of 2, 4 and 8 s) via `createArenaClient({ throttle })`; stop on a persistent 429.
+- Every read goes through the shared throttle (paced to the account's tier, 150 ms at the least, learned from `X-RateLimit-Tier`; 429 backoff of 2, 4 and 8 s) via `createArenaClient({ throttle })`; stop on a persistent 429.
 - Image URLs: `image.src` (original), `image.small.src` (thumbnail). Colour extraction loads the original with `crossOrigin = 'anonymous'`.
 - Random fetch: channel meta for the total count, then `per=1&page={random}` with up to 12 retries to land on an Image block.
 - Color Thief v3: use `c.array()` for `[r,g,b]`, not `.rgb` or `._r._g._b`.

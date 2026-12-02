@@ -58,6 +58,7 @@ See `CLAUDE.md`.
 - **arena-duplicate-finder** — what's left (error paths, a better preview image, orphanage-channel idea) is in `arena-duplicate-finder/NOTES.md`; original design in `_claude/arena-duplicate-finder-build-plan.md`.
 - **arena-palimpsest v2: metadata editing, then a tagging tool** — **Phase 1 (block metadata editor) built and live-tested 21 Oct 2026; Phase 2 (design-system pattern), the tagging tool and the optional index not started:** `_claude/arena-palimpsest-v2-editing-and-tagging-plan.md`. Decisions already made: an Edit toggle with a Review step and one Save; tags stored as a JSON array written as text (`["a", "b"]`) in one string value under `tags`; blocks first. Ask Kim before starting each next phase, as always. Also in that plan: a goby.garden comparison (connection-scoped metadata) and an assessment of the official `@aredotna/sdk` (recommendation: keep our own client for Phase 1; run a short spike before the tagging tool).
 - **arena-palimpsest v1.x leftovers** — JSON/Markdown export, channel URLs as input, and a list of manual checks never done (private block or channel, a `dupe_of` block, phone width, every theme across the whole page). See `arena-palimpsest/NOTES.md`.
+- **Rate-limit follow-ups (2 Dec 2026)** — shared throttle and tier table are in (see §7). Left: decide guest pacing for unauthenticated tools; `silent: true` for arena-merge Quiet mode (midwintering's wish posts stay noisy on purpose, Kim 2 Dec 2026); `arena-hypernormalisation` and the v1 `arena-palette/src/main.js` use their own fixed 150 ms fetch loops, outside the shared throttle. List: dev-notes vault, `are.na-toolkit-notes/arena api best practices - todo.md`.
 - **Design-system snapshot** — the Dropbox copy of the artifact (`…/_references-design-languages/arena-toolkit/`) is behind the live artifact. Re-syncing it is a one-prompt task (see `md-design-system/handoff-themes-and-patterns.md` §4.2).
 
 ---
@@ -94,6 +95,16 @@ Checked against <https://api.are.na/v3/openapi.json> and by testing. Details and
 - **Connection details** (position, who connected, when, metadata) are absent from a block's side (`GET /blocks/{id}/connections` returns channels only). They appear on items in `GET /channels/{id}/contents`.
 - **Metadata values are scalars** (string up to 2000 characters, number, boolean; `null` deletes a key). No arrays. Keys: letters, numbers, underscores, up to 40 characters. At most 50 keys and 32KB. Updates merge.
 - **Writing a block's metadata needs the block's owner** (`can.manage` on a full block response) and a write-scope token. Connection metadata may be writable by people who do not own the block (not yet verified).
-- Guest reads are limited to 30 requests a minute; tiers go up to 600. Writes have their own budgets (the SDK names `write-minute` and `write-hour`); the numbers still need confirming before any bulk write tool.
+- **Rate limits by tier** (from <https://www.are.na/developers/explore>, confirmed by Kim 1 Dec 2026). Reads and writes have separate budgets; writes also have an hourly cap.
+
+  | Tier | Reads/min | Writes/min | Writes/hour |
+  |---|---|---|---|
+  | Guest | 30 | none | none |
+  | Free | 120 | 30 | 300 |
+  | Premium | 300 | 60 | 1,500 |
+  | Supporter (being renamed "Plus Plus") | 600 | 120 | 3,000 |
+
+  The numbers live in `shared/api/rate-limits.js`. `createThrottle` (`shared/api/throttle.js`) paces to the account's tier with a 10% margin, a 150 ms floor, and a pause near the hourly write cap. It learns the tier from the `X-RateLimit-Tier` response header, and `createArenaClient().getCurrentUser()` also passes on `/me`'s `tier`, so apps need no wiring. Guests are not adopted from the header (they stay at 150 ms). An unknown tier name gets the Free limits. When the Supporter rename lands, check what `/me` returns and add the new name to `RATE_LIMITS` (and to to-arena's copy).
+- **Silent writes.** `POST /blocks` and `POST /connections` accept `silent: true` (no activity in the feed). `POST /blocks/batch` is always silent and has no field. Only to-arena sends it so far; see the todo note in the dev-notes vault (`are.na-toolkit-notes/arena api best practices - todo.md`).
 - The duplicate-finder writes `dupe_of` as a **number**; never change a metadata value's type when editing.
 

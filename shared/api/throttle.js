@@ -1,10 +1,11 @@
 // Polite pacing for are.na: spacing between requests, and on 429 back off [2, 4, 8] s,
 // honouring Retry-After. Wraps a function that returns a fetch Response.
 //
-// Pass `tier` ('free' | 'premium' | 'supporter') to pace to that account's limits (see rate-limits.js),
-// including the hourly write cap. Call throttled.setTier(tier) once /me has answered.
-// Without a tier it keeps the old fixed 150 ms, which is over every tier's write budget: set a tier,
-// or pass writeGap, for any tool that writes.
+// Pacing follows the account's tier (see rate-limits.js), including the hourly write cap. The tier is
+// learned for free: every response says it in X-RateLimit-Tier, and createArenaClient's getCurrentUser()
+// passes on /me's tier. Pass `tier` to pin one (tests, or a tool that knows better); that switches the
+// learning off. Until a tier is known the pace is a fixed 150 ms, so the first request goes out at that pace.
+// Guests are not adopted from the header: unauthenticated reads stay at 150 ms (decision pending).
 import { gapsForTier, HOURLY_CAP_FRACTION, MIN_GAP_MS } from './rate-limits.js';
 
 export const THROTTLE_GAP_MS = MIN_GAP_MS;
@@ -24,7 +25,9 @@ export function createThrottle({
   onWait = null,
 } = {}) {
   let nextSlot = 0;
+  let lastReported = null;
   let current = tier ? gapsForTier(tier) : null;
+  const pinned = Boolean(tier);
   const writeLog = []; // start times of writes in the last hour
 
   const readSpacing = () => gap ?? current?.gap ?? THROTTLE_GAP_MS;
@@ -44,6 +47,16 @@ export function createThrottle({
     return start;
   }
 
+  // Adopts the tier the API reports for this account, unless one was pinned.
+  function learnTier(res) {
+    if (pinned) return;
+    const reported = String(res.headers?.get?.('x-ratelimit-tier') || '').toLowerCase();
+    if (reported && reported !== 'guest' && reported !== lastReported) {
+      lastReported = reported;
+      current = gapsForTier(reported);
+    }
+  }
+
   // Reserve the next start time synchronously, so concurrent callers queue up in order.
   async function takeSlot(write) {
     let start = Math.max(now(), nextSlot);
@@ -57,6 +70,7 @@ export function createThrottle({
     for (let attempt = 0; ; attempt++) {
       await takeSlot(write);
       const res = await doFetch();
+      learnTier(res);
       if (res.status !== 429 || attempt >= backoff.length) return res;
       const retryAfter = Number(res.headers?.get?.('retry-after'));
       const seconds = retryAfter > 0 ? retryAfter : backoff[attempt];
@@ -65,6 +79,6 @@ export function createThrottle({
     }
   }
 
-  throttled.setTier = t => { current = t ? gapsForTier(t) : null; };
+  throttled.setTier = t => { current = t ? gapsForTier(t) : null; lastReported = null; };
   return throttled;
 }

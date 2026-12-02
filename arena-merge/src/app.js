@@ -4,7 +4,6 @@
   const h = (tag, attrs, kids) => ATK._el(tag, attrs, kids);
 
   const throttle = createThrottle({
-    writeGap: 600,
     onWait: (seconds) => ATK.Toast.show({ variant: 'warning', message: `are.na asked us to slow down. Waiting ${seconds}s, then carrying on.`, duration: Math.max(4000, seconds * 1000) }),
   });
   const client = createArenaClient({ throttle });

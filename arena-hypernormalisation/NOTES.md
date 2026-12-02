@@ -66,7 +66,7 @@ Cache keys are per-page: `ahyp2_chan_{slug}_p1`, `ahyp2_chan_{slug}_p2`, etc. 24
 ## Rate limiting
 
 - `fetchArena(url)` wraps `fetch()` with 429 retry and backoff.
-- `FETCH_PAGE_DELAY = 150ms` — pause between page requests within a single channel fetch.
+- `FETCH_PAGE_DELAY = 150ms` — pause between page requests within a single channel fetch. This is its own loop, not the shared throttle: it is not tier-aware (150 ms is over the Free and Premium read limits, 120 and 300 a minute). It relies on 429 backoff. Moving it onto `shared/api/throttle.js` waits for its migration to the shared build.
 - `RETRY_DELAYS = [2000, 4000, 8000]` — backoff schedule. Reads `Retry-After` header if present.
 - Shows "Rate limited — retrying in Xs…" in the status bar during the wait. After three retries it makes one final attempt and then fails.
 
