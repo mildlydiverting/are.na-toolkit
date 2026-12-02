@@ -61,7 +61,12 @@ export function createArenaClient({ token = null, fetchImpl = (...a) => globalTh
     setToken(t) { currentToken = t || null; },
     request,
     paginate,
-    getCurrentUser: () => request('/me'),
+    // The account's tier decides how fast the throttle may go, so pass it on.
+    getCurrentUser: async () => {
+      const me = await request('/me');
+      if (me?.tier && throttle?.setTier) throttle.setTier(me.tier);
+      return me;
+    },
     getBlock: id => request(`/blocks/${encodeURIComponent(id)}`),
     getBlockConnections: (id, opts = {}) => paginate(`/blocks/${encodeURIComponent(id)}/connections`, {}, opts),
     getChannel: idOrSlug => request(`/channels/${encodeURIComponent(idOrSlug)}`),

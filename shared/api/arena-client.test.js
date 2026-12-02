@@ -144,4 +144,11 @@ describe('updateChannel and throttle hints', () => {
     await api.deleteConnection(5);
     expect(calls).toEqual([{ write: false }, { write: true }]);
   });
+
+  it('getCurrentUser passes the account tier to the throttle', async () => {
+    const throttle = Object.assign(async doFetch => doFetch(), { setTier: vi.fn() });
+    const { api } = client([json(200, { id: 1, tier: 'supporter' })], { throttle });
+    expect((await api.getCurrentUser()).id).toBe(1);
+    expect(throttle.setTier.mock.calls[0][0]).toBe('supporter');
+  });
 });

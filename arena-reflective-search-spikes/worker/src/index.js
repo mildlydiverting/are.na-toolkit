@@ -37,7 +37,6 @@ export default {
 
     try {
       const terms = await extractTerms(text, env);
-      if (terms.length !== 3 || terms.some(term => !term || term.length > 80)) throw new Error('The provider returned invalid terms.');
       return json({ terms }, 200, cors.headers);
     } catch (error) {
       console.error('reflective extraction failed:', error.message);

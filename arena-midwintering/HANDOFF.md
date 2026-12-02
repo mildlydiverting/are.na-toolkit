@@ -1,70 +1,58 @@
-# arena-midwintering: handoff (28 November 2026)
+# arena-midwintering: handoff (1 December 2026)
 
-Read after `arena-midwintering-build-plan.md`. `NOTES.md` is the current technical state; `LOG.md` is what has been done and why.
+Read after `arena-midwintering-build-plan.md`. `NOTES.md` is the current technical state; `LOG.md` is what was done and why. This file says where things stand and what is next.
 
 ## Where we are
 
-Branch `arena-midwintering` (off `arena-palette-v2`). Phases 0 and 1 are committed and Kim has checked Phase 1 in a browser. Phase 2 (`src/drift.js`, `drift.test.js`) is built and passes under plain Node; Kim commits it, so run `git log --oneline -5` to see whether that has happened.
+Phases 0 to 6 are built and live on `main` (page: <https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html>). Kim has tried it in a browser: **sign-in with are.na works**, and a **first real PNG post to `zz-test-channel` worked** (block 53442877, read back: image, title, description, alt text, source URL and metadata all as sent). Not yet tried live: the optional **GIF post** and the public channel.
 
 | Phase | State |
 |---|---|
-| 0 Promote shared code | Done, committed |
-| 1 Skeleton and Source | Done, committed, checked in a browser |
-| 2 Drift engine | Committed; Opus maths review pending |
-| 3 Canvas | Built; Kim has previewed it |
-| 4 Bookmarkable view | Built (not committed); Kim to preview and test |
-| 4 Bookmarkable view, 5 Export, 6 Wish and post, 7 Ship | Not started |
+| 0 Shared code, 1 Skeleton and Source, 2 Drift engine, 3 Canvas, 4 Bookmarkable view | Done and live |
+| 5 Export | Done: PNG (1200 px) default, optional GIF (600 px, 25 fps, about 13 MB) |
+| 6 Sign-in, wish and post | Done and live; PNG post proven; GIF post untried |
+| 7 Ship | Not started (list below) |
+| Opus maths review of `drift.js` | Still pending |
 
-## Phase 3, the canvas (plan §6): built 28 Nov, awaiting Kim's check
+The last midwintering commit is `0fbfd4a` (source title, no name field, new copy), merged to `main` by Kim. Check with `git log --oneline -5 -- arena-midwintering`.
 
-The steps below were followed; see `NOTES.md` for what was built and one deviation (no `aria-pressed`). Phase 4 (bookmarkable view) is built too; next is Phase 5, export (start with the §8.0 GIF spike, which needs Kim's go-ahead for a live write).
+## Decisions (Kim) that are settled
 
+- **PNG is the default export and post; GIF is optional** (only GIF animates in place on are.na; video, WebP and AVIF are out for posting; video download stays an idea in her Obsidian notes).
+- **GIF:** 600 × 600, 25 fps (20 fps was juddery), one 30 s loop = 750 frames, loops forever; global palette, full frames (delta frames saved nothing).
+- **Token:** midwintering's own key `arena_midwintering_token`, not the shared `arena_toolkit_pat`.
+- **OAuth:** PKCE, no secret. Only the live page is registered as a redirect (are.na wouldn't take a localhost one), so "Sign in with are.na" shows only there; elsewhere, paste a token. Client ID is in `src/oauth.js` (it was once copied three characters short: take it from the app page). The client secret was pasted into a chat once; Kim was asked to regenerate or delete it.
+- **No name field** (are.na shows the poster). **The wish is passed on as typed** (markdown allowed, links included). Source on every post: URL = live bookmark link, title = "midwintering (animated view)".
+- Kim confirmed the source now comes through.
 
-1. Include `shared/colour/stars.js` then `./drift.js` in `src/index.html` (stars first: `drift.js` uses `pngRandom`). `drift.js` imports from `../../shared/colour/stars.js`; the include resolver strips it.
-2. Replace the Glimmers placeholder in `app.js` with a square `<canvas>` frame, scaled for `devicePixelRatio`, driven by `requestAnimationFrame` using `starAt(star, now mod T)`. Draw each star with the asterisk path as palette does (`ctx.scale(h/8, h/8)`, `translate(-3.5, -4)`, rotate by `rotation`).
-3. Theme: read the page-background and ink tokens with `getComputedStyle` (names are in `shared/ui/tokens.css`), re-read on `ThemeChooser` `onChange` and on the system colour-scheme change. Canvas background = page background token; block link and logo in the ink token.
-4. Footer chrome: logo and block URL via `drawChrome` (it takes `logoColour` and `textColour`), scaled from palette's 1200 px layout. Also a real link to the block under the canvas.
-5. Controls: Pause/Play (`aria-pressed`), Shuffle (new seed only; same image and colours), Full screen (rebuild the field for the screen's aspect and again on debounced resize; Escape and the button exit), Next ("Make a wish"), and a small "Choose another image" link. Offer nothing else.
-6. Quiet-forever: pause when `document.hidden`, resume by the clock with no jump, no timers that build up. With `prefers-reduced-motion`, start paused on a still frame.
-7. Accessibility: `role="img"` with an `aria-label` such as "Glimmers: falling stars in 16 colours from [block title]".
+## Next (Phase 7 and loose ends)
 
-Also queued: stop Pick flashing for a single block (see below).
+1. **GIF post test** (with Kim's go-ahead): the first large upload and how are.na shows a posted GIF.
+2. **Public channel:** swap `POST_CHANNEL` (`src/post.js`, currently the private `zz-test-channel`, id 5885323) for `midwintering`, and open that channel so anyone can add. Handle "you can't add to this channel" kindly (the message exists; check the wording).
+3. Optional "also add to my channels" with the shared `channel-finder` (plan §9.3).
+4. **Copy:** Kim has edited some text (hint, alt text, page copy); the wish question is still my placeholder in `COPY` (`src/post.js`). The alt text has a double space after "snow,".
+5. Phone-width pass; all four themes via `?theme=`.
+6. `AGENTS.md` tool table and the root `README.md` tool list; a README for midwintering exists but check it.
+7. **Opus review of `drift.js`'s maths** (the notes in `NOTES.md` list what to look at).
+8. Open item: extraction at `quality: 'hi'` reads every pixel; time it on a big original.
+9. Housekeeping for Kim: delete `node_modules/.spike/` and the test blocks in `zz-test-channel` (the agent never deleted any).
 
-## Needs Kim
+## Related work, not part of this build
 
-- Go-ahead before changing code (her standing rule), and before any live write to are.na. The GIF spike (§8.0) and posting both need that.
-- Wish copy (§9.1), to be supplied. Placeholder is in the plan.
-- She must register the are.na OAuth app (§9.4) before the sign-in work in Phase 6.
-- Someone (Opus) to review `drift.js`'s maths. The notes in `NOTES.md` list what to look at.
-
-## Open items
-
-- Pick flash for a single block: fixed (Source shows the status), awaiting Kim's check.
-- Extraction at `quality: 'hi'` reads every pixel; time it on a big original and drop to `'med'` or downscale if the page stalls.
-- Palette's `CONTEXT.md` and `README.md` still mention `third_party/`, `colour.js` and `image-cache.js` in their old places.
-- Decide whether an OAuth token shares the `arena_toolkit_pat` key (plan §9.4).
-- GIF: size and frame rate are starting points; the §8.0 spike comes first.
+`arena-reflective-search-spikes/` (branches `reflective-search-spikes`, `reflective-word-provider-fallback`) is a separate experiment: a reflection sent to an AI endpoint (Cloudflare Worker) returns three words, which are searched on are.na. Plan §14 says it is **not integrated**; read its own handover before touching it.
 
 ## Rules and gotchas
 
-- **Ask before changing code.** Concise answers, British English, no exclamation marks in the tool's copy. Kim commits (the shell has no git identity). `shared/ui/` changes only with her go-ahead.
-- **Do not run `--docs` for palette.** `docs/` is the live site. Midwintering's own `--docs` build is for Phase 7.
-- Run commands from the repo root. Preview: `python3 -m http.server 8000 --directory arena-midwintering/dist`, then <http://localhost:8000/arena-midwintering.html> (add `?theme=dusk`, `?block=<id>`). The agent's shell can't reach it; Kim previews.
-- `npm test` doesn't run in the agent's Linux shell. Check pure functions with `node --input-type=module -e …`, or write a temporary copy of a test that swaps `from 'vitest'` for a tiny stand-in module; then ask Kim to run the suite.
-- Deleting in the repo needs `device_request_delete_permission` (once per session). Keep scratch files outside the repo.
-- Top-level names share one global scope in the built page; keep them unique across included files. `app.js` is an IIFE, so its names are local.
-- The shared `ThemeChooser` gives Light, Dusk, Dark, Dawn and System; midwintering has no Neutral.
-- Don't print minified files (Color Thief): they swamp the context.
+- **Ask before changing code.** Concise answers, British English, no exclamation marks in the tool's copy. `shared/ui/` changes only with Kim's go-ahead. **Any write to are.na needs her go-ahead each time**; she presses Post herself, and the agent reads blocks back with the are.na tools.
+- **Git:** Kim usually commits and pushes. If she asks the agent to commit: the workspace has no git identity (use one-off `-c user.name/-c user.email` from an earlier commit; never change config), and deleting needs `device_request_delete_permission` (once per session) or git leaves `.lock` files. The agent can't push (no credentials). **Pages serves `main`/`docs`**: work reaches the live site only after a merge to `main`.
+- **`--docs`:** midwintering's own `node build.js --docs` (run from `arena-midwintering/`) is fine. **Never run `--docs` for palette**: `docs/` is live and `main` has palette v1.32.
+- Preview: `python3 -m http.server 8000 --directory arena-midwintering/dist`, then <http://localhost:8000/arena-midwintering.html> (add `?theme=dusk`, `?block=<id>`). The agent's shell can't reach it, and sign-in won't work there (live page only).
+- `npm test` doesn't run in the agent's Linux shell; the agent uses a throwaway stand-in for Vitest (`/tmp/stub/vitest.mjs`, recreate if gone) and Kim runs the real suite. Bundle check: `node /tmp/chk.mjs arena-midwintering/dist/arena-midwintering.html` (syntax, duplicate top-level names across included files; recreate if gone).
+- Top-level names share one global scope in the built page; keep them unique across included files. `app.js` is an IIFE.
+- `api.are.na` and S3 are unreachable from the agent's shell; are.na is reached through its connector tools (`getBlock`, `getChannel`, and so on), read-only unless Kim agrees.
+- Don't print minified files (Color Thief, gifenc). The shared `ThemeChooser` gives Light, Dusk, Dark, Dawn and System.
 
 ## Files
 
-`arena-midwintering/`: `arena-midwintering-build-plan.md`, `HANDOFF.md`, `LOG.md`, `NOTES.md`, `README.md`, `build.js`, `dist/`, `src/` (`index.html`, `app.js`, `colours.js`, `colours.test.js`, `drift.js`, `drift.test.js`, `styles.css`).
-Shared code used: `shared/api/` (arena-client, throttle, arena-fetch, parse-input, escape, image-cache), `shared/colour/` (colour, extract, stars), `shared/third_party/` (Color Thief), `shared/widgets/auth-step.js`, `shared/ui/`.
-
-## Phase 5 direction (29 Nov)
-
-Kim chose: still PNG as the default export/post, with an optional GIF. Settings fixed at 600 px, 25 fps. gifenc is vendored and the GIF export is built (see the end of `NOTES.md`); waiting for Kim to try it in a browser. Next: Phase 6 (wish and post).
-
-## Phase 6 state (29 Nov)
-
-Built, untested in a browser: sign-in (OAuth PKCE, live page only), wish and name, review (the dry run), post to `zz-test-channel` as a PNG or GIF. Needs: `--docs` for midwintering and a push so Kim can try sign-in live (the only registered redirect), then a first test post to the test channel with her go-ahead. Then Phase 7 (swap `POST_CHANNEL`, open `midwintering`, copy, breakpoints, themes). See the end of `NOTES.md`.
+`arena-midwintering/`: `arena-midwintering-build-plan.md`, `HANDOFF.md`, `LOG.md`, `NOTES.md`, `README.md`, `build.js`, `dist/`, `src/`: `index.html`, `app.js`, `styles.css`, `colours.js`, `drift.js`, `glimmers.js`, `url-state.js`, `gif-encode.js`, `oauth.js`, `post.js`, each with a `.test.js` where it has pure logic.
+Shared code used: `shared/api/`, `shared/colour/` (colour, extract, stars), `shared/third_party/` (Color Thief, gifenc), `shared/widgets/auth-step.js`, `shared/ui/`.
