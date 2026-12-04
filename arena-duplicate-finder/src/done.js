@@ -9,8 +9,9 @@ export function summarise(items, decisions, undoEntries) {
   const groups = tally(items, decisions);
   const resolvedIds = new Set(items.filter(i => decisions[i.cluster.id]?.status === 'resolved').map(i => i.cluster.id));
   const entries = undoEntries.filter(e => resolvedIds.has(e.clusterId));
-  let blocksMarked = 0, connectionsRemoved = 0, notYours = 0;
+  let blocksMarked = 0, connectionsRemoved = 0, notYours = 0, notDuplicates = 0;
   for (const e of entries) {
+    notDuplicates += e.distinctIds?.length || 0;
     for (const d of e.dupes) {
       if (d.marked) blocksMarked++;
       connectionsRemoved += d.removedFrom?.length || 0;
@@ -18,7 +19,7 @@ export function summarise(items, decisions, undoEntries) {
     }
   }
   const withProblems = items.filter(i => decisions[i.cluster.id]?.problems?.length).length;
-  return { groups, blocksMarked, connectionsRemoved, notYours, withProblems };
+  return { groups, blocksMarked, connectionsRemoved, notYours, notDuplicates, withProblems };
 }
 
 // Orphans are blocks that lost every connection we could remove; listed for manual clean-up on are.na.

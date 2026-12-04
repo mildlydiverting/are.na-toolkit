@@ -1,5 +1,6 @@
 // Review: the pure rules behind the cluster-at-a-time workspace. No DOM.
-// A decision is { status: 'pending' | 'resolved' | 'skipped', canonicalId, actions: { [blockId]: 'merge' | 'leave' }, edits: { title, description, alt_text } }.
+// A decision is { status: 'pending' | 'resolved' | 'skipped', canonicalId, actions: { [blockId]: 'merge' | 'leave' | 'distinct' }, edits: { title, description, alt_text } }.
+// 'distinct' is "Not a duplicate": recorded so later scans keep that block apart from the keeper and the blocks merged into it.
 import { splitClusters } from './scan.js';
 
 export const blockTitle = b => b.title || b.generated_title || `Block ${b.id}`;

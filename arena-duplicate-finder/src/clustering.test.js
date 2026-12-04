@@ -55,6 +55,45 @@ describe('clusterBlocks', () => {
     expect(clusterBlocks(marked, { sourceUrl: true })).toHaveLength(1);
   });
 
+  it('skips blocks marked with the new mdtk_dupe_of key too', () => {
+    const marked = redPrint.map((b, i) => (i === 0 ? { ...b, metadata: { mdtk_dupe_of: 36110074 } } : b));
+    expect(clusterBlocks(marked, { sourceUrl: true, skipMarked: true })).toEqual([]);
+  });
+
+  it('keeps apart two blocks when either is marked not a duplicate of the other', () => {
+    const page = 'https://example.com/page';
+    const one = (meta) => [
+      { id: 1, source: { url: page }, metadata: meta },
+      { id: 2, source: { url: page } },
+    ];
+    expect(clusterBlocks(one({ mdtk_dupe_not: '[2]' }), { sourceUrl: true })).toEqual([]);
+    const reverse = [{ id: 1, source: { url: page } }, { id: 2, source: { url: page }, metadata: { mdtk_dupe_not: '[1]' } }];
+    expect(clusterBlocks(reverse, { sourceUrl: true })).toEqual([]);
+  });
+
+  it('leaves the rest of a group together when one block is marked not a duplicate', () => {
+    // A and A2 are copies; B and C are different pictures from the same page, marked against A and A2 only.
+    const page = 'https://example.com/page';
+    const blocks = [
+      { id: 1, source: { url: page } },
+      { id: 2, source: { url: page } },
+      { id: 3, source: { url: page }, metadata: { mdtk_dupe_not: '[1,2]' } },
+      { id: 4, source: { url: page }, metadata: { mdtk_dupe_not: '[1,2]' } },
+    ];
+    const ids = clusterBlocks(blocks, { sourceUrl: true }).map(c => c.map(b => b.id).sort());
+    expect(ids).toEqual([[1, 2], [3, 4]]);
+  });
+
+  it('still groups two "not duplicate" blocks through a third block that matches both', () => {
+    const page = 'https://example.com/page';
+    const blocks = [
+      { id: 1, source: { url: page }, metadata: { mdtk_dupe_not: '[2]' } },
+      { id: 2, source: { url: page } },
+      { id: 3, source: { url: page } },
+    ];
+    expect(clusterBlocks(blocks, { sourceUrl: true })[0].map(b => b.id).sort()).toEqual([1, 2, 3]);
+  });
+
   it('merges groups that overlap, so no block is in two clusters', () => {
     const blocks = [
       { id: 1, source: { url: 'https://example.com/a' }, description: { plain: 'https://example.com/b' } },

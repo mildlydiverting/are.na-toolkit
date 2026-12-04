@@ -74,7 +74,7 @@ One input: block link or number, channel slug or link. A single block skips Pick
 
 ## 9. Phase 6: wish and post (done)
 
-**9.1 What goes on the block.** `description` = the wish, then "Glimmers from [block title](source link)". `title` = the start of the wish (about 60 characters, cut at a word boundary), or "Glimmers from [block title]" with no wish. `alt_text` describes the image, not the wish (the current text has a double space after "snow,": fix it and its test together). Metadata: `midwintering_source`, `_seed`, `_colours`, `_wish`. The wish is held in memory only, apart from `sessionStorage` for the length of a sign-in round trip.
+**9.1 What goes on the block.** `description` = the wish, then "Glimmers from [block title](source link)". `title` = the start of the wish (about 60 characters, cut at a word boundary), or "Glimmers from [block title]" with no wish. `alt_text` describes the image, not the wish (the current text has a double space after "snow,": fix it and its test together). Metadata: `mdtk_midwintering_source`, `_seed`, `_colours`, `_wish` (`mdtk_` = mildlydiverting toolkit; blocks posted before 4 Dec 2026 have the unprefixed names). The wish is held in memory only, apart from `sessionStorage` for the length of a sign-in round trip.
 
 **9.3 Target channel.** `POST_CHANNEL` in `src/post.js` is `zz-test-channel` (private, id 5885323): development only. The release target is `midwintering` (id 6069237, owned by Kim, **currently private and empty**).
 - **This is the very last step before going public.** Kim opens the channel on are.na herself; the code change is the constant, its test, and a kinder message for "you can't add to that channel".

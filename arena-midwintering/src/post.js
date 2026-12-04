@@ -48,10 +48,10 @@ export function descriptionFor({ wish, blockTitle, blockUrl }) {
 // Provenance only (metadata isn't searchable). Empty values are left out; each value is kept under are.na's 2000-character limit.
 export function metadataFor({ blockId, seed, colours, wish }) {
   const meta = {
-    midwintering_source: String(blockId),
-    midwintering_seed: Number(seed),
-    midwintering_colours: (colours || []).map(c => c.hex).join(','),
-    midwintering_wish: cleanText(wish, LIMITS.wish),
+    mdtk_midwintering_source: String(blockId),
+    mdtk_midwintering_seed: Number(seed),
+    mdtk_midwintering_colours: (colours || []).map(c => c.hex).join(','),
+    mdtk_midwintering_wish: cleanText(wish, LIMITS.wish),
   };
   for (const k of Object.keys(meta)) if (meta[k] === '' || Number.isNaN(meta[k])) delete meta[k];
   return meta;

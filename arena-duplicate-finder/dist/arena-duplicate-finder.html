@@ -3289,6 +3289,55 @@ function openChannelPicker({ channels, selected = [], title = 'Pick channels', c
 
 </script>
 <script>
+// The metadata this tool writes on are.na blocks, and how to read it back. No DOM.
+// Keys start mdtk_ (mildlydiverting toolkit) so they're recognisable as ours. Values are scalars on are.na,
+// so a list of ids is kept as a JSON array string, e.g. "[123,456]". Earlier runs wrote dupe_of / dupe_marked /
+// dupe_tool: those are still read, and cleared whenever a block is marked again.
+const MDTK_DUPE_OF = 'mdtk_dupe_of';
+const MDTK_DUPE_MARKED = 'mdtk_dupe_marked';
+const MDTK_DUPE_NOT = 'mdtk_dupe_not';
+const LEGACY_DUPE_KEYS = ['dupe_of', 'dupe_marked', 'dupe_tool'];
+const DUPE_MARK_KEYS = [MDTK_DUPE_OF, MDTK_DUPE_MARKED, ...LEGACY_DUPE_KEYS];
+const META_VALUE_LIMIT = 2000;
+
+// The block this one was marked a duplicate of, or null. New key first, then the old one.
+function dupeOfMark(block) {
+  const m = block?.metadata || {};
+  return m[MDTK_DUPE_OF] ?? m.dupe_of ?? null;
+}
+
+// Ids of blocks this one has been marked "not a duplicate" of. Anything unreadable counts as none.
+function parseNotDupeIds(value) {
+  let list = value;
+  if (typeof value === 'string') {
+    try { list = JSON.parse(value); } catch { return []; }
+  }
+  if (typeof list === 'number') list = [list];
+  if (!Array.isArray(list)) return [];
+  return [...new Set(list.map(Number).filter(Number.isSafeInteger))];
+}
+
+const notDupeIdsOf = (block) => parseNotDupeIds(block?.metadata?.[MDTK_DUPE_NOT]);
+
+// Adds ids to a stored list. Returns the new value and which ids were actually new.
+function addNotDupeIds(value, ids) {
+  const current = parseNotDupeIds(value);
+  const have = new Set(current);
+  const added = [...new Set(ids)].filter(id => !have.has(id));
+  const text = JSON.stringify([...current, ...added]);
+  if (text.length > META_VALUE_LIMIT) throw new Error(`The "not a duplicate" list would be longer than are.na allows (${META_VALUE_LIMIT} characters)`);
+  return { value: text, added };
+}
+
+// Removes ids from a stored list. Returns the new value, or null (which deletes the key) when nothing is left.
+function removeNotDupeIds(value, ids) {
+  const gone = new Set(ids);
+  const left = parseNotDupeIds(value).filter(id => !gone.has(id));
+  return left.length ? JSON.stringify(left) : null;
+}
+
+</script>
+<script>
 // Pure clustering: group blocks that share a normalised URL (or, optionally, title + description).
 
 function keysForBlock(b, opts) {
@@ -3303,22 +3352,27 @@ function keysForBlock(b, opts) {
   return [...keys];
 }
 
-// Blocks sharing any key are in the same cluster; groups that overlap (a block with two different
-// keys can link two buckets) are merged, so a block never appears in two clusters. Clusters have 2+ blocks.
+// Blocks sharing a key are joined in pairs, except pairs where either block lists the other in mdtk_dupe_not
+// ("not a duplicate"). Joined blocks form one cluster, so groups that overlap (a block with two different keys
+// can link two buckets) are merged and a block never appears in two clusters. Two blocks marked "not a
+// duplicate" of each other can still share a cluster through a third block that matches both. Clusters have 2+ blocks.
 // A block connected into several channels appears once per channel in a scan, so de-dupe by id first.
-// With opts.skipMarked, blocks already carrying metadata.dupe_of are left out.
+// With opts.skipMarked, blocks already marked as a duplicate (mdtk_dupe_of, or the older dupe_of) are left out.
 function clusterBlocks(blocks, opts) {
   const seen = new Set();
   const buckets = new Map();
+  const notDupes = new Map();
   for (const b of blocks) {
     if (seen.has(b.id)) continue;
     seen.add(b.id);
-    if (opts.skipMarked && b.metadata?.dupe_of != null) continue;
+    if (opts.skipMarked && dupeOfMark(b) != null) continue;
+    notDupes.set(b.id, new Set(notDupeIdsOf(b)));
     for (const k of keysForBlock(b, opts)) {
       if (!buckets.has(k)) buckets.set(k, []);
       buckets.get(k).push(b);
     }
   }
+  const distinct = (a, b) => notDupes.get(a.id).has(b.id) || notDupes.get(b.id).has(a.id);
 
   const parent = new Map();
   const find = (id) => {
@@ -3326,11 +3380,16 @@ function clusterBlocks(blocks, opts) {
     return id;
   };
   const byId = new Map();
+  const join = (a, b) => {
+    for (const x of [a, b]) { byId.set(x.id, x); if (!parent.has(x.id)) parent.set(x.id, x.id); }
+    parent.set(find(b.id), find(a.id));
+  };
   for (const bucket of buckets.values()) {
-    if (bucket.length < 2) continue;
-    for (const b of bucket) { byId.set(b.id, b); if (!parent.has(b.id)) parent.set(b.id, b.id); }
-    const root = find(bucket[0].id);
-    for (const b of bucket.slice(1)) parent.set(find(b.id), root);
+    for (let i = 0; i < bucket.length; i++) {
+      for (let j = i + 1; j < bucket.length; j++) {
+        if (!distinct(bucket[i], bucket[j])) join(bucket[i], bucket[j]);
+      }
+    }
   }
 
   const groups = new Map();
@@ -3436,7 +3495,8 @@ async function scanChannels({ client, channels, detectors, control = createScanC
 </script>
 <script>
 // Review: the pure rules behind the cluster-at-a-time workspace. No DOM.
-// A decision is { status: 'pending' | 'resolved' | 'skipped', canonicalId, actions: { [blockId]: 'merge' | 'leave' }, edits: { title, description, alt_text } }.
+// A decision is { status: 'pending' | 'resolved' | 'skipped', canonicalId, actions: { [blockId]: 'merge' | 'leave' | 'distinct' }, edits: { title, description, alt_text } }.
+// 'distinct' is "Not a duplicate": recorded so later scans keep that block apart from the keeper and the blocks merged into it.
 
 const blockTitle = b => b.title || b.generated_title || `Block ${b.id}`;
 const blockDescription = b => b.description?.markdown ?? b.description?.plain ?? '';
@@ -3619,12 +3679,13 @@ function connectionSummary(info) {
 // For a keeper C and each duplicate D set to "merge":
 //   1. (once) edit C if its details were changed
 //   2. for each channel D sits in: add C there if it isn't already, then remove D's connection
-//   3. mark D: metadata dupe_of / dupe_marked / dupe_tool, and a "Duplicate of …" line on its description
+//   3. mark D: metadata mdtk_dupe_of / mdtk_dupe_marked (clearing the older dupe_* keys), and a "Duplicate of …" line on its description
+// For each block X set to "distinct" (not a duplicate): add C and the merged blocks to X's mdtk_dupe_not, and X to C's,
+// so later scans keep them apart. Merged blocks get nothing: they're marked, and scans skip marked blocks.
 // D is never deleted (are.na has no block delete); once unconnected it becomes an orphan.
 // Blocks that belong to someone else can't be edited or marked (the API refuses), so they are only unconnected
 // from your channels. Everything written is on the blocks themselves, not on the connections.
 
-const DUPE_TOOL = 'arena-duplicate-finder';
 const MARKER = /^Duplicate of \[[^\]]*\]\([^)]*\)[^\n]*(\n\s*\n---\s*\n\s*\n?)?/;
 
 // Prepends the "Duplicate of" line, replacing one left by an earlier run rather than stacking.
@@ -3634,8 +3695,9 @@ function markDescription(original, canonicalId, date) {
   return rest.trim() ? `${line}\n\n---\n\n${rest}` : line;
 }
 
-const dupeMetadata = (canonicalId, date) => ({ dupe_of: canonicalId, dupe_marked: date, dupe_tool: DUPE_TOOL });
-const clearedDupeMetadata = () => ({ dupe_of: null, dupe_marked: null, dupe_tool: null });
+const dupeMetadata = (canonicalId, date) => ({ [MDTK_DUPE_OF]: canonicalId, [MDTK_DUPE_MARKED]: date, dupe_of: null, dupe_marked: null, dupe_tool: null });
+// What the duplicate-mark keys held before, so undo can put them back. null deletes a key that wasn't there.
+const priorDupeMetadata = (block) => Object.fromEntries(DUPE_MARK_KEYS.map(k => [k, block?.metadata?.[k] ?? null]));
 
 const isoDay = (now) => now.toISOString().slice(0, 10);
 
@@ -3679,12 +3741,29 @@ function planResolution(cluster, decision, now = new Date(), myUserId = null, co
       foreign,
       channels,
       originalDescription: b.description?.markdown ?? b.description?.plain ?? '',
+      originalMetadata: priorDupeMetadata(b),
       metadata: dupeMetadata(canonicalId, date),
       description: markDescription(b.description?.markdown ?? b.description?.plain ?? '', canonicalId, date),
     });
   }
 
-  return { canonicalId, canonicalTitle: blockTitle(canonical), edit: Object.keys(fields).length ? { blockId: canonicalId, fields } : null, merges, notes };
+  // "Not a duplicate": recorded on each side you own. Partners are the keeper and the blocks merged into it.
+  const partnerIds = [canonicalId, ...merges.map(m => m.blockId)];
+  const notDupes = [];
+  const writes = new Map();
+  const addWrite = (id, ids) => writes.set(id, [...(writes.get(id) || []), ...ids]);
+  for (const b of cluster.blocks) {
+    if (b.id === canonicalId || decision.actions[b.id] !== 'distinct') continue;
+    const owned = isOwned(b, myUserId) !== false;
+    if (owned) addWrite(b.id, partnerIds);
+    if (keeperOwned) addWrite(canonicalId, [b.id]);
+    if (!owned && !keeperOwned) notes.push(`Block ${b.id} and block ${canonicalId} both belong to other people, so “not a duplicate” can't be recorded on either.`);
+    else if (!owned) notes.push(`Block ${b.id} belongs to ${ownerName(b)}, so “not a duplicate” is recorded on block ${canonicalId} only.`);
+    notDupes.push({ blockId: b.id, partnerIds, recorded: owned || keeperOwned });
+  }
+  const notDupeWrites = [...writes].map(([blockId, ids]) => ({ blockId, ids }));
+
+  return { canonicalId, canonicalTitle: blockTitle(canonical), edit: Object.keys(fields).length ? { blockId: canonicalId, fields } : null, merges, notDupes, notDupeWrites, notes };
 }
 
 // Plain-language lines for the dry run and the log.
@@ -3699,7 +3778,11 @@ function describePlan(plan, { dryRun = true } = {}) {
     }
     if (!m.foreign) lines.push(say(`mark block ${m.blockId} as a duplicate of ${plan.canonicalId}`));
   }
-  if (!plan.edit && !plan.merges.length) lines.push(dryRun ? 'Nothing to do: every other block is set to "Leave unchanged".' : 'Nothing to do.');
+  for (const n of plan.notDupes || []) {
+    if (n.recorded) lines.push(say(`record block ${n.blockId} as not a duplicate of ${n.partnerIds.join(', ')}`));
+  }
+  const recording = (plan.notDupeWrites || []).length;
+  if (!plan.edit && !plan.merges.length && !recording) lines.push(dryRun ? 'Nothing to do: every other block is set to "Leave unchanged".' : 'Nothing to do.');
   return { lines, notes: plan.notes };
 }
 
@@ -3709,7 +3792,7 @@ function describePlan(plan, { dryRun = true } = {}) {
 async function executeResolution(client, plan, { onStep = () => {} } = {}) {
   const done = [];
   const failed = [];
-  const undo = { canonicalId: plan.canonicalId, dupes: [] };
+  const undo = { canonicalId: plan.canonicalId, dupes: [], notDupes: [], distinctIds: [] };
   const attempt = async (label, fn) => {
     try { await fn(); done.push(label); onStep(label); return true; }
     catch (err) { failed.push({ message: `${label} failed: ${err?.message || err}` }); return false; }
@@ -3718,7 +3801,7 @@ async function executeResolution(client, plan, { onStep = () => {} } = {}) {
   if (plan.edit) await attempt(`Updated block ${plan.edit.blockId}`, () => client.updateBlock(plan.edit.blockId, plan.edit.fields));
 
   for (const m of plan.merges) {
-    const record = { id: m.blockId, foreign: m.foreign, originalDescription: m.originalDescription, removedFrom: [], marked: false };
+    const record = { id: m.blockId, foreign: m.foreign, originalDescription: m.originalDescription, originalMetadata: m.originalMetadata, removedFrom: [], marked: false };
     for (const c of m.channels) {
       let ok = true;
       if (c.addKeeper) ok = await attempt(`Added block ${plan.canonicalId} to ${c.channelTitle}`, () => client.createConnection({ id: plan.canonicalId, channels: [c.channelId] }));
@@ -3736,21 +3819,49 @@ async function executeResolution(client, plan, { onStep = () => {} } = {}) {
     if (!m.foreign) record.marked = await attempt(`Marked block ${m.blockId} as a duplicate`, () => client.updateBlock(m.blockId, { metadata: m.metadata, description: m.description }));
     undo.dupes.push(record);
   }
+
+  // Read each block fresh before adding to its list, so a value set since the scan isn't overwritten.
+  const distinct = new Set((plan.notDupes || []).map(n => n.blockId));
+  const recorded = new Set();
+  for (const w of plan.notDupeWrites || []) {
+    await attempt(`Recorded block ${w.blockId} as not a duplicate of ${w.ids.join(', ')}`, async () => {
+      const fresh = await client.getBlock(w.blockId);
+      const { value, added } = addNotDupeIds(fresh?.metadata?.[MDTK_DUPE_NOT], w.ids);
+      if (added.length) {
+        await client.updateBlock(w.blockId, { metadata: { [MDTK_DUPE_NOT]: value } });
+        undo.notDupes.push({ id: w.blockId, added });
+      }
+      for (const id of [w.blockId, ...w.ids]) if (distinct.has(id)) recorded.add(id);
+    });
+  }
+  undo.distinctIds = [...recorded];
   return { done, failed, undo };
 }
 
-// Takes back the duplicates' side of a resolution: clears the mark, restores the description, reconnects.
+// Takes back the duplicates' side of a resolution: puts back the mark keys and the description, reconnects,
+// and removes any "not a duplicate" ids it recorded.
 // The keeper keeps any connections it gained, and any edits (we can't know it wasn't already in a channel).
 async function undoResolution(client, undo) {
   const failed = [];
   for (const d of undo.dupes) {
     if (d.marked) {
-      try { await client.updateBlock(d.id, { metadata: clearedDupeMetadata(), description: d.originalDescription }); }
+      // Entries saved before originalMetadata existed just clear every mark key.
+      const metadata = d.originalMetadata ?? Object.fromEntries(DUPE_MARK_KEYS.map(k => [k, null]));
+      try { await client.updateBlock(d.id, { metadata, description: d.originalDescription }); }
       catch (err) { failed.push({ message: `Couldn't clear the mark on block ${d.id}: ${err?.message || err}` }); }
     }
     for (const c of d.removedFrom) {
       try { await client.createConnection({ id: d.id, channels: [c.channelId] }); }
       catch (err) { failed.push({ message: `Couldn't reconnect block ${d.id} to ${c.channelTitle}: ${err?.message || err}` }); }
+    }
+  }
+  // Takes off only the ids this resolution added.
+  for (const n of undo.notDupes || []) {
+    try {
+      const fresh = await client.getBlock(n.id);
+      await client.updateBlock(n.id, { metadata: { [MDTK_DUPE_NOT]: removeNotDupeIds(fresh?.metadata?.[MDTK_DUPE_NOT], n.added) } });
+    } catch (err) {
+      failed.push({ message: `Couldn't take back “not a duplicate” on block ${n.id}: ${err?.message || err}` });
     }
   }
   return { failed };
@@ -3815,8 +3926,9 @@ function summarise(items, decisions, undoEntries) {
   const groups = tally(items, decisions);
   const resolvedIds = new Set(items.filter(i => decisions[i.cluster.id]?.status === 'resolved').map(i => i.cluster.id));
   const entries = undoEntries.filter(e => resolvedIds.has(e.clusterId));
-  let blocksMarked = 0, connectionsRemoved = 0, notYours = 0;
+  let blocksMarked = 0, connectionsRemoved = 0, notYours = 0, notDuplicates = 0;
   for (const e of entries) {
+    notDuplicates += e.distinctIds?.length || 0;
     for (const d of e.dupes) {
       if (d.marked) blocksMarked++;
       connectionsRemoved += d.removedFrom?.length || 0;
@@ -3824,7 +3936,7 @@ function summarise(items, decisions, undoEntries) {
     }
   }
   const withProblems = items.filter(i => decisions[i.cluster.id]?.problems?.length).length;
-  return { groups, blocksMarked, connectionsRemoved, notYours, withProblems };
+  return { groups, blocksMarked, connectionsRemoved, notYours, notDuplicates, withProblems };
 }
 
 // Orphans are blocks that lost every connection we could remove; listed for manual clean-up on are.na.
@@ -3910,7 +4022,7 @@ function createReviewView({ items, decisions, onFinish, onResolve, onUndo, conne
   function card(item, b, i, d) {
     const keeper = b.id === d.canonicalId;
     const places = item.cluster.places[b.id] || [];
-    // Three choices per card, level across cards. The keeper's other two are greyed out: to change the keeper, keep another block.
+    // Four choices per card, level across cards. The keeper's other two are greyed out: to change the keeper, keep another block.
     const pick = (label, value, checked, onChange, disabled = false) =>
       ATK.Radio({ label, value, name: `choice-${item.cluster.id}-${b.id}`, checked, disabled, onChange });
     // The line is always laid out (hidden on non-keepers) so the radios don't shift when the keeper changes.
@@ -3919,6 +4031,7 @@ function createReviewView({ items, decisions, onFinish, onResolve, onUndo, conne
       keeperNote,
       pick(keeper ? 'Keeping this one' : 'Keep this one', 'keep', keeper, () => chooseKeeper(b.id)),
       pick('Leave unchanged', 'leave', !keeper && d.actions[b.id] === 'leave', () => { d.actions[b.id] = 'leave'; }, keeper),
+      pick('Not a duplicate', 'distinct', !keeper && d.actions[b.id] === 'distinct', () => { d.actions[b.id] = 'distinct'; }, keeper),
       pick('Merge connections and orphan', 'merge', !keeper && d.actions[b.id] === 'merge', () => { d.actions[b.id] = 'merge'; }, keeper),
     ]);
     return h('div', { className: `review-card${keeper ? ' is-keeper' : ''}${isOwned(b, myUserId) === false ? ' is-foreign' : ''}` }, [
@@ -4045,7 +4158,7 @@ function createReviewView({ items, decisions, onFinish, onResolve, onUndo, conne
     });
     const different = looksDifferent(blocks);
     const differentNote = different.length
-      ? h('p', { className: 'atk-note', role: 'status' }, `These may not be duplicates: ${different.join(' and ')}. Set a block to “Leave unchanged” if it is a different picture.`)
+      ? h('p', { className: 'atk-note', role: 'status' }, `These may not be duplicates: ${different.join(' and ')}. Set a block to “Not a duplicate” if it is a different picture, so later scans keep it apart.`)
       : null;
     const cards = h('div', { className: 'review-cards' }, blocks.map((b, i) => card(item, b, i, d)));
     fitCardsToWindow(cards);
@@ -4170,7 +4283,7 @@ function createReviewView({ items, decisions, onFinish, onResolve, onUndo, conne
     const ok = ATK.Button({ variant: 'primary', children: 'Switch off dry run', onClick: () => { document.removeEventListener('keydown', onKey); modal.remove(); setDryRun(false); } });
     const modal = ATK.Modal({
       title: 'Switch off dry run?',
-      children: h('p', null, 'Resolve will then change your are.na account straight away: it adds the block you keep to the channels the others are in, removes the others from those channels, and marks them as duplicates. The blocks themselves are not deleted, and each group can be undone.'),
+      children: h('p', null, 'Resolve will then change your are.na account straight away: it adds the block you keep to the channels the others are in, removes the others from those channels, and marks them as duplicates. Blocks set to “Not a duplicate” are recorded so later scans keep them apart. The blocks themselves are not deleted, and each group can be undone.'),
       footer: [ATK.Button({ variant: 'ghost', children: 'Keep dry run on', onClick: close }), ok],
       onClose: () => document.removeEventListener('keydown', onKey),
     });
@@ -4594,10 +4707,10 @@ function pruneIds(ids, channels) {
     const { notes } = describePlan(plan, { dryRun: false });
     const moved = out.undo.dupes.filter(d => d.marked || d.removedFrom.length || d.foreign);
     const orphaned = moved.filter(d => !d.foreign); // someone else's block isn't yours to delete
-    if (moved.length) {
+    if (moved.length || out.undo.notDupes.length) {
       if (orphaned.length) addOrphans(localStorage, plan.canonicalId, orphaned);
       pushUndo(localStorage, { clusterId: item.cluster.id, ...out.undo, resolved_at: new Date().toISOString() });
-      addOffenders(localStorage, item.cluster.channelIds);
+      if (moved.length) addOffenders(localStorage, item.cluster.channelIds);
     }
     return { lines: out.done, notes, done: out.done, failed: out.failed, undo: { ...out.undo, clusterId: item.cluster.id } };
   }
@@ -4708,6 +4821,7 @@ function pruneIds(ids, channels) {
       h('li', null, `${plural(g.resolved, 'group')} resolved, ${g.skipped} skipped, ${g.pending} not reviewed`),
       h('li', null, `${plural(summary.blocksMarked, 'duplicate')} marked in their description`),
       h('li', null, `${plural(summary.connectionsRemoved, 'connection')} removed from your channels`),
+      summary.notDuplicates ? h('li', null, `${plural(summary.notDuplicates, 'block')} recorded as not a duplicate, so later scans keep them apart`) : null,
       summary.notYours ? h('li', null, `${plural(summary.notYours, 'block')} owned by other people, unlinked from your channels but not edited`) : null,
     ].filter(Boolean));
     const problems = summary.withProblems

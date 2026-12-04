@@ -297,10 +297,10 @@
     const { notes } = describePlan(plan, { dryRun: false });
     const moved = out.undo.dupes.filter(d => d.marked || d.removedFrom.length || d.foreign);
     const orphaned = moved.filter(d => !d.foreign); // someone else's block isn't yours to delete
-    if (moved.length) {
+    if (moved.length || out.undo.notDupes.length) {
       if (orphaned.length) addOrphans(localStorage, plan.canonicalId, orphaned);
       pushUndo(localStorage, { clusterId: item.cluster.id, ...out.undo, resolved_at: new Date().toISOString() });
-      addOffenders(localStorage, item.cluster.channelIds);
+      if (moved.length) addOffenders(localStorage, item.cluster.channelIds);
     }
     return { lines: out.done, notes, done: out.done, failed: out.failed, undo: { ...out.undo, clusterId: item.cluster.id } };
   }
@@ -411,6 +411,7 @@
       h('li', null, `${plural(g.resolved, 'group')} resolved, ${g.skipped} skipped, ${g.pending} not reviewed`),
       h('li', null, `${plural(summary.blocksMarked, 'duplicate')} marked in their description`),
       h('li', null, `${plural(summary.connectionsRemoved, 'connection')} removed from your channels`),
+      summary.notDuplicates ? h('li', null, `${plural(summary.notDuplicates, 'block')} recorded as not a duplicate, so later scans keep them apart`) : null,
       summary.notYours ? h('li', null, `${plural(summary.notYours, 'block')} owned by other people, unlinked from your channels but not edited`) : null,
     ].filter(Boolean));
     const problems = summary.withProblems

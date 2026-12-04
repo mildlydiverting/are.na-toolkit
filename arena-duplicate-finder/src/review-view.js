@@ -49,7 +49,7 @@ function createReviewView({ items, decisions, onFinish, onResolve, onUndo, conne
   function card(item, b, i, d) {
     const keeper = b.id === d.canonicalId;
     const places = item.cluster.places[b.id] || [];
-    // Three choices per card, level across cards. The keeper's other two are greyed out: to change the keeper, keep another block.
+    // Four choices per card, level across cards. The keeper's other two are greyed out: to change the keeper, keep another block.
     const pick = (label, value, checked, onChange, disabled = false) =>
       ATK.Radio({ label, value, name: `choice-${item.cluster.id}-${b.id}`, checked, disabled, onChange });
     // The line is always laid out (hidden on non-keepers) so the radios don't shift when the keeper changes.
@@ -58,6 +58,7 @@ function createReviewView({ items, decisions, onFinish, onResolve, onUndo, conne
       keeperNote,
       pick(keeper ? 'Keeping this one' : 'Keep this one', 'keep', keeper, () => chooseKeeper(b.id)),
       pick('Leave unchanged', 'leave', !keeper && d.actions[b.id] === 'leave', () => { d.actions[b.id] = 'leave'; }, keeper),
+      pick('Not a duplicate', 'distinct', !keeper && d.actions[b.id] === 'distinct', () => { d.actions[b.id] = 'distinct'; }, keeper),
       pick('Merge connections and orphan', 'merge', !keeper && d.actions[b.id] === 'merge', () => { d.actions[b.id] = 'merge'; }, keeper),
     ]);
     return h('div', { className: `review-card${keeper ? ' is-keeper' : ''}${isOwned(b, myUserId) === false ? ' is-foreign' : ''}` }, [
@@ -184,7 +185,7 @@ function createReviewView({ items, decisions, onFinish, onResolve, onUndo, conne
     });
     const different = looksDifferent(blocks);
     const differentNote = different.length
-      ? h('p', { className: 'atk-note', role: 'status' }, `These may not be duplicates: ${different.join(' and ')}. Set a block to “Leave unchanged” if it is a different picture.`)
+      ? h('p', { className: 'atk-note', role: 'status' }, `These may not be duplicates: ${different.join(' and ')}. Set a block to “Not a duplicate” if it is a different picture, so later scans keep it apart.`)
       : null;
     const cards = h('div', { className: 'review-cards' }, blocks.map((b, i) => card(item, b, i, d)));
     fitCardsToWindow(cards);
@@ -309,7 +310,7 @@ function createReviewView({ items, decisions, onFinish, onResolve, onUndo, conne
     const ok = ATK.Button({ variant: 'primary', children: 'Switch off dry run', onClick: () => { document.removeEventListener('keydown', onKey); modal.remove(); setDryRun(false); } });
     const modal = ATK.Modal({
       title: 'Switch off dry run?',
-      children: h('p', null, 'Resolve will then change your are.na account straight away: it adds the block you keep to the channels the others are in, removes the others from those channels, and marks them as duplicates. The blocks themselves are not deleted, and each group can be undone.'),
+      children: h('p', null, 'Resolve will then change your are.na account straight away: it adds the block you keep to the channels the others are in, removes the others from those channels, and marks them as duplicates. Blocks set to “Not a duplicate” are recorded so later scans keep them apart. The blocks themselves are not deleted, and each group can be undone.'),
       footer: [ATK.Button({ variant: 'ghost', children: 'Keep dry run on', onClick: close }), ok],
       onClose: () => document.removeEventListener('keydown', onKey),
     });

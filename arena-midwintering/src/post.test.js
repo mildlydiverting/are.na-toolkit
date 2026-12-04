@@ -67,7 +67,7 @@ describe('altTextFor and metadataFor', () => {
   });
   it('records provenance and drops what is empty', () => {
     expect(metadataFor({ blockId: 123, seed: 7, colours: [{ hex: '#aabbcc' }, { hex: '#112233' }], wish: 'Hi' }))
-      .toEqual({ midwintering_source: '123', midwintering_seed: 7, midwintering_colours: '#aabbcc,#112233', midwintering_wish: 'Hi' });
+      .toEqual({ mdtk_midwintering_source: '123', mdtk_midwintering_seed: 7, mdtk_midwintering_colours: '#aabbcc,#112233', mdtk_midwintering_wish: 'Hi' });
   });
 });
 
@@ -86,7 +86,7 @@ describe('blockBody', () => {
   it('has no name anywhere', () => {
     const b = blockBody({ url: 'u', channel: 'c', blockId: 1, blockTitle: 'T', ...URLS, seed: 1, colours: [], wish: 'Hi', name: 'Kim' });
     expect(JSON.stringify(b)).not.toContain('Kim');
-    expect(b.metadata.midwintering_name).toBe(undefined);
+    expect(b.metadata.mdtk_midwintering_name).toBe(undefined);
   });
   it('posts to the test channel while building', () => { expect(POST_CHANNEL).toBe('zz-test-channel'); });
   it('strips the signature from an upload address', () => {

@@ -26,6 +26,11 @@ describe('summarise', () => {
   it('ignores stored resolutions whose group was undone or skipped', () => {
     expect(summarise(items, { a: { status: 'pending' } }, undo)).toMatchObject({ blocksMarked: 0, connectionsRemoved: 0 });
   });
+  it('counts blocks recorded as not a duplicate, this scan only', () => {
+    const withDistinct = [{ ...undo[0], distinctIds: [3, 4] }, { ...undo[1], distinctIds: [8] }];
+    expect(summarise(items, decisions, withDistinct).notDuplicates).toBe(2);
+    expect(summarise(items, decisions, undo).notDuplicates).toBe(0);
+  });
   it('counts groups that resolved with problems', () => {
     expect(summarise(items, { a: { status: 'resolved', problems: ['403'] } }, []).withProblems).toBe(1);
   });
