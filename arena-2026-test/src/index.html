@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-GB" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2026 (test)</title>
+  <meta name="robots" content="noindex">
+  <!--
+    arena-2026-test: a test page. Pick three channels that feel like 2026, see 12 images from each.
+    API: Are.na REST API v3 — https://www.are.na/developers/explore
+    Reads only. No search endpoint, so it works on every account tier.
+  -->
+
+  <!-- @include shared/ui/tokens.css -->
+  <!-- @include shared/ui/bundle.css -->
+  <!-- @include ./styles.css -->
+</head>
+<body>
+  <header class="y26-header" id="header"></header>
+
+  <main class="y26-main">
+    <div class="page-title">
+      <h1>2026</h1>
+      <p class="lede">Pick the three channels that feel most like this year. You'll see twelve images from each, added in 2026.</p>
+    </div>
+    <section id="app" class="stack" aria-live="polite"></section>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <!-- @include shared/ui/bundle.js -->
+  <!-- @include shared/api/arena-client.js -->
+  <!-- @include shared/api/rate-limits.js -->
+  <!-- @include shared/api/throttle.js -->
+  <!-- @include shared/api/escape.js -->
+  <!-- @include shared/widgets/auth-step.js -->
+  <!-- @include ./select.js -->
+  <!-- @include ./app.js -->
+</body>
+</html>
