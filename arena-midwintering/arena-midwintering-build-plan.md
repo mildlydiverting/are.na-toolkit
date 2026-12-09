@@ -1,7 +1,6 @@
 # arena-midwintering: plan
 
-*Rewritten 2 December 2026. The 28 November version (386 lines) is in git history. Phases 0 to 6 are built and live; `NOTES.md` has the technical detail, `HANDOFF.md` says what is next. Section numbers §5 to §9 are kept because code comments point at them.*
-
+*Rewritten 2 December 2026; flow redesigned 8 December (§13, mockup in `mockups/flow-mockup.html`). The 28 November version (386 lines) is in git history. Phases 0 to 6 are built and live; `NOTES.md` has the technical detail, `HANDOFF.md` says what is next. Section numbers §5 to §9 are kept because code comments point at them.*
 ---
 
 ## 0. Read first
@@ -16,18 +15,13 @@
 
 **It's about hope.** A quiet, personal experience for the turn of the year, with a public archive of everyone's hopes behind it.
 
-**The experience (target):**
-1. You freewrite about the year: what you've loved, found, been surprised by.
-2. A model picks key terms from your writing. You get **three steering words for the new year** and can edit them.
-3. The words are searched on are.na and you pick one image from a **grid of possibilities** (up to about 25).
-4. That image becomes the source for your **glimmers**: its colours drift down as are.na asterisks, like falling snow.
-5. You reflect on what you hope or wish for, and post the glimmers and the wish to the public `midwintering` channel.
+**The experience (target, 8 Dec):** a short ritual in ten screens. Look back, gather three words, choose one image, pause with the falling glimmers, look forward privately, then send one wish out into the public channel. Full flow, copy direction and UI decisions in **§13**; clickable mockup in `mockups/flow-mockup.html`.
 
 Each person gets a personal, reflective experience. Publicly, the channel is an archive of hopes that anyone can follow for a bit of warmth.
 
-**Built today:** steps 3 to 5 with a pasted block or channel as the source (Source → Pick image → Glimmers → Wish and post). **Still to build:** steps 1 and 2, and search as a way of picking the image (§11).
+**Built today:** sign-in, glimmers, wish and post, with a pasted block or channel as the source (Source → Pick image → Glimmers → Wish and post). **Still to build:** the new flow in §13, including words and image search (§11).
 
-**Tone:** quiet, warm, unhurried; short, kind, plain copy; no exclamation marks. For now it keeps the standard toolkit components. Once everything works, Kim wants it to feel more like a contemplative, meditative experience than a tool step.
+**Tone:** quiet, warm, unhurried; short, kind, plain copy; no exclamation marks. **It's a full-screen experience, not a tool** (like `arena-hypernormalisation`), using the are.na design language (§13.2).
 
 ---
 
@@ -89,7 +83,7 @@ One input: block link or number, channel slug or link. A single block skips Pick
 ## 10. Phase 7: ship
 
 Remaining, in order:
-1. Words → images (§11), one experiment at a time.
+1. Build the §13 flow in phases (§13.4), including words → images (§11).
 2. Copy from Kim (the wish question is still a placeholder in `COPY`); phone-width pass; all four themes via `?theme=`.
 3. Review UI with Kim, to feel like an experience not a tool
 4. Midwintering `README.md`; card on `docs/index.html`; `AGENTS.md` tool table and root `README.md` list.
@@ -124,3 +118,52 @@ Remaining, in order:
 2. **Search access:** Worker-held key, visitor's own token, or both (§11).
 3. **Copy:** the wish question, and the words step (Kim).
 4. **Opus review** of `drift.js`'s maths.
+
+---
+
+## 13. Experience flow (redesigned 8 December 2026)
+
+From Kim's review of the mockup (`mockups/flow-mockup.html`, 19 comments, 8 Dec). The mockup's dashed build notes repeat these per screen. Placeholder copy in the mockup is a first draft; Kim writes the final copy.
+
+### 13.1 Screens
+
+| # | Screen | What happens | Status |
+|---|---|---|---|
+| 1 | Welcome | **Functional only:** what it is, about ten minutes, find a quiet moment, one privacy line (writing goes to an AI service and isn't kept; only the wish is posted), links to how it works / privacy / terms, sign in or paste a token. | Sign-in built |
+| 2 | Arriving | Three intro lines fade in one at a time (the ground is cold; the light is coming back). Loading of this year's channels and blocks starts behind them. Then a running count, and their images **fade up at random places and sizes, each on its own cycle, then fade away** (no scrolling, no falling: a foreshadowing of the stars). Begin when loaded. | To build |
+| 3 | Looking back | Freewrite: "What has brought you joy this year, or felt generative, hopeful?" Nudges change as they type (YearCompass "best moments": who, where, feelings, senses). **Below the writing, a row of their images slowly fading between different blocks** as prompts. | To build |
+| 4 | Your words | Three words from the writing, **centred vertically, spread out, gently popping in**. Click to change. **Image search starts in the background as soon as the words are known**, and again if one changes. | Worker proved (§11) |
+| 5 | Your image | Words **float up from the centre** to the top, then images fade in. Prompt: "What chimes with you in this moment?" Pick one; **the others dim. Nothing hints at what happens next** (no chosen-image panel, no swatches). | To build |
+| 6 | Stars | Full-screen glimmers from the chosen image. **Their three words appear softly**; phrases from their writing fade in and out; a breathing prompt. **After a few breaths the prompt turns to what to carry into the new year**, and Continue appears. | Engine built |
+| 7 | Coming year | Private freewrite: "What will good change look like?" Nudges widen: you, loved ones, neighbours, society, the more-than-human, the earth; then what to remember, what you've learned. **Faint glimmers keep falling in the background** to carry the feeling through. | To build |
+| 8 | Your wish | Decide the wish only. **Reassurance: only this wish is shared; everything else stays with you.** | Built (copy placeholder) |
+| 9 | Ready to send | Glimmers preview, the wish, PNG or GIF, "Change my wish", Send. Same reassurance. | Built |
+| 10 | Sent | **The background fades to the theme's page colour.** Glimmers are yours to keep: come back any time with the link, or run full screen like a screensaver. Copy link, full screen, download PNG, **download everything you wrote (all steps, one file)**, see other wishes. **Credits footer:** YearCompass (thanks, link, invitation to do the full booklet), mildlydiverting.com, made with the are.na API (not affiliated, with thanks). | Partly built |
+
+### 13.2 Look and chrome (Kim, 8 Dec)
+
+- **Full screen**, like `arena-hypernormalisation`, in the are.na design language (`shared/ui/`).
+- **Keep the stepper** (Kim, 9 Dec), so people can see where they are and go back. A very light header: a breadcrumb or title top left, the theme switcher top right. Mockup puts the stepper at the bottom so it doesn't cover content on phones.
+- **Continue is always clear and obvious**: same place and style on every screen, never hidden behind content or the stars.
+- Reduced motion: every fade and drift has a still version; text always sits on the plain background colour for contrast.
+- **Sound (idea):** a soft crunch of footsteps in snow on each Continue. Off unless chosen; a recorded sound rather than the mockup's synthesised one. Ties in with the existing audio "nice to have".
+
+### 13.3 Decisions and open points
+
+- **One image** makes the glimmers (Kim, 6 Dec): the point is to help them zero in on an image that feels right.
+- **Forward-looking writing is private**: never posted, never in the URL, held in memory only. Saving is a download at the end (screen 10), not mid-flow. A private are.na channel was suggested as an opt-in later; not decided.
+- **Stars background:** blurred image, soft glow or plain. Unknown until tried with real images (Kim worried a blur could look muddy). The mockup has a switch to compare.
+- **Wish in the screensaver view:** the wish never goes in the URL (§7). Option: the bookmark carries the posted block's id and reads the wish from that block. To decide before the URL format is fixed.
+- **YearCompass:** CC BY-NC-SA 4.0. Credit it in the footer; check the licence if questions are adapted closely.
+- **Open from §11/§12 still apply:** search access tier, are.na terms, Worker rate limiting.
+
+### 13.4 Build phases (ask Kim before each)
+
+1. Full-screen shell: light header, theme switcher, stepper, screen transitions, Continue placement, reduced motion.
+2. Welcome and Arriving: sign-in moved first; load this year's blocks; intro lines; fading images.
+3. Looking back and Coming year: freewrite with nudges; fading strip; faint ambient glimmers.
+4. Your words and Your image: Worker words, background search, one grid, dimming (§11 "to make right" list first).
+5. Stars screen: three words, phrases, breathing, the turn towards the new year; background options.
+6. Wish split into Your wish and Ready to send; reassurance copy.
+7. Sent: fade to theme colour, download all writing, screensaver framing, credits.
+8. Ship list (§10).

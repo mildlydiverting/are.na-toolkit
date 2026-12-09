@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midwintering — flow mockup</title>
+<style>
+  :root { --bg:#14161c; --ink:#e9e6df; --muted:#9a968d; --line:#2c2f38; --accent:#c9b98a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; min-height:100%; background:var(--bg); color:var(--ink);
+    font:17px/1.55 Georgia, "Times New Roman", serif; }
+  .ui { font-family: system-ui, -apple-system, sans-serif; font-size:14px; }
+  header { position:fixed; bottom:0; left:0; right:0; display:flex; gap:12px; align-items:center;
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:rgba(20,22,28,.92); z-index:40; }
+  header ol { display:flex; gap:4px; list-style:none; margin:0; padding:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; flex:1; min-width:0; }
+  header ol::-webkit-scrollbar { display:none; }
+  header li { flex:none; }
+  header li button { background:none; border:1px solid var(--line); color:var(--muted); border-radius:12px;
+    padding:4px 10px; cursor:pointer; font:inherit; white-space:nowrap; }
+  header li button.on { color:var(--ink); border-color:var(--accent); }
+  header .opts { display:flex; gap:12px; color:var(--muted); white-space:nowrap; flex:none; }
+  @media (max-width:600px) { header { flex-wrap:wrap; } header .opts { width:100%; justify-content:flex-end; font-size:12px; } }
+  header label { cursor:pointer; }
+  main { max-width:760px; margin:0 auto; padding:48px 24px 160px; position:relative; z-index:2; }
+  section { display:none; animation:fade .9s ease; }
+  section.on { display:block; }
+  @keyframes fade { from{opacity:0} to{opacity:1} }
+  h1 { font-weight:normal; font-size:44px; margin:0 0 .2em; }
+  h2 { font-weight:normal; font-size:28px; margin:0 0 .6em; }
+  p.lede { color:var(--muted); }
+  button.go { font:15px system-ui, sans-serif; background:var(--ink); color:var(--bg); border:0;
+    border-radius:4px; padding:10px 18px; cursor:pointer; margin-top:18px; }
+  button.go:disabled { opacity:.35; cursor:default; }
+  button.ghost { font:14px system-ui, sans-serif; background:none; color:var(--muted); border:1px solid var(--line);
+    border-radius:4px; padding:8px 14px; cursor:pointer; margin:12px 8px 0 0; }
+  a { color:var(--accent); }
+  textarea { width:100%; min-height:220px; background:transparent; color:var(--ink); border:0;
+    border-left:1px solid var(--line); padding:6px 0 6px 18px; font:inherit; font-size:20px; line-height:1.6; resize:vertical; outline:none; }
+  .nudge { color:var(--accent); font-style:italic; min-height:1.6em; transition:opacity .9s; margin:10px 0 4px 18px; }
+  .reassure { font:14px/1.5 system-ui, sans-serif; color:var(--muted); border-left:2px solid var(--accent); padding:4px 0 4px 12px; margin:14px 0; }
+  .note { display:none; margin-top:36px; padding:12px 14px; border:1px dashed #5a5440; color:#cbbf95;
+    font:13px/1.5 system-ui, sans-serif; border-radius:4px; background:rgba(20,22,28,.85); }
+  body.notes .note { display:block; }
+  .note b { color:#e8dcae; } .note .q { color:#e59a7a; }
+  .later { opacity:0; transition:opacity 1.5s; } .later.on { opacity:1; }
+  .tile { border-radius:2px; }
+
+  /* ambient layer: scattered memories (step 2) + faint sparkles (stars onwards) */
+  #ambient { position:fixed; inset:0; z-index:1; pointer-events:none; transition:opacity 3.5s; }
+  #ambient.gone { opacity:0; }
+  #amb { position:absolute; inset:0; width:100%; height:100%; }
+  #scatter .tile { position:absolute; opacity:0; animation:glow var(--dur) ease-in-out forwards; }
+  @keyframes glow { 0%{opacity:0} 45%,55%{opacity:var(--peak)} 100%{opacity:0} }
+
+  /* step 2 intro lines */
+  .intro p { font-size:22px; margin:.2em 0; }
+
+  /* step 3: slow fading strip at the bottom */
+  .strip { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; margin-top:34px; }
+  .strip .tile { aspect-ratio:1; transition:opacity 2.4s; opacity:0; }
+
+  /* steps 4 and 5: words */
+  .centre { min-height:calc(100vh - 240px); display:flex; flex-direction:column; justify-content:center; }
+  .words { display:flex; gap:clamp(24px,8vw,90px); justify-content:center; flex-wrap:wrap; margin:10px 0 24px; }
+  .word { font-size:30px; border-bottom:1px solid var(--accent); padding:0 4px; opacity:0; transform:scale(.85);
+    transition:opacity 1.2s, transform 1.2s cubic-bezier(.2,1.6,.4,1); }
+  .word.on { opacity:1; transform:none; }
+  .word[contenteditable]:focus { outline:none; background:#222530; }
+  #wordsTop { transition:transform 1.8s cubic-bezier(.3,.1,.2,1); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; }
+  .grid .tile { aspect-ratio:1; cursor:pointer; opacity:0; transition:opacity 1.4s; outline:2px solid transparent; outline-offset:2px; }
+  .grid .tile.on { opacity:1; }
+  .grid .tile.picked { outline-color:var(--ink); }
+  .grid.has-pick .tile.on:not(.picked) { opacity:.3; }
+
+  /* stars */
+  #stars { position:fixed; inset:0; z-index:30; display:none; background:var(--bg); }
+  #stars.on { display:block; }
+  #stars .bg { position:absolute; inset:-60px; transition:opacity 2s; }
+  #stars .bg.blur { filter:blur(48px) saturate(.8); opacity:.45; }
+  #stars .bg.glow { opacity:.35; }
+  #stars .bg.none { opacity:0; }
+  #stars canvas { position:absolute; inset:0; width:100%; height:100%; }
+  #stars .threewords { position:absolute; left:0; right:0; top:22%; display:flex; justify-content:center; gap:12vw;
+    font-size:22px; letter-spacing:.04em; color:var(--ink); opacity:0; transition:opacity 4s; text-shadow:0 0 18px var(--bg); }
+  #stars .phrase { position:absolute; left:50%; top:46%; transform:translateX(-50%); width:80%; text-align:center;
+    font-size:24px; font-style:italic; opacity:0; transition:opacity 2.5s; text-shadow:0 0 20px var(--bg); }
+  #stars .breath { position:absolute; left:50%; bottom:170px; transform:translateX(-50%); color:var(--muted); font-size:16px; text-align:center; width:80%; transition:opacity 1.5s; }
+  #stars .cont { position:absolute; left:50%; bottom:100px; transform:translateX(-50%); opacity:0; transition:opacity 2s; pointer-events:none; }
+  #stars .cont.on { opacity:1; pointer-events:auto; }
+  #stars .bgpick { position:absolute; right:16px; top:16px; color:var(--muted); }
+  #stars .bgpick select { font:inherit; background:var(--bg); color:var(--ink); border:1px solid var(--line); }
+  #stars .wishline { position:absolute; left:50%; bottom:110px; transform:translateX(-50%); width:80%; text-align:center; font-style:italic; opacity:.8; display:none; text-shadow:0 0 18px var(--bg); }
+  #stars.saver .wishline { display:block; }
+  #stars.saver .breath, #stars.saver .cont, #stars.saver .threewords, #stars.saver .phrase { display:none; }
+
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .preview { display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap; margin-top:10px; }
+  .preview canvas { width:260px; height:260px; border-radius:2px; flex:none; background:var(--bg); outline:1px solid var(--line); }
+  .preview blockquote { margin:0; font-size:20px; font-style:italic; flex:1; min-width:220px; }
+  .count { font:13px system-ui, sans-serif; color:var(--muted); }
+  footer.credits { margin-top:60px; padding-top:18px; border-top:1px solid var(--line); font:13px/1.6 system-ui, sans-serif; color:var(--muted); }
+  footer.credits p { margin:.3em 0; }
+</style>
+</head>
+<body class="notes">
+<header class="ui">
+  <ol id="steps"></ol>
+  <div class="opts">
+    <label><input type="checkbox" id="soundToggle" checked> Footsteps</label>
+    <label><input type="checkbox" id="notesToggle" checked> Build notes</label>
+  </div>
+</header>
+
+<div id="ambient"><canvas id="amb"></canvas><div id="scatter"></div></div>
+
+<main>
+
+<!-- 1 Welcome: functional -->
+<section data-step="Welcome">
+  <h1>Midwintering</h1>
+  <p class="lede">A small ritual for the turning year, made from your are.na.</p>
+  <p>It takes about ten minutes. Find somewhere quiet, and a moment when you won't be interrupted.</p>
+  <p class="ui" style="color:var(--muted)">Your writing goes to an AI service to find words in it, and isn't kept. Only the wish you choose to share is posted.
+    <a href="#">How it works</a> · <a href="#">Privacy</a> · <a href="#">Terms</a></p>
+  <button class="go" data-next>Sign in with are.na</button>
+  <button class="ghost" data-next>Use an access token</button>
+  <div class="note"><b>Built:</b> <code>shared/widgets/auth-step.js</code> + <code>src/oauth.js</code> (OAuth with PKCE, or pasted token; proven live 29 Nov).<br>
+  <b>Change (Kim, 8 Dec):</b> this screen is functional only: get ready, sign in, privacy. Scene-setting moves to the next screen.</div>
+</section>
+
+<!-- 2 Arriving -->
+<section data-step="Arriving">
+  <div class="centre">
+    <div class="intro">
+      <p class="later" data-delay="400">The ground is cold, and the year is nearly done.</p>
+      <p class="later" data-delay="3200">The days are short, but the light is coming back.</p>
+      <p class="later" data-delay="6000">Let's look at what this year gave you.</p>
+    </div>
+    <p class="count later" data-delay="8500" id="gatherCount">Gathering your year…</p>
+    <div class="later" data-delay="8500"><button class="go" data-next id="beginBtn" disabled>Begin</button></div>
+  </div>
+  <div class="note"><b>To build:</b> load the person's channels and blocks connected this year in the background, starting while the intro lines appear. Reads go through the shared throttle (<code>shared/api</code>).<br>
+  <b>Change (8 Dec):</b> intro words first; images then fade up at random places, each on its own cycle, foreshadowing the stars. No scrolling, no falling.<br>
+  <span class="q">Check:</span> which v3 endpoint gives "connected this year" efficiently, and how long a big account takes.</div>
+</section>
+
+<!-- 3 Looking back -->
+<section data-step="Looking back">
+  <h2>Let's look back at the year that's closing</h2>
+  <p class="lede">What has brought you joy this year, or felt generative, hopeful?</p>
+  <textarea id="back" placeholder="Write freely. Nobody is marking this."></textarea>
+  <div class="nudge" id="backNudge"></div>
+  <div class="strip" id="strip"></div>
+  <button class="go" data-next>Continue</button>
+  <div class="note"><b>To build:</b> freewrite with nudges that change as they type. Below it, a slow fade up and down of many of their own blocks, as prompts.<br>
+  <b>Nudge source:</b> YearCompass "best moments" (feelings, who, doing, smells/sounds/tastes). Senses lead to concrete words, which find better images.</div>
+</section>
+
+<!-- 4 Your words -->
+<section data-step="Your words">
+  <div class="centre">
+    <p class="lede" style="text-align:center">Three words from your writing.</p>
+    <div class="words" id="words"></div>
+    <p class="count" style="text-align:center">Keep the ones that feel right. Click a word to change it.</p>
+    <div style="text-align:center"><button class="go" data-next>These feel right</button></div>
+  </div>
+  <div class="note"><b>Proved in spike</b> (<code>arena-reflective-search-spikes/</code>): a Cloudflare Worker returns three single lowercase words. <code>src/word-search.js</code> started.<br>
+  <b>Change (8 Dec):</b> words get their own screen, centred. <b>Image search starts in the background as soon as the words are known</b>, and again if a word is changed.<br>
+  <span class="q">Open:</span> are.na search needs a supporter tier: Worker-held key or visitor's token.</div>
+</section>
+
+<!-- 5 Your image -->
+<section data-step="Your image">
+  <div id="wordsTop"><div class="words" id="words2"></div></div>
+  <p class="lede later" id="pickPrompt" style="text-align:center">What chimes with you in this moment?</p>
+  <div class="grid" id="grid"></div>
+  <button class="go" data-next id="toStars" disabled>Continue</button>
+  <div class="note"><b>Plan:</b> one grid of up to ~25 images, no per-word headings. Pick <b>one</b>; its colours make the glimmers.<br>
+  <b>Change (8 Dec):</b> words float up from the centre, then images fade in. Unchosen images dim. Nothing says what happens next.</div>
+</section>
+
+<!-- 6 Stars -->
+<section data-step="Stars">
+  <h2>&nbsp;</h2>
+  <div class="note"><b>Built:</b> <code>src/drift.js</code> + <code>src/glimmers.js</code>, colours via <code>shared/colour/extract.js</code>. Mockup stars only imitate them.<br>
+  <b>Changes (8 Dec):</b> their three words appear softly; after a few breaths the prompt turns towards what to carry into the new year. Background options to compare, top right.</div>
+</section>
+
+<!-- 7 Coming year -->
+<section data-step="Coming year">
+  <h2>Think about the coming year</h2>
+  <p class="lede">What will good change look like?</p>
+  <textarea id="fwd" placeholder="This is just for you. It won't be posted."></textarea>
+  <div class="nudge" id="fwdNudge"></div>
+  <button class="go" data-next>Continue</button>
+  <div class="note"><b>To build.</b> Private: never posted, never in the URL, held in memory only. Nudges widen: you, loved ones, neighbours, society, the more-than-human, the earth; then what to remember and what you've learned.<br>
+  <b>Change (8 Dec):</b> faint glimmers keep falling in the background to carry the feeling through (still frame with reduced motion). Saving moved to the last screen.</div>
+</section>
+
+<!-- 8 Your wish -->
+<section data-step="Your wish">
+  <h2>Your wish</h2>
+  <p class="lede">[Placeholder] What do you hope for, for everyone? What wish would you like to send out into the dark?</p>
+  <textarea id="wish" maxlength="500" style="min-height:140px" placeholder="Up to 500 characters"></textarea>
+  <p class="count"><span id="wishCount">0</span> / 500</p>
+  <p class="reassure">Only this wish will be shared. Everything else you've written stays with you.</p>
+  <button class="go" data-next>Next</button>
+  <div class="note"><b>Built:</b> wish field in <code>src/post.js</code>; <code>COPY.wishQuestion</code> is still a placeholder.<br>
+  <b>Change (8 Dec):</b> split: decide the wish first, then see what will be posted.</div>
+</section>
+
+<!-- 9 Ready to send -->
+<section data-step="Ready to send">
+  <h2>Ready to send</h2>
+  <div class="preview">
+    <canvas id="mini" width="520" height="520"></canvas>
+    <blockquote id="wishShow"></blockquote>
+  </div>
+  <p class="reassure">This is everything that will be shared: your glimmers and your wish, in the public midwintering channel on are.na. Your other writing isn't posted or kept.</p>
+  <p class="ui"><label><input type="radio" name="fmt" checked> Still image (PNG)</label> &nbsp; <label><input type="radio" name="fmt"> Moving (GIF)</label></p>
+  <button class="ghost" id="backToWish">Change my wish</button>
+  <button class="go" data-next>Send it out</button>
+  <div class="note"><b>Built:</b> review and post in <code>src/post.js</code> (PNG default, GIF optional). Posts to <code>zz-test-channel</code> while building; <code>midwintering</code> swapped in last.</div>
+</section>
+
+<!-- 10 Sent -->
+<section data-step="Sent">
+  <h2>Sent out into the dark</h2>
+  <p>Your glimmers and your wish are in the <a href="#">midwintering</a> channel now, among everyone else's.</p>
+  <p>They're yours to keep. Come back any time with your link to watch them fall, or leave them running full screen, like a screensaver.</p>
+  <div class="row">
+    <button class="ghost" id="copyLink">Copy your link</button>
+    <button class="ghost" id="saverBtn">Watch full screen</button>
+    <button class="ghost">Download PNG</button>
+    <button class="ghost" id="copyAll">Copy everything you wrote</button>
+    <button class="ghost">See other wishes</button>
+  </div>
+  <p class="count" id="copied"></p>
+  <footer class="credits">
+    <p>Some of the questions here are adapted, with thanks, from <a href="https://yearcompass.com/gb">YearCompass</a>, a free booklet for reflecting on your year and planning the next. <a href="https://yearcompass.com/gb">Try the full YearCompass</a>.</p>
+    <p>Made by Kim Plowright, <a href="https://mildlydiverting.com">mildlydiverting.com</a>.</p>
+    <p>Made with the <a href="https://www.are.na">are.na</a> API. Not affiliated with are.na. Thank you to are.na and everyone who keeps it going.</p>
+  </footer>
+  <div class="note"><b>Built:</b> bookmarkable view (<code>src/url-state.js</code>), PNG/GIF download, full screen.<br>
+  <b>Change (8 Dec):</b> background fades to the theme colour. Download all your writing as one file (the real tool; downloads don't work in this preview, so it copies). Full screen is offered as "come back any time".<br>
+  <span class="q">Idea:</span> the wish could show in the full-screen view by reading it from the posted block, so it still never goes in the URL.</div>
+</section>
+
+</main>
+
+<div id="stars" class="ui-free">
+  <div class="bg blur" id="starsBg"></div>
+  <canvas id="sky"></canvas>
+  <div class="threewords" id="threewords"></div>
+  <div class="phrase" id="phrase"></div>
+  <div class="breath" id="breath">Breathe in…</div>
+  <div class="wishline" id="wishline"></div>
+  <button class="go cont" id="starsCont">Continue</button>
+  <label class="bgpick ui">Background
+    <select id="bgSel"><option value="blur">blurred image</option><option value="glow">soft glow</option><option value="none">plain</option></select>
+  </label>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const sections = [...document.querySelectorAll('section')];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur = 0;
+
+// --- fake "images" as palettes ---
+const rnd = (a,b) => a + Math.random()*(b-a);
+function palette() {
+  const h = rnd(0,360);
+  return Array.from({length:4}, (_,i) => `hsl(${(h + i*rnd(15,60))%360} ${rnd(20,70)}% ${rnd(25,75)}%)`);
+}
+function tile(pal) {
+  const d = document.createElement('div');
+  d.className = 'tile';
+  d.style.background = `linear-gradient(${rnd(0,360)}deg, ${pal.join(',')})`;
+  d._pal = pal;
+  return d;
+}
+
+// --- footsteps in snow (Web Audio, synthesised) ---
+let ac;
+function crunch(at) {
+  const len = 0.16 + Math.random()*0.08, sr = ac.sampleRate;
+  const buf = ac.createBuffer(1, Math.floor(sr*len), sr), d = buf.getChannelData(0);
+  for (let i=0;i<d.length;i++) {
+    const t = i/d.length, env = Math.min(1, t*12) * Math.pow(1-t, 2.2);
+    const grain = Math.random() < 0.35 ? (Math.random()*2-1) : (Math.random()*2-1)*0.15;
+    d[i] = grain * env;
+  }
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = rnd(1400,2600); bp.Q.value = 0.8;
+  const g = ac.createGain(); g.gain.value = 0.35;
+  src.connect(bp).connect(g).connect(ac.destination);
+  src.start(at);
+}
+function footsteps() {
+  if (!$('#soundToggle').checked) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + 0.02;
+    crunch(t); crunch(t + rnd(0.45,0.55));
+  } catch (e) {}
+}
+
+// --- stepper ---
+const ol = $('#steps');
+sections.forEach((s,i) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<button>${i+1} ${s.dataset.step}</button>`;
+  li.firstChild.onclick = () => goTo(i);
+  ol.appendChild(li);
+});
+function goTo(i) {
+  cur = i;
+  sections.forEach((s,j) => s.classList.toggle('on', j===i));
+  [...ol.children].forEach((li,j) => li.firstChild.classList.toggle('on', j===i));
+  ol.children[i].scrollIntoView({block:'nearest', inline:'center'});
+  window.scrollTo(0,0);
+  onEnter(sections[i].dataset.step);
+}
+document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => { footsteps(); goTo(cur+1); }));
+$('#notesToggle').onchange = e => document.body.classList.toggle('notes', e.target.checked);
+
+// --- timed reveals ---
+let timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+function reveal(section) {
+  section.querySelectorAll('.later').forEach(el => {
+    el.classList.remove('on');
+    if (el.dataset.delay) later(() => el.classList.add('on'), +el.dataset.delay);
+  });
+}
+
+// --- 2: scattered memories fading up at random places ---
+let scatterOn = false;
+function spawn() {
+  if (!scatterOn) return;
+  const t = tile(palette()), size = rnd(50,140);
+  t.style.cssText += `;width:${size}px;height:${size}px;left:${rnd(0,innerWidth-size)}px;top:${rnd(60,innerHeight-size)}px;--dur:${rnd(6,13)}s;--peak:${rnd(.2,.55)}`;
+  t.addEventListener('animationend', () => t.remove());
+  $('#scatter').appendChild(t);
+  later(spawn, rnd(250,900));
+}
+function startScatter() {
+  scatterOn = true; $('#scatter').innerHTML = '';
+  later(spawn, 7000);
+  let n = 0;
+  const tick = () => {
+    n += Math.floor(rnd(3,19));
+    if (n < 400) { $('#gatherCount').textContent = `Gathering your year… ${n} blocks`; later(tick, 140); }
+    else { $('#gatherCount').textContent = '412 blocks, 23 channels.'; $('#beginBtn').disabled = false; }
+  };
+  later(tick, 8500);
+}
+function stopScatter() { scatterOn = false; $('#scatter').innerHTML = ''; }
+
+// --- 3: slow fading strip ---
+function startStrip() {
+  const s = $('#strip'); s.innerHTML = '';
+  for (let i=0;i<7;i++) {
+    const t = tile(palette()); s.appendChild(t);
+    const cycle = () => {
+      if (!$('#strip').contains(t) || cur !== 2) return;
+      t.style.opacity = 0;
+      later(() => { t.style.background = `linear-gradient(${rnd(0,360)}deg, ${palette().join(',')})`; t.style.opacity = rnd(.35,.8); }, 2500);
+      later(cycle, rnd(7000,14000));
+    };
+    later(cycle, rnd(200,4000));
+  }
+}
+
+// --- nudges ---
+function nudger(ta, out, list) {
+  let i = 0, last = 0;
+  out.textContent = list[0];
+  ta.addEventListener('input', () => {
+    const words = ta.value.trim().split(/\s+/).length;
+    if (words - last >= 12) {
+      last = words; i = (i+1) % list.length;
+      out.style.opacity = 0;
+      setTimeout(() => { out.textContent = list[i]; out.style.opacity = 1; }, 900);
+    }
+  });
+}
+nudger($('#back'), $('#backNudge'), ['Small things count.', 'Where were you?', 'Who was there with you?', 'How did it feel?',
+  'What could you smell, or hear?', 'What surprised you?', 'And what else?', 'Keep going.']);
+nudger($('#fwd'), $('#fwdNudge'), ['For you.', 'For the people you love.', 'For your neighbours.', 'For the society around you.',
+  'For the human, and the more than human.', 'For nature, for the earth.',
+  'What do you need to remember?', 'What have you learned?', 'What would you advise yourself?']);
+
+// --- 4: words; images "load" in the background as soon as they're known ---
+const FAKE = ['frost','lantern','tide','moss','threshold','kiln','sparrow','orchard','hearth','swim'];
+let words = [], images = [], picked = null;
+function makeWords() {
+  const text = $('#back').value.toLowerCase().match(/[a-z]{4,}/g) || [];
+  const fromText = [...new Set(text)].sort(() => Math.random()-.5).slice(0,3);
+  words = fromText.length === 3 ? fromText : FAKE.slice().sort(() => Math.random()-.5).slice(0,3);
+  const w = $('#words'); w.innerHTML = '';
+  words.forEach((word,i) => {
+    const s = document.createElement('span');
+    s.className = 'word'; s.contentEditable = true; s.textContent = word;
+    s.addEventListener('blur', () => { words[i] = s.textContent.trim() || word; loadImages(); });
+    w.appendChild(s);
+    later(() => s.classList.add('on'), 500 + i*900);
+  });
+  loadImages();
+}
+function loadImages() { images = Array.from({length:24}, palette); picked = null; }
+
+// --- 5: words float up, then images fade in ---
+function showImages() {
+  const w2 = $('#words2'); w2.innerHTML = '';
+  words.forEach(word => { const s = document.createElement('span'); s.className = 'word on'; s.textContent = word; w2.appendChild(s); });
+  const top = $('#wordsTop');
+  top.style.transition = 'none'; top.style.transform = `translateY(${Math.max(0, innerHeight/2 - 180)}px)`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { top.style.transition = ''; top.style.transform = 'none'; }));
+  const g = $('#grid'); g.innerHTML = ''; g.classList.remove('has-pick');
+  $('#toStars').disabled = !picked;
+  images.forEach((pal,i) => {
+    const t = tile(pal);
+    t.onclick = () => {
+      g.querySelectorAll('.tile').forEach(x => x.classList.remove('picked'));
+      t.classList.add('picked'); g.classList.add('has-pick');
+      picked = pal; $('#toStars').disabled = false;
+    };
+    if (picked === pal) { t.classList.add('picked'); g.classList.add('has-pick'); }
+    g.appendChild(t);
+    later(() => t.classList.add('on'), 2000 + i*rnd(100,220));
+  });
+  later(() => $('#pickPrompt').classList.add('on'), 1900);
+}
+
+// --- stars ---
+const P = new Path2D('M2.60945 5.17281C2.74616 5.11862 2.87398 5.19243 2.89351 5.33702L3.21624 7.73707C3.23551 7.88153 3.36324 7.99984 3.49941 7.99984C3.63558 7.99984 3.76365 7.88161 3.78301 7.73707L4.10574 5.33702C4.12539 5.19227 4.253 5.11854 4.38971 5.17281L6.62327 6.0597C6.75961 6.114 6.91872 6.07091 6.9756 5.96413C7.03249 5.85736 6.98404 5.69619 6.8679 5.60612V5.60588L4.97276 4.13289C4.85679 4.04297 4.85679 3.89539 4.97276 3.80519L6.86799 2.3326C6.98433 2.24249 7.03296 2.09029 6.97615 1.99457C6.91935 1.89885 6.76032 1.86509 6.62344 1.91904L4.36981 2.80684C4.23284 2.86135 4.10371 2.7871 4.08305 2.64232L3.74429 0.263054C3.72346 0.11839 3.6134 0 3.4995 0C3.38559 0 3.27646 0.11839 3.25588 0.262974L2.91678 2.64244C2.89604 2.78718 2.76716 2.86123 2.63002 2.80696L0.376309 1.91912C0.239382 1.86517 0.0804835 1.89909 0.0235534 1.99465C-0.0333768 2.09021 0.0154145 2.24257 0.131763 2.33268L2.02694 3.80527C2.14296 3.89547 2.14296 4.04305 2.02694 4.13297H2.02665L0.131552 5.60592V5.6062C0.0152879 5.69627 -0.0331659 5.85756 0.0238485 5.96417C0.080863 6.07079 0.239846 6.11408 0.376183 6.05978L2.60974 5.17277Z');
+function makeField(pal, w, h, density = 4) {
+  const side = Math.min(w,h), out = [];
+  const n = Math.max(3, Math.round(pal.length * density * (w*h)/(side*side)));
+  for (let i=0;i<n;i++) {
+    const d = Math.random();
+    out.push({ c: pal[i % pal.length], d, s: side*(0.025 + d*d*0.12)/8,
+      x: Math.random()*w, y: Math.random()*h, v: 10 + d*35, sw: rnd(0,6.3), r: rnd(-.5,.5) });
+  }
+  return out.sort((a,b) => a.d - b.d);
+}
+function draw(ctx, w, h, t, stars, alpha = 1) {
+  ctx.clearRect(0,0,w,h);
+  for (const s of stars) {
+    const y = (s.y + s.v*t) % (h + 80) - 40;
+    const x = s.x + Math.sin(t*0.3 + s.sw) * (6 + s.d*20);
+    ctx.save(); ctx.translate(x,y); ctx.rotate(s.r + Math.sin(t*0.4+s.sw)*0.3*s.d);
+    ctx.scale(s.s, s.s); ctx.translate(-3.5,-4); ctx.globalAlpha = (0.55 + s.d*0.45) * alpha;
+    ctx.fillStyle = s.c; ctx.fill(P); ctx.restore();
+  }
+}
+function sizeCanvas(cv) {
+  const dpr = devicePixelRatio || 1;
+  cv.width = innerWidth*dpr; cv.height = innerHeight*dpr;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); return ctx;
+}
+let starsRaf, starsOn = false, starsPal = null, intervals = [];
+function setBg() {
+  const pal = starsPal || palette(), bg = $('#starsBg'), mode = $('#bgSel').value;
+  bg.className = 'bg ' + mode;
+  bg.style.background = mode === 'glow'
+    ? `radial-gradient(ellipse at 50% 65%, ${pal[0]}, transparent 60%)`
+    : `linear-gradient(${rnd(0,360)}deg, ${pal.join(',')})`;
+}
+$('#bgSel').onchange = setBg;
+function startStars(saver) {
+  starsPal = picked || palette();
+  const wrap = $('#stars'); wrap.classList.add('on'); wrap.classList.toggle('saver', !!saver);
+  starsOn = true; setBg();
+  const ctx = sizeCanvas($('#sky'));
+  const field = makeField(starsPal, innerWidth, innerHeight);
+  const t0 = performance.now();
+  const loop = now => { if (!starsOn) return; draw(ctx, innerWidth, innerHeight, (now-t0)/1000, field); if (!reduce) starsRaf = requestAnimationFrame(loop); };
+  starsRaf = requestAnimationFrame(loop);
+  if (saver) { $('#wishline').textContent = $('#wish').value || '[their wish]'; return; }
+  // three words, then phrases from their writing
+  const tw = $('#threewords'); tw.innerHTML = words.map(w => `<span></span>`).join('');
+  [...tw.children].forEach((s,i) => s.textContent = words[i] || '');
+  tw.style.opacity = 0; later(() => tw.style.opacity = .7, 1500);
+  const phrases = ($('#back').value.match(/[^.!?\n]{12,90}[.!?]?/g) || ['the long light in the garden', 'swimming in cold water', 'the people who stayed']).slice(0,6);
+  let k = 0, breaths = 0, breathIn = true;
+  const br = $('#breath'); br.textContent = 'Breathe in…';
+  intervals.push(setInterval(() => {
+    breathIn = !breathIn; if (breathIn) breaths++;
+    if (breaths >= 3) {
+      br.textContent = 'What would you like to carry with you into the new year?';
+      $('#starsCont').classList.add('on');
+      tw.style.opacity = .35;
+    } else br.textContent = breathIn ? 'Breathe in…' : 'and out, slowly.';
+  }, 5000));
+  const ph = $('#phrase'); ph.style.opacity = 0;
+  intervals.push(setInterval(() => {
+    if (breaths >= 3) { ph.style.opacity = 0; return; }
+    ph.style.opacity = 0;
+    setTimeout(() => { ph.textContent = phrases[k++ % phrases.length].trim(); ph.style.opacity = .85; }, 2600);
+  }, 9000));
+  $('#starsCont').classList.remove('on');
+}
+function stopStars() {
+  starsOn = false; cancelAnimationFrame(starsRaf);
+  const w = $('#stars'); w.classList.remove('on', 'saver');
+  intervals.forEach(clearInterval); intervals = [];
+  $('#phrase').style.opacity = 0;
+}
+$('#backToWish').onclick = () => goTo(cur-1);
+$('#starsCont').onclick = () => { footsteps(); goTo(cur+1); };
+$('#saverBtn').onclick = () => startStars(true);
+$('#stars').addEventListener('click', e => { if ($('#stars').classList.contains('saver')) stopStars(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stars').classList.contains('saver')) stopStars(); });
+
+// --- ambient faint glimmers (after the stars) ---
+let ambRaf, ambOn = false;
+function startAmbient() {
+  if (ambOn) return;
+  ambOn = true; $('#ambient').classList.remove('gone');
+  const ctx = sizeCanvas($('#amb'));
+  const field = makeField(picked || starsPal || palette(), innerWidth, innerHeight, 1.2);
+  const t0 = performance.now();
+  const loop = now => { if (!ambOn) return; draw(ctx, innerWidth, innerHeight, (now-t0)/1000*0.6, field, 0.22); if (!reduce) ambRaf = requestAnimationFrame(loop); };
+  ambRaf = requestAnimationFrame(loop);
+}
+function stopAmbient(fade) {
+  if (fade) { $('#ambient').classList.add('gone'); later(() => { ambOn = false; cancelAnimationFrame(ambRaf); }, 3600); }
+  else { ambOn = false; cancelAnimationFrame(ambRaf); $('#amb').getContext('2d').clearRect(0,0,innerWidth,innerHeight); $('#ambient').classList.remove('gone'); }
+}
+
+// --- 9: preview ---
+let miniRaf;
+function startMini() {
+  const cv = $('#mini'), ctx = cv.getContext('2d');
+  const stars = makeField(picked || palette(), 260, 260);
+  const t0 = performance.now(); cancelAnimationFrame(miniRaf);
+  const loop = now => { if (cur !== 8) return; ctx.setTransform(2,0,0,2,0,0); draw(ctx,260,260,(now-t0)/1000,stars); if (!reduce) miniRaf = requestAnimationFrame(loop); };
+  miniRaf = requestAnimationFrame(loop);
+  $('#wishShow').textContent = $('#wish').value || '[Your wish will appear here.]';
+}
+$('#wish').oninput = e => $('#wishCount').textContent = e.target.value.length;
+
+// --- 10: copy ---
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); $('#copied').textContent = msg; }
+  catch (e) { $('#copied').textContent = 'Couldn’t copy in this preview.'; }
+}
+$('#copyAll').onclick = () => copy(
+  `Midwintering ${new Date().getFullYear()}\n\nLooking back\n${$('#back').value}\n\nYour words\n${words.join(', ')}\n\nThe coming year\n${$('#fwd').value}\n\nYour wish\n${$('#wish').value}\n`,
+  'Copied everything you wrote.');
+$('#copyLink').onclick = () => copy('https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html?block=…', 'Copied your link.');
+
+function onEnter(step) {
+  clearTimers(); stopStars(); stopScatter();
+  sections[cur].querySelectorAll('.later').forEach(el => el.classList.remove('on'));
+  const after = ['Coming year','Your wish','Ready to send'];
+  if (after.includes(step)) startAmbient();
+  else if (step === 'Sent') { if (ambOn) stopAmbient(true); }
+  else if (ambOn) stopAmbient(false);
+  reveal(sections[cur]);
+  if (step === 'Arriving') { $('#beginBtn').disabled = true; startScatter(); }
+  if (step === 'Looking back') startStrip();
+  if (step === 'Your words') makeWords();
+  if (step === 'Your image') { if (!words.length) makeWords(); if (!images.length) loadImages(); showImages(); }
+  if (step === 'Stars') { if (!words.length) words = FAKE.slice(0,3); startStars(false); }
+  if (step === 'Ready to send') startMini();
+}
+goTo(0);
+}
+</script>
+</body>
+</html>
