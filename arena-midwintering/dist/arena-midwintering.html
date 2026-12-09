@@ -21,6 +21,8 @@
                             in and out. Own sizes and timings in tokens.css.
     Flow phase 3 (9 Dec 2026) — Looking back and Coming year: freewriting with nudges, image strip,
                             faint background stars.
+    Flow phase 4 (9 Dec 2026) — Your words (from the word service) and Your image (are.na search);
+                            a pasted block or channel is still there underneath.
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
@@ -1509,6 +1511,16 @@
   --mw-strip-fade: 2.4s;
   --mw-strip-tile: 96px;
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
+
+  /* Your words and Your image */
+  --mw-word: 400 30px/40px var(--font-sans);
+  --mw-word-width: 7em;
+  --mw-word-pop: 1.2s;
+  --mw-word-gap: 0.5s;
+  --mw-float: 1.8s;                   /* the words rising to the top */
+  --mw-image-tile: 120px;
+  --mw-image-fade: 1.4s;
+  --mw-image-dim: 0.3;                /* the unchosen images */
 }
 
 </style>
@@ -1593,7 +1605,6 @@ body {
 }
 .step-pane > p { margin: 0; }
 .step-pane .lede { max-width: 34em; font: var(--mw-lede); }
-.flow-placeholder { font-style: italic; }
 .flow-credits { margin-top: var(--space-4); }
 
 /* Bottom bar: Back left, dots in the middle, the main button right. It has its own row, so nothing covers it. */
@@ -1647,16 +1658,6 @@ body {
 }
 .pick-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
-.pick-chosen {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: var(--space-4);
-  margin: 0;
-  align-items: start;
-}
-.pick-chosen img { width: 100%; height: auto; display: block; background: var(--surface-media); }
-.pick-chosen figcaption { overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--space-1); }
-
 /* Glimmers: a square frame; in full screen it fills the display. */
 .glimmers-frame {
   position: relative;
@@ -1701,7 +1702,6 @@ body {
 @media (max-width: 760px) {
   .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; }
-  .pick-chosen { grid-template-columns: minmax(0, 1fr); }
   .step-pane h1 { font: var(--mw-title-small); }
 }
 
@@ -1754,6 +1754,50 @@ body {
 .strip__tile.is-out { opacity: 0; }
 .ambient { position: absolute; inset: 0; opacity: var(--mw-ambient); pointer-events: none; }
 .ambient .glimmers-frame { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; outline: 0; }
+
+/* Your words */
+.words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
+.words .atk-input.word {
+  width: var(--mw-word-width);
+  height: auto;
+  font: var(--mw-word);
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-input);
+  border-radius: 0;
+  animation: word-pop var(--mw-word-pop) cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  animation-delay: calc(var(--word) * var(--mw-word-gap));
+}
+@keyframes word-pop { from { opacity: 0; transform: scale(0.85); } }
+.words__lede, .words__status { text-align: center; align-self: center; }
+.words__status { min-height: 1.5em; }
+
+/* Your image */
+.chosen-words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-lede); }
+.chosen-words.is-arriving { animation: float-up var(--mw-float) cubic-bezier(0.3, 0.1, 0.2, 1) backwards; }
+@keyframes float-up { from { transform: translateY(30vh); } }
+.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--mw-image-tile), 1fr)); gap: var(--space-2); }
+.image-tile {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: var(--surface-media);
+  cursor: pointer;
+  transition: opacity var(--mw-image-fade) ease;
+}
+.image-tile img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.image-tile.is-picked { outline: 3px solid var(--accent-focus); outline-offset: 2px; }
+.image-tile:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 2px; }
+.image-grid.has-pick .image-tile:not(.is-picked) { opacity: var(--mw-image-dim); }
+.image-grid.is-arriving .image-tile { animation: screen-fade var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tile) * 60ms); }
+.own-image summary { cursor: pointer; color: var(--text-muted); }
+.own-image__body { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-3); }
+.own-image__body p { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .words .atk-input.word, .chosen-words.is-arriving, .image-grid.is-arriving .image-tile { animation: none; }
+}
 
 /* Wish and post */
 .wish-counter { text-align: right; margin: 0; min-height: 1.2em; }
@@ -5478,8 +5522,297 @@ function createStrip(images) {
 
 </script>
 <script>
+// config.js: settings that may differ between environments, in one place so they are easy to change.
+// Never put keys or tokens here: this file is built into a public page. The Worker holds the AI provider keys.
+const MIDWINTERING_CONFIG = Object.freeze({
+  // Cloudflare Worker that turns free writing into three single words.
+  // For now it is the spike's Worker (arena-reflective-search-spikes/worker); deploys are manual.
+  wordsEndpoint: 'https://arena-reflective-words.mildlydiverting.workers.dev',
+});
+
+</script>
+<script>
+// words.js: free writing → three steering words, through the Worker (plan §11).
+// The Worker holds the AI provider keys; this file only knows its URL, from config.js.
+// Worker contract: POST { text } → 200 { terms: [three single lowercase words] }, or { error } with
+// 400 (too short / bad JSON), 403 (origin not allowed), 413 (too long), 429 (busy), 502 (provider trouble).
+// Parsing and checks are pure; requestSteeringWords takes fetch as an argument so Node can test it.
+
+// Same limits as the Worker, so we don't send what it would refuse.
+const REFLECTION = Object.freeze({ min: 30, max: 4000, count: 3, maxMessage: 200 });
+
+const WORDS_COPY = Object.freeze({
+  tooShort: 'Write a little more, and the words will have something to work with.',
+  tooLong: `That’s more than ${REFLECTION.max.toLocaleString('en-GB')} characters. Try a shorter piece.`,
+  busy: 'A lot of words have been asked for just now. Wait a moment, then try again.',
+  notAllowed: 'This page can’t reach the word service.',
+  offline: 'The word service couldn’t be reached. Check your connection, then try again.',
+  unavailable: 'The word service is having trouble just now. Try again in a moment.',
+  unexpected: 'The word service sent back something unexpected. Try again.',
+  notConfigured: 'The word service hasn’t been set up on this page.',
+});
+
+class WordsError extends Error {
+  constructor(kind, message, status = null) {
+    super(message);
+    this.name = 'WordsError';
+    this.kind = kind;     // tooShort | tooLong | busy | notAllowed | offline | unavailable | unexpected | notConfigured
+    this.status = status;
+  }
+}
+
+// The Worker's rule: letters, with one optional internal apostrophe.
+const STEERING_WORD = /^\p{L}+(?:['’]\p{L}+)?$/u;
+
+// Tidies line endings and trims, as the Worker does before measuring.
+function cleanReflection(text) {
+  return String(text ?? '').replace(/\r\n?/g, '\n').trim();
+}
+
+// null if the writing can be sent, otherwise 'tooShort' or 'tooLong'. Lengths count as the Worker counts (string length).
+function reflectionProblem(text) {
+  const t = cleanReflection(text);
+  if (t.length < REFLECTION.min) return 'tooShort';
+  if (t.length > REFLECTION.max) return 'tooLong';
+  return null;
+}
+
+// The Worker's own error text, if it is a short plain string; otherwise null.
+function workerMessage(body) {
+  const m = body?.error;
+  return typeof m === 'string' && m.trim() && m.length <= REFLECTION.maxMessage ? m.trim() : null;
+}
+
+// HTTP status and parsed body (or null) → three words, or a WordsError.
+function parseWordsResponse(status, body) {
+  if (status >= 200 && status < 300) {
+    const terms = body?.terms;
+    if (!Array.isArray(terms) || terms.length !== REFLECTION.count) throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
+    const words = terms.map(t => (typeof t === 'string' ? t.trim().toLowerCase() : ''));
+    if (words.some(w => !STEERING_WORD.test(w)) || new Set(words).size !== words.length) {
+      throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
+    }
+    return words;
+  }
+  if (status === 400) throw new WordsError('tooShort', workerMessage(body) || WORDS_COPY.tooShort, status);
+  if (status === 413) throw new WordsError('tooLong', workerMessage(body) || WORDS_COPY.tooLong, status);
+  if (status === 429) throw new WordsError('busy', workerMessage(body) || WORDS_COPY.busy, status);
+  if (status === 403) throw new WordsError('notAllowed', WORDS_COPY.notAllowed, status);
+  throw new WordsError('unavailable', WORDS_COPY.unavailable, status);
+}
+
+// Sends the writing to the Worker and resolves to three words. An AbortError (signal) is passed on untouched.
+// Nothing is sent if the writing is too short or too long.
+async function requestSteeringWords(text, {
+  endpoint = MIDWINTERING_CONFIG.wordsEndpoint,
+  fetchImpl = (...a) => globalThis.fetch(...a),
+  signal = undefined,
+} = {}) {
+  if (!endpoint) throw new WordsError('notConfigured', WORDS_COPY.notConfigured);
+  const problem = reflectionProblem(text);
+  if (problem) throw new WordsError(problem, WORDS_COPY[problem]);
+
+  let res;
+  try {
+    res = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ text: cleanReflection(text) }),
+      signal,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    throw new WordsError('offline', WORDS_COPY.offline);
+  }
+
+  let body = null;
+  try { body = await res.json(); } catch { body = null; }
+  return parseWordsResponse(res.status, body);
+}
+
+</script>
+<script>
+// word-search.js: up to three words → one grid of are.na images (plan §11).
+// No DOM. Every request goes through the shared client from createArenaClient({ throttle }), so it is
+// paced to the account's tier and backs off on 429. The client already carries the sign-in token.
+// Search: GET /v3/search (query, type, scope, sort, seed, per, page). It needs a Premium or supporter account.
+
+const WORD_SEARCH = Object.freeze({
+  maxWords: 3,
+  perWord: 15,      // fetched per word; leaves room for dropped and duplicate images
+  limit: 25,        // the grid of possibilities
+  minSide: 300,     // drop images with either side under this (px, original size)
+  maxSeed: 2147483647,
+  // Our names for the sort orders we test, and the API's.
+  sorts: Object.freeze({ relevance: 'score_desc', random: 'random' }),
+  // Tiers that certainly can't search. Any other tier (or none) tries, and a 403 decides,
+  // so a renamed tier (supporter → "Plus Plus") isn't refused by mistake.
+  refusedTiers: Object.freeze(['guest', 'free']),
+});
+
+const WORD_SEARCH_COPY = Object.freeze({
+  noWords: 'Add a word to search with.',
+  notSingle: word => `“${word}” needs to be a single word.`,
+  tooMany: `Use up to ${WORD_SEARCH.maxWords} words.`,
+  signedOut: 'Sign in with are.na to search for images.',
+  needsTier: 'Searching are.na needs a Premium or supporter account.',
+  slowDown: FETCH_RATE_LIMIT_MESSAGE,
+  failed: 'are.na search didn’t work just now. Try again in a moment.',
+});
+
+class WordSearchError extends Error {
+  constructor(kind, message, status = null) {
+    super(message);
+    this.name = 'WordSearchError';
+    this.kind = kind;       // noWords | notSingle | tooMany | signedOut | needsTier | slowDown | failed
+    this.status = status;
+  }
+}
+
+// The Worker's rule: letters, with one optional internal apostrophe.
+const SINGLE_WORD = /^\p{L}+(?:['’]\p{L}+)?$/u;
+
+// Trims, lowercases, drops blanks and repeats. Throws WordSearchError if a word isn't single or there are too many.
+function cleanSearchWords(words) {
+  const cleaned = [];
+  for (const raw of Array.isArray(words) ? words : []) {
+    const word = String(raw ?? '').trim().toLowerCase();
+    if (!word) continue;
+    if (!SINGLE_WORD.test(word)) throw new WordSearchError('notSingle', WORD_SEARCH_COPY.notSingle(word));
+    if (!cleaned.includes(word)) cleaned.push(word);
+  }
+  if (!cleaned.length) throw new WordSearchError('noWords', WORD_SEARCH_COPY.noWords);
+  if (cleaned.length > WORD_SEARCH.maxWords) throw new WordSearchError('tooMany', WORD_SEARCH_COPY.tooMany);
+  return cleaned;
+}
+
+// 'relevance' | 'random' → the API's sort. Anything else is a programming mistake.
+function apiSortFor(sort) {
+  const api = WORD_SEARCH.sorts[sort];
+  if (!api) throw new Error(`Unknown sort "${sort}"`);
+  return api;
+}
+
+// A seed for random order: an integer from 1 to maxSeed.
+function newSeed(rng = Math.random) {
+  return 1 + Math.floor(rng() * WORD_SEARCH.maxSeed);
+}
+
+// Query parameters for one word. scope 'all' is explicit: the default appears to favour your own blocks.
+function searchParamsFor(word, { sort = 'relevance', seed = null, per = WORD_SEARCH.perWord } = {}) {
+  const params = { query: word, type: 'Image', scope: 'all', sort: apiSortFor(sort), per, page: 1 };
+  if (sort === 'random' && Number.isInteger(seed)) params.seed = seed;
+  return params;
+}
+
+// A public, available image block with somewhere to load it from, and not tiny.
+// Missing dimensions are given the benefit of the doubt; only known-small images are dropped.
+function isUsableImage(block, minSide = WORD_SEARCH.minSide) {
+  if (!block || block.type !== 'Image' || !block.image) return false;
+  if (block.visibility !== 'public') return false;
+  if (block.state && block.state !== 'available') return false;
+  if (!(block.image.small?.src || block.image.src)) return false;
+  const { width, height } = block.image;
+  if (Number.isFinite(width) && width < minSide) return false;
+  if (Number.isFinite(height) && height < minSide) return false;
+  return true;
+}
+
+// The image shape the Pick step already uses (imageFromBlock), plus its size and the word that found it.
+function imageFromSearch(block, word) {
+  return {
+    ...imageFromBlock(block, ''),
+    width: Number.isFinite(block.image.width) ? block.image.width : null,
+    height: Number.isFinite(block.image.height) ? block.image.height : null,
+    word,
+  };
+}
+
+// lists: [{ word, blocks }], each in the API's order. Takes one from each word in turn, so every word
+// is represented, skipping unusable images and blocks already taken, until `limit`.
+function mergeWordResults(lists, { limit = WORD_SEARCH.limit, minSide = WORD_SEARCH.minSide } = {}) {
+  const queues = lists.map(({ word, blocks }) => ({ word, blocks: (blocks || []).filter(b => isUsableImage(b, minSide)), next: 0 }));
+  const seen = new Set();
+  const images = [];
+  let progressed = true;
+  while (images.length < limit && progressed) {
+    progressed = false;
+    for (const q of queues) {
+      if (images.length >= limit) break;
+      while (q.next < q.blocks.length) {
+        const block = q.blocks[q.next++];
+        if (seen.has(block.id)) continue;
+        seen.add(block.id);
+        images.push(imageFromSearch(block, q.word));
+        progressed = true;
+        break;
+      }
+    }
+  }
+  return images;
+}
+
+// Any failure → a WordSearchError with a plain message. 429 here means still 429 after the throttle's backoffs.
+function searchFailure(err) {
+  if (err instanceof WordSearchError) return err;
+  if (err instanceof ArenaError) {
+    if (err.status === 401) return new WordSearchError('signedOut', WORD_SEARCH_COPY.signedOut, 401);
+    if (err.status === 403) return new WordSearchError('needsTier', WORD_SEARCH_COPY.needsTier, 403);
+    if (err.status === 429) return new WordSearchError('slowDown', WORD_SEARCH_COPY.slowDown, 429);
+    return new WordSearchError('failed', WORD_SEARCH_COPY.failed, err.status);
+  }
+  return new WordSearchError('failed', WORD_SEARCH_COPY.failed);   // network errors and the like
+}
+
+// Checks /me (which also tells the throttle the account's tier). Resolves to { allowed, tier }.
+async function checkSearchAccess(client) {
+  let me;
+  try {
+    me = await client.getCurrentUser();
+  } catch (err) {
+    throw searchFailure(err);
+  }
+  const tier = String(me?.tier || '').toLowerCase() || 'unknown';
+  return { allowed: !WORD_SEARCH.refusedTiers.includes(tier), tier };
+}
+
+// The whole search. Words go one after another (the throttle paces them).
+// options: sort 'relevance' | 'random'; seed (random only; made if missing); checkAccess false skips /me
+// when the page already knows the account can search; perWord, limit, minSide to experiment with; rng for tests.
+// Resolves to { images, words, sort, seed, found: { word: usable results } }.
+async function searchWordImages(client, words, {
+  sort = 'relevance', seed = null, checkAccess = true,
+  perWord = WORD_SEARCH.perWord, limit = WORD_SEARCH.limit, minSide = WORD_SEARCH.minSide, rng = Math.random,
+} = {}) {
+  const cleaned = cleanSearchWords(words);
+  apiSortFor(sort);
+  const useSeed = sort === 'random' ? (Number.isInteger(seed) ? seed : newSeed(rng)) : null;
+
+  if (checkAccess) {
+    const { allowed } = await checkSearchAccess(client);
+    if (!allowed) throw new WordSearchError('needsTier', WORD_SEARCH_COPY.needsTier);
+  }
+
+  const lists = [];
+  for (const word of cleaned) {
+    let body;
+    try {
+      body = await client.request('/search', searchParamsFor(word, { sort, seed: useSeed, per: perWord }));
+    } catch (err) {
+      throw searchFailure(err);
+    }
+    lists.push({ word, blocks: Array.isArray(body?.data) ? body.data : [] });
+  }
+
+  const found = Object.fromEntries(lists.map(({ word, blocks }) => [word, blocks.filter(b => isUsableImage(b, minSide)).length]));
+  return { images: mergeWordResults(lists, { limit, minSide }), words: cleaned, sort, seed: useSeed, found };
+}
+
+</script>
+<script>
 // app.js: the arena-midwintering experience: one full-window stage, ten screens (flow.js, plan §13).
-// Built: Welcome, Arriving, Your image, Stars, Your wish, Ready to send and Sent. The others are placeholders.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
@@ -5500,6 +5833,10 @@ function createStrip(images) {
     back:        '',      // Looking back: private, memory only (sent once to the word service)
     ahead:       '',      // Coming year: private, never leaves the browser
     saved:       false,   // the writing has been downloaded since it last changed
+    words:       ['', '', ''],   // three words, from the writing or typed
+    wordsFrom:   '',      // the writing the words were made from, so it is only sent once
+    search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
+    ownOpen:     false,   // Your image: the "block or channel of your own" section is open
     wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
     format:      'png',   // 'png' or 'gif'
     posting:     false,   // an upload is in progress
@@ -5629,8 +5966,7 @@ function createStrip(images) {
     return a;
   }
 
-  /* ── Screens not built yet: the mockup's text, as placeholders ── */
-  const toBeBuilt = () => h('p', { className: 'muted flow-placeholder' }, 'This screen is still being made.');
+  /* ── Welcome ──────────────────────────────────────────────── */
 
   // Signing in comes first. Someone who'd rather not can still carry on, and use a pasted block later.
   function screenWelcome() {
@@ -5733,11 +6069,88 @@ function createStrip(images) {
 
   const shuffled = (list) => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
+  /* ── Your words, and the search that starts behind them ───── */
+  let wordsView = null;                    // updates the screen in place while it is showing
+  let wordsStatus = { busy: false, message: '' };
+  let wordsGen = 0, searchGen = 0;
+
+  async function requestWords() {
+    const text = cleanReflection(S.back);
+    if (text === S.wordsFrom && !wordsStatus.message) return;
+    const gen = ++wordsGen;
+    if (reflectionProblem(text)) {
+      wordsStatus = { busy: false, message: S.words.some(Boolean) ? '' : 'Type three words of your own.' };
+      return;
+    }
+    wordsStatus = { busy: true, message: 'Finding your words…' };
+    try {
+      const words = await requestSteeringWords(text);
+      if (gen !== wordsGen) return;
+      S.words = words;
+      S.wordsFrom = text;
+      wordsStatus = { busy: false, message: '' };
+      startSearch();
+    } catch (err) {
+      if (gen !== wordsGen) return;
+      console.warn('arena-midwintering: words failed', err.kind || err);
+      wordsStatus = { busy: false, message: `${err.message} You can type three words of your own.` };
+    }
+    wordsView?.();
+  }
+
+  function forgetSearch() {
+    searchGen++;
+    S.search = { status: 'idle', key: '', images: [], message: '' };
+  }
+
+  // Runs as soon as the words are known, and again if one changes.
+  async function startSearch() {
+    if (!auth.getUser()) return;
+    let words;
+    try { words = cleanSearchWords(S.words); } catch (err) {
+      forgetSearch();
+      if (err.kind !== 'noWords') S.search = { status: 'error', key: '', images: [], message: err.message };
+      return;
+    }
+    const key = words.join(' ');
+    if (key === S.search.key && S.search.status !== 'error') return;
+    const gen = ++searchGen;
+    S.search = { status: 'loading', key, images: [], message: '' };
+    try {
+      const { images } = await searchWordImages(client, words);
+      if (gen !== searchGen) return;
+      S.search = { status: 'done', key, images, message: images.length ? '' : 'Nothing came back for those words. Try changing one.' };
+    } catch (err) {
+      if (gen !== searchGen) return;
+      S.search = { status: 'error', key, images: [], message: err.message };
+    }
+    if (onScreen('image')) render();
+  }
+
   function screenWords() {
+    requestWords();
+    const inputs = S.words.map((word, i) => {
+      const input = ATK.Input({ value: word, onInput: (e) => { S.words[i] = e.target.value; } });
+      input.classList.add('word');
+      input.style.setProperty('--word', i);
+      input.setAttribute('aria-label', `Word ${i + 1}`);
+      input.setAttribute('autocomplete', 'off');
+      input.addEventListener('change', startSearch);
+      return input;
+    });
+    const status = h('p', { className: 'muted words__status', role: 'status' });
+    wordsView = () => {
+      inputs.forEach((input, i) => { input.value = S.words[i]; input.disabled = wordsStatus.busy; });
+      status.textContent = wordsStatus.message;
+    };
+    wordsView();
+    cleanups.push(() => { wordsView = null; });
+    startSearch();
     return { content: [
-      h('h2', null, 'Your words'),
-      h('p', { className: 'lede' }, 'Three words from your writing.'),
-      toBeBuilt(),
+      h('p', { className: 'lede words__lede' }, 'Three words for your year.'),
+      h('div', { className: 'words' }, inputs),
+      status,
+      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right. Change any that don’t.'),
     ], action: continueAction() };
   }
 
@@ -5775,7 +6188,8 @@ function createStrip(images) {
   // New source means a new grid, and anything built from the old one is stale.
   function clearFromSource() {
     gridGen++;
-    Object.assign(S, { source: null, sourceError: null, grid: [], image: null, colours: [] });
+    Object.assign(S, { source: null, sourceError: null, grid: [] });
+    if (S.image?.own !== false) Object.assign(S, { image: null, colours: [] });
     gridLoading = false; gridError = null; imageStatus = null; imageError = null; refreshingAll = false;
     autoForward = false;
   }
@@ -5853,21 +6267,22 @@ function createStrip(images) {
     gridLoading = false;
     if (gridError) autoForward = false;
     if (onScreen('image')) render();
-    if (S.grid.length === 1 && src.kind === 'block') selectImage(0);
+    if (S.grid.length === 1 && src.kind === 'block') selectImage(S.grid[0].block);
   }
 
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
-  async function selectImage(i) {
-    const entry = S.grid[i];
-    if (!entry) return;
-    const chosen = { index: i, block: entry.block, img: null };
+  const isChosen = (block) => S.image?.block.id === block.id;
+
+  // own: from the pasted block or channel, not the word search.
+  async function selectImage(block, own = true) {
+    const chosen = { block, img: null, own };
     S.image = chosen;
     S.colours = [];
     imageStatus = 'Loading image…'; imageError = null;
     if (onScreen('image')) render();
     try {
-      const img = await imageCache.get(entry.block.original);
+      const img = await imageCache.get(block.original);
       if (S.image !== chosen) return;   // another image was chosen meanwhile
       imageStatus = 'Taking colours…';
       if (onScreen('image')) render();
@@ -5895,7 +6310,7 @@ function createStrip(images) {
 
   // Swapping the chosen image's slot means nothing is chosen any more.
   function dropSelectionIf(entry) {
-    if (!S.image || S.grid[S.image.index] !== entry) return;
+    if (!S.image?.own || !isChosen(entry.block)) return;
     S.image = null; S.colours = []; imageStatus = null; imageError = null;
   }
 
@@ -5938,13 +6353,15 @@ function createStrip(images) {
     }
   }
 
+  let shownSearch = '';
+
   function screenImage() {
     // Start the load after this render finishes, so loadGrid's own renders don't nest inside it.
     if (S.source && !S.grid.length && !gridLoading && !gridError) { gridLoading = true; queueMicrotask(loadGrid); }
 
     const tiles = S.grid.map((entry, i) => {
       const b = entry.block;
-      const selected = S.image?.index === i;
+      const selected = isChosen(b);
       const actions = S.source?.kind === 'channel'
         ? [{ label: 'Refresh', disabled: entry.busy || refreshingAll, onClick: () => refreshSlot(i) }]
         : null;
@@ -5956,7 +6373,7 @@ function createStrip(images) {
         'aria-pressed': String(selected),
         'aria-label': `Use ${b.title || 'this image'}${b.channel ? ` from ${b.channel}` : ''}`,
         disabled: entry.busy || !!imageStatus,
-        onclick: () => selectImage(i),
+        onclick: () => selectImage(b),
       });
       cell.querySelector('img').after(select);
       if (selected) cell.classList.add('is-selected');
@@ -5971,28 +6388,55 @@ function createStrip(images) {
       ])
       : null;
 
-    const chosen = S.image?.img ? S.image : null;
+    // The words float up, and the images fade in, the first time each set of results is seen.
+    const fresh = S.search.status === 'done' && shownSearch !== S.search.key;
+    if (fresh) shownSearch = S.search.key;
+
+    const words = S.words.map(w => w.trim()).filter(Boolean);
+    const found = S.search.images.map((b, i) => {
+      const picked = isChosen(b);
+      const tile = h('button', {
+        type: 'button', className: `image-tile${picked ? ' is-picked' : ''}`, 'aria-pressed': String(picked),
+        'aria-label': b.title || `Image ${i + 1}`, onclick: () => selectImage(b, false),
+      }, h('img', { src: safeUrl(b.url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }));
+      tile.style.setProperty('--tile', i);
+      return tile;
+    });
+    const anyPicked = S.search.images.some(isChosen);
+
+    const searchNote = !auth.getUser() ? 'Sign in on the first screen to see images for your words.'
+      : S.search.status === 'loading' ? 'Looking for images…'
+      : S.search.status === 'idle' ? 'Add words on the last screen to see images here.'
+      : S.search.message;
+    if (auth.getUser() && S.search.status === 'idle') startSearch();
+
+    const own = h('details', { className: 'own-image' }, [
+      h('summary', null, 'Use a block or channel of your own'),
+      h('div', { className: 'own-image__body' }, [
+        h('p', { className: 'muted' }, 'Paste an are.na image block, or a channel to draw an image from.'),
+        sourceBox(),
+        S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
+        S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
+        gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
+        gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
+        gridLoading ? ATK.StatusMessage({ tone: 'info', children: 'Fetching images…' }) : null,
+        refreshRow,
+        tiles.length ? h('div', { className: 'pick-grid', role: 'group', 'aria-label': 'Images to choose from' }, tiles) : null,
+      ].filter(Boolean)),
+    ]);
+    // Open it when it is the only way to choose, or is in use.
+    own.open = S.ownOpen || !!S.source || !!S.sourceError || !auth.getUser() || S.search.status === 'error';
+    own.addEventListener('toggle', () => { S.ownOpen = own.open; });
+
     const content = [
-      h('h2', null, 'Your image'),
-      h('p', { className: 'lede' }, 'What chimes with you in this moment?'),
-      h('p', { className: 'muted' }, 'Paste an are.na image block, or a channel to draw an image from. Private channels need you to connect first (top right).'),
-      sourceBox(),
-      S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
-      S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
-      gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
-      gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
-      gridLoading ? ATK.StatusMessage({ tone: 'info', children: 'Fetching images…' }) : null,
-      refreshRow,
-      tiles.length ? h('div', { className: 'pick-grid', role: 'group', 'aria-label': 'Images to choose from' }, tiles) : null,
+      words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
+      h('p', { className: 'lede words__lede' }, 'What chimes with you in this moment?'),
+      searchNote ? h('p', { className: 'muted words__lede', role: 'status' }, searchNote) : null,
+      found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
       imageStatus ? ATK.StatusMessage({ tone: 'info', children: imageStatus }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
-      chosen ? h('figure', { className: 'pick-chosen' }, [
-        h('img', { src: safeUrl(chosen.block.url), alt: chosen.block.title || 'Selected image' }),
-        h('figcaption', null, [
-          chosen.block.title ? h('strong', null, chosen.block.title) : null,
-          extLink(chosen.block.blockUrl, 'view on are.na ↗', `View ${chosen.block.title || 'this image'} on are.na (opens in new tab)`),
-        ].filter(Boolean)),
-      ]) : null,
+      S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'view on are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
+      own,
     ].filter(Boolean);
     return { content, action: continueAction() };
   }
@@ -6465,8 +6909,9 @@ function createStrip(images) {
       account.setUser(user);
       postChannel = null;
       forgetYear();
+      forgetSearch();
       if (user) closeConnect();
-      if (onScreen('welcome') || onScreen('arriving') || (onScreen('ready') && !S.posting)) render();
+      if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || (onScreen('ready') && !S.posting)) render();
     },
   });
 
@@ -6510,7 +6955,7 @@ function createStrip(images) {
     document.body.classList.toggle('is-full-view', fullView);
     S.colours = state.colours;
     const placeholder = { id: state.block, title: '', blockUrl: `https://www.are.na/block/${state.block}`, url: '', original: '' };
-    S.image = { index: 0, block: placeholder, img: null };
+    S.image = { block: placeholder, img: null, own: true };
     show('stars');
     try {
       const meta = await fetchBlock(client, state.block);

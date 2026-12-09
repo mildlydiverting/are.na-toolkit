@@ -28,4 +28,14 @@
   --mw-strip-fade: 2.4s;
   --mw-strip-tile: 96px;
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
+
+  /* Your words and Your image */
+  --mw-word: 400 30px/40px var(--font-sans);
+  --mw-word-width: 7em;
+  --mw-word-pop: 1.2s;
+  --mw-word-gap: 0.5s;
+  --mw-float: 1.8s;                   /* the words rising to the top */
+  --mw-image-tile: 120px;
+  --mw-image-fade: 1.4s;
+  --mw-image-dim: 0.3;                /* the unchosen images */
 }

@@ -1,5 +1,4 @@
 // app.js: the arena-midwintering experience: one full-window stage, ten screens (flow.js, plan §13).
-// Built: Welcome, Arriving, Your image, Stars, Your wish, Ready to send and Sent. The others are placeholders.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
@@ -20,6 +19,10 @@
     back:        '',      // Looking back: private, memory only (sent once to the word service)
     ahead:       '',      // Coming year: private, never leaves the browser
     saved:       false,   // the writing has been downloaded since it last changed
+    words:       ['', '', ''],   // three words, from the writing or typed
+    wordsFrom:   '',      // the writing the words were made from, so it is only sent once
+    search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
+    ownOpen:     false,   // Your image: the "block or channel of your own" section is open
     wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
     format:      'png',   // 'png' or 'gif'
     posting:     false,   // an upload is in progress
@@ -149,8 +152,7 @@
     return a;
   }
 
-  /* ── Screens not built yet: the mockup's text, as placeholders ── */
-  const toBeBuilt = () => h('p', { className: 'muted flow-placeholder' }, 'This screen is still being made.');
+  /* ── Welcome ──────────────────────────────────────────────── */
 
   // Signing in comes first. Someone who'd rather not can still carry on, and use a pasted block later.
   function screenWelcome() {
@@ -253,11 +255,88 @@
 
   const shuffled = (list) => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
+  /* ── Your words, and the search that starts behind them ───── */
+  let wordsView = null;                    // updates the screen in place while it is showing
+  let wordsStatus = { busy: false, message: '' };
+  let wordsGen = 0, searchGen = 0;
+
+  async function requestWords() {
+    const text = cleanReflection(S.back);
+    if (text === S.wordsFrom && !wordsStatus.message) return;
+    const gen = ++wordsGen;
+    if (reflectionProblem(text)) {
+      wordsStatus = { busy: false, message: S.words.some(Boolean) ? '' : 'Type three words of your own.' };
+      return;
+    }
+    wordsStatus = { busy: true, message: 'Finding your words…' };
+    try {
+      const words = await requestSteeringWords(text);
+      if (gen !== wordsGen) return;
+      S.words = words;
+      S.wordsFrom = text;
+      wordsStatus = { busy: false, message: '' };
+      startSearch();
+    } catch (err) {
+      if (gen !== wordsGen) return;
+      console.warn('arena-midwintering: words failed', err.kind || err);
+      wordsStatus = { busy: false, message: `${err.message} You can type three words of your own.` };
+    }
+    wordsView?.();
+  }
+
+  function forgetSearch() {
+    searchGen++;
+    S.search = { status: 'idle', key: '', images: [], message: '' };
+  }
+
+  // Runs as soon as the words are known, and again if one changes.
+  async function startSearch() {
+    if (!auth.getUser()) return;
+    let words;
+    try { words = cleanSearchWords(S.words); } catch (err) {
+      forgetSearch();
+      if (err.kind !== 'noWords') S.search = { status: 'error', key: '', images: [], message: err.message };
+      return;
+    }
+    const key = words.join(' ');
+    if (key === S.search.key && S.search.status !== 'error') return;
+    const gen = ++searchGen;
+    S.search = { status: 'loading', key, images: [], message: '' };
+    try {
+      const { images } = await searchWordImages(client, words);
+      if (gen !== searchGen) return;
+      S.search = { status: 'done', key, images, message: images.length ? '' : 'Nothing came back for those words. Try changing one.' };
+    } catch (err) {
+      if (gen !== searchGen) return;
+      S.search = { status: 'error', key, images: [], message: err.message };
+    }
+    if (onScreen('image')) render();
+  }
+
   function screenWords() {
+    requestWords();
+    const inputs = S.words.map((word, i) => {
+      const input = ATK.Input({ value: word, onInput: (e) => { S.words[i] = e.target.value; } });
+      input.classList.add('word');
+      input.style.setProperty('--word', i);
+      input.setAttribute('aria-label', `Word ${i + 1}`);
+      input.setAttribute('autocomplete', 'off');
+      input.addEventListener('change', startSearch);
+      return input;
+    });
+    const status = h('p', { className: 'muted words__status', role: 'status' });
+    wordsView = () => {
+      inputs.forEach((input, i) => { input.value = S.words[i]; input.disabled = wordsStatus.busy; });
+      status.textContent = wordsStatus.message;
+    };
+    wordsView();
+    cleanups.push(() => { wordsView = null; });
+    startSearch();
     return { content: [
-      h('h2', null, 'Your words'),
-      h('p', { className: 'lede' }, 'Three words from your writing.'),
-      toBeBuilt(),
+      h('p', { className: 'lede words__lede' }, 'Three words for your year.'),
+      h('div', { className: 'words' }, inputs),
+      status,
+      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right. Change any that don’t.'),
     ], action: continueAction() };
   }
 
@@ -295,7 +374,8 @@
   // New source means a new grid, and anything built from the old one is stale.
   function clearFromSource() {
     gridGen++;
-    Object.assign(S, { source: null, sourceError: null, grid: [], image: null, colours: [] });
+    Object.assign(S, { source: null, sourceError: null, grid: [] });
+    if (S.image?.own !== false) Object.assign(S, { image: null, colours: [] });
     gridLoading = false; gridError = null; imageStatus = null; imageError = null; refreshingAll = false;
     autoForward = false;
   }
@@ -373,21 +453,22 @@
     gridLoading = false;
     if (gridError) autoForward = false;
     if (onScreen('image')) render();
-    if (S.grid.length === 1 && src.kind === 'block') selectImage(0);
+    if (S.grid.length === 1 && src.kind === 'block') selectImage(S.grid[0].block);
   }
 
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
-  async function selectImage(i) {
-    const entry = S.grid[i];
-    if (!entry) return;
-    const chosen = { index: i, block: entry.block, img: null };
+  const isChosen = (block) => S.image?.block.id === block.id;
+
+  // own: from the pasted block or channel, not the word search.
+  async function selectImage(block, own = true) {
+    const chosen = { block, img: null, own };
     S.image = chosen;
     S.colours = [];
     imageStatus = 'Loading image…'; imageError = null;
     if (onScreen('image')) render();
     try {
-      const img = await imageCache.get(entry.block.original);
+      const img = await imageCache.get(block.original);
       if (S.image !== chosen) return;   // another image was chosen meanwhile
       imageStatus = 'Taking colours…';
       if (onScreen('image')) render();
@@ -415,7 +496,7 @@
 
   // Swapping the chosen image's slot means nothing is chosen any more.
   function dropSelectionIf(entry) {
-    if (!S.image || S.grid[S.image.index] !== entry) return;
+    if (!S.image?.own || !isChosen(entry.block)) return;
     S.image = null; S.colours = []; imageStatus = null; imageError = null;
   }
 
@@ -458,13 +539,15 @@
     }
   }
 
+  let shownSearch = '';
+
   function screenImage() {
     // Start the load after this render finishes, so loadGrid's own renders don't nest inside it.
     if (S.source && !S.grid.length && !gridLoading && !gridError) { gridLoading = true; queueMicrotask(loadGrid); }
 
     const tiles = S.grid.map((entry, i) => {
       const b = entry.block;
-      const selected = S.image?.index === i;
+      const selected = isChosen(b);
       const actions = S.source?.kind === 'channel'
         ? [{ label: 'Refresh', disabled: entry.busy || refreshingAll, onClick: () => refreshSlot(i) }]
         : null;
@@ -476,7 +559,7 @@
         'aria-pressed': String(selected),
         'aria-label': `Use ${b.title || 'this image'}${b.channel ? ` from ${b.channel}` : ''}`,
         disabled: entry.busy || !!imageStatus,
-        onclick: () => selectImage(i),
+        onclick: () => selectImage(b),
       });
       cell.querySelector('img').after(select);
       if (selected) cell.classList.add('is-selected');
@@ -491,28 +574,55 @@
       ])
       : null;
 
-    const chosen = S.image?.img ? S.image : null;
+    // The words float up, and the images fade in, the first time each set of results is seen.
+    const fresh = S.search.status === 'done' && shownSearch !== S.search.key;
+    if (fresh) shownSearch = S.search.key;
+
+    const words = S.words.map(w => w.trim()).filter(Boolean);
+    const found = S.search.images.map((b, i) => {
+      const picked = isChosen(b);
+      const tile = h('button', {
+        type: 'button', className: `image-tile${picked ? ' is-picked' : ''}`, 'aria-pressed': String(picked),
+        'aria-label': b.title || `Image ${i + 1}`, onclick: () => selectImage(b, false),
+      }, h('img', { src: safeUrl(b.url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }));
+      tile.style.setProperty('--tile', i);
+      return tile;
+    });
+    const anyPicked = S.search.images.some(isChosen);
+
+    const searchNote = !auth.getUser() ? 'Sign in on the first screen to see images for your words.'
+      : S.search.status === 'loading' ? 'Looking for images…'
+      : S.search.status === 'idle' ? 'Add words on the last screen to see images here.'
+      : S.search.message;
+    if (auth.getUser() && S.search.status === 'idle') startSearch();
+
+    const own = h('details', { className: 'own-image' }, [
+      h('summary', null, 'Use a block or channel of your own'),
+      h('div', { className: 'own-image__body' }, [
+        h('p', { className: 'muted' }, 'Paste an are.na image block, or a channel to draw an image from.'),
+        sourceBox(),
+        S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
+        S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
+        gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
+        gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
+        gridLoading ? ATK.StatusMessage({ tone: 'info', children: 'Fetching images…' }) : null,
+        refreshRow,
+        tiles.length ? h('div', { className: 'pick-grid', role: 'group', 'aria-label': 'Images to choose from' }, tiles) : null,
+      ].filter(Boolean)),
+    ]);
+    // Open it when it is the only way to choose, or is in use.
+    own.open = S.ownOpen || !!S.source || !!S.sourceError || !auth.getUser() || S.search.status === 'error';
+    own.addEventListener('toggle', () => { S.ownOpen = own.open; });
+
     const content = [
-      h('h2', null, 'Your image'),
-      h('p', { className: 'lede' }, 'What chimes with you in this moment?'),
-      h('p', { className: 'muted' }, 'Paste an are.na image block, or a channel to draw an image from. Private channels need you to connect first (top right).'),
-      sourceBox(),
-      S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
-      S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
-      gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
-      gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
-      gridLoading ? ATK.StatusMessage({ tone: 'info', children: 'Fetching images…' }) : null,
-      refreshRow,
-      tiles.length ? h('div', { className: 'pick-grid', role: 'group', 'aria-label': 'Images to choose from' }, tiles) : null,
+      words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
+      h('p', { className: 'lede words__lede' }, 'What chimes with you in this moment?'),
+      searchNote ? h('p', { className: 'muted words__lede', role: 'status' }, searchNote) : null,
+      found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
       imageStatus ? ATK.StatusMessage({ tone: 'info', children: imageStatus }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
-      chosen ? h('figure', { className: 'pick-chosen' }, [
-        h('img', { src: safeUrl(chosen.block.url), alt: chosen.block.title || 'Selected image' }),
-        h('figcaption', null, [
-          chosen.block.title ? h('strong', null, chosen.block.title) : null,
-          extLink(chosen.block.blockUrl, 'view on are.na ↗', `View ${chosen.block.title || 'this image'} on are.na (opens in new tab)`),
-        ].filter(Boolean)),
-      ]) : null,
+      S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'view on are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
+      own,
     ].filter(Boolean);
     return { content, action: continueAction() };
   }
@@ -985,8 +1095,9 @@
       account.setUser(user);
       postChannel = null;
       forgetYear();
+      forgetSearch();
       if (user) closeConnect();
-      if (onScreen('welcome') || onScreen('arriving') || (onScreen('ready') && !S.posting)) render();
+      if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || (onScreen('ready') && !S.posting)) render();
     },
   });
 
@@ -1030,7 +1141,7 @@
     document.body.classList.toggle('is-full-view', fullView);
     S.colours = state.colours;
     const placeholder = { id: state.block, title: '', blockUrl: `https://www.are.na/block/${state.block}`, url: '', original: '' };
-    S.image = { index: 0, block: placeholder, img: null };
+    S.image = { block: placeholder, img: null, own: true };
     show('stars');
     try {
       const meta = await fetchBlock(client, state.block);
