@@ -21,4 +21,11 @@
   --mw-tile-time-max: 14s;
   --mw-tile-delay-max: 6s;
   --mw-tile-peak: 0.55;               /* how solid an image gets */
+
+  /* Writing screens */
+  --mw-nudge-pause: 20s;              /* a pause this long brings the next nudge */
+  --mw-strip-every: 4s;               /* how often one image in the strip changes */
+  --mw-strip-fade: 2.4s;
+  --mw-strip-tile: 96px;
+  --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
 }

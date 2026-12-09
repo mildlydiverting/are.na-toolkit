@@ -17,6 +17,9 @@
     image:       null,    // { index, block, img } once chosen (img is the loaded element)
     colours:     [],      // [{ hex, proportion, role? }] ≤ 16, taken from the chosen image
     seed:        Math.floor(Math.random() * 1e9),
+    back:        '',      // Looking back: private, memory only (sent once to the word service)
+    ahead:       '',      // Coming year: private, never leaves the browser
+    saved:       false,   // the writing has been downloaded since it last changed
     wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
     format:      'png',   // 'png' or 'gif'
     posting:     false,   // an upload is in progress
@@ -157,7 +160,7 @@
       h('h1', null, 'Midwintering'),
       h('p', { className: 'lede' }, 'A small ritual for the turning year, made from your are.na.'),
       h('p', null, 'It takes about ten minutes. Find somewhere quiet, and a moment when you won’t be interrupted.'),
-      h('p', { className: 'muted' }, 'Only the wish you choose to share is posted.'),
+      h('p', { className: 'muted' }, 'What you write looking back goes to an AI service to find three words, and isn’t saved. Only the wish you choose to share is posted.'),
     ];
     if (user) {
       content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
@@ -227,13 +230,28 @@
     return { content: [arriving.element], action: continueAction('Begin') };
   }
 
+  /* ── Writing: private, held in memory only ────────────────── */
+  let cleanups = [];   // timers and players belonging to the screen on show; render() runs them
+  const keep = (view) => { cleanups.push(() => view.destroy()); return view; };
+
   function screenLookingBack() {
+    loadYear();
+    const box = keep(createFreewrite({
+      value: S.back, label: 'What has brought you joy this year?', placeholder: 'Write freely. Nobody is marking this.',
+      nudges: NUDGES.back, onInput: (v) => { S.back = v; S.saved = false; },
+    }));
     return { content: [
-      h('h2', null, 'Let’s look back at the year that’s closing'),
-      h('p', { className: 'lede' }, 'What has brought you joy this year, or felt generative, hopeful?'),
-      toBeBuilt(),
-    ], action: continueAction() };
+      h('div', { className: 'panel' }, [
+        h('h2', null, 'Let’s look back at the year that’s closing'),
+        h('p', { className: 'lede' }, 'What has brought you joy this year, or felt generative, hopeful?'),
+        box.element,
+        h('p', { className: 'muted' }, 'When you carry on, this writing is sent to an AI service to find three words in it. It isn’t saved.'),
+      ]),
+      S.year.images.length ? keep(createStrip(shuffled(S.year.images))).element : null,
+    ].filter(Boolean), action: continueAction() };
   }
+
+  const shuffled = (list) => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
   function screenWords() {
     return { content: [
@@ -243,11 +261,27 @@
     ], action: continueAction() };
   }
 
+  // Faint glimmers behind the writing, to carry the feeling through.
+  function addAmbient() {
+    const player = createGlimmers({ colours: S.colours, seed: S.seed, blockUrl: '', label: '', paused: S.paused, chrome: false });
+    const layer = h('div', { className: 'ambient', 'aria-hidden': 'true' }, player.element);
+    els.main.prepend(layer);
+    cleanups.push(() => { player.destroy(); layer.remove(); });
+  }
+
   function screenComingYear() {
+    addAmbient();
+    const box = keep(createFreewrite({
+      value: S.ahead, label: 'What will good change look like?', placeholder: 'This is just for you. It won’t be posted.',
+      nudges: NUDGES.ahead, onInput: (v) => { S.ahead = v; S.saved = false; },
+    }));
     return { content: [
-      h('h2', null, 'Think about the coming year'),
-      h('p', { className: 'lede' }, 'What will good change look like?'),
-      toBeBuilt(),
+      h('div', { className: 'panel' }, [
+        h('h2', null, 'Think about the coming year'),
+        h('p', { className: 'lede' }, 'What will good change look like?'),
+        box.element,
+        h('p', { className: 'muted' }, 'This never leaves your browser. You can save it at the end.'),
+      ]),
     ], action: continueAction() };
   }
 
@@ -920,6 +954,8 @@
   function render() {
     renderCount++;
     stopGlimmers();
+    cleanups.forEach(done => done());
+    cleanups = [];
     arriving?.destroy();
     arriving = null;
     const { content, action } = SCREEN_VIEWS[S.screen]();
@@ -1009,6 +1045,11 @@
       console.warn('arena-midwintering: couldn’t read the block for its title', err);
     }
   }
+
+  // Writing lives only in this page, so check before it is closed or left (signing in leaves it too).
+  window.addEventListener('beforeunload', (e) => {
+    if (!S.saved && hasWriting({ back: S.back, ahead: S.ahead })) { e.preventDefault(); e.returnValue = ''; }
+  });
 
   const callback = parseCallback(location.search);   // are.na sending someone back after sign-in
   const initial = callback.kind === 'none' ? parseState(location.search) : { kind: 'empty' };   // read before the first render rewrites the address

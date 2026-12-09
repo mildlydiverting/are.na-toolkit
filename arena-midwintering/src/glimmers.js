@@ -9,7 +9,7 @@
 import { driftField, starAt, DRIFT } from './drift.js';
 import { ASTERISK_PATH_D, drawChrome } from '../../shared/colour/stars.js';
 
-export function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen }) {
+export function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true }) {
   const frame = document.createElement('div');
   frame.className = 'glimmers-frame';
   const canvas = document.createElement('canvas');
@@ -68,6 +68,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
       g.restore();
     }
     // Chrome is laid out on palette's 1200 px square, scaled to the short side and kept bottom left.
+    if (!chrome) return;
     const side = Math.min(w, hh);
     g.save();
     g.translate(0, hh - side);
