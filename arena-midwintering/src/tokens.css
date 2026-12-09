@@ -38,4 +38,12 @@
   --mw-image-tile: 120px;
   --mw-image-fade: 1.4s;
   --mw-image-dim: 0.3;                /* the unchosen images */
+
+  /* Stars */
+  --mw-breaths: 3;                    /* slow breaths before the prompt turns to the new year */
+  --mw-breath-in: 4s;
+  --mw-breath-out: 6s;
+  --mw-phrase-every: 7s;
+  --mw-phrase-fade: 2.5s;
+  --mw-words-fade: 4s;
 }

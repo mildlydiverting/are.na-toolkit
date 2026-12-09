@@ -23,6 +23,7 @@
                             faint background stars.
     Flow phase 4 (9 Dec 2026) — Your words (from the word service) and Your image (are.na search);
                             a pasted block or channel is still there underneath.
+    Flow phase 5 (9 Dec 2026) — Stars fills the screen: the words, phrases, breaths, then Continue.
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
@@ -1521,6 +1522,14 @@
   --mw-image-tile: 120px;
   --mw-image-fade: 1.4s;
   --mw-image-dim: 0.3;                /* the unchosen images */
+
+  /* Stars */
+  --mw-breaths: 3;                    /* slow breaths before the prompt turns to the new year */
+  --mw-breath-in: 4s;
+  --mw-breath-out: 6s;
+  --mw-phrase-every: 7s;
+  --mw-phrase-fade: 2.5s;
+  --mw-words-fade: 4s;
 }
 
 </style>
@@ -1797,6 +1806,24 @@ body {
 .own-image__body p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .words .atk-input.word, .chosen-words.is-arriving, .image-grid.is-arriving .image-tile { animation: none; }
+}
+
+/* Stars: the sky fills the screen; words float over it, each on a patch of plain page colour. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.glimmers-frame.stars-sky { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.glimmers-frame.stars-sky:fullscreen { width: 100vw; height: 100vh; }
+.stars-tools { position: absolute; top: var(--space-2); left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); }
+.stars-tools a { padding: 0 var(--space-2); background: var(--surface-page); font: var(--text-ui); }
+.ritual { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr 1fr 1fr; justify-items: center; align-items: center; padding: var(--space-6) var(--space-3); text-align: center; pointer-events: none; }
+.ritual p { margin: 0; max-width: 30em; padding: var(--space-1) var(--space-3); background: color-mix(in srgb, var(--surface-page) 82%, transparent); }
+.ritual__words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-lede); animation: screen-fade var(--mw-words-fade) ease backwards; }
+.ritual__words:empty { visibility: hidden; }
+.ritual__phrase { font: italic var(--mw-lede); opacity: 0; transition: opacity var(--mw-phrase-fade) ease; }
+.ritual__phrase.is-on { opacity: 1; }
+.ritual__breath { align-self: end; color: var(--text-muted); font: var(--mw-lede); }
+@media (prefers-reduced-motion: reduce) {
+  .ritual__words { animation: none; }
+  .ritual__phrase { transition: none; }
 }
 
 /* Wish and post */
@@ -5812,6 +5839,75 @@ async function searchWordImages(client, words, {
 
 </script>
 <script>
+// stars-ritual.js: what floats over the glimmers on the Stars screen: the three words, phrases from the
+// person's own writing, and a few slow breaths before the prompt turns to the new year.
+//
+//   createStarsRitual({ words, phrases, done, onDone }) → { element, destroy() }
+//
+// done: they have sat through it before, so go straight to the closing prompt. Timings are in tokens.css.
+
+const CARRY_PROMPT = 'As the year turns, what would you like to carry with you?';
+
+function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) {
+  const element = document.createElement('div');
+  element.className = 'ritual';
+  const line = (className, text = '') => {
+    const p = document.createElement('p');
+    p.className = className;
+    p.textContent = text;
+    element.append(p);
+    return p;
+  };
+  const wordLine = line('ritual__words');
+  words.forEach((word) => {
+    const span = document.createElement('span');
+    span.textContent = word;
+    wordLine.append(span);
+  });
+  const phrase = line('ritual__phrase');
+  phrase.setAttribute('aria-hidden', 'true');   // their own writing, drifting by
+  const breath = line('ritual__breath');
+
+  const timers = new Set();
+  const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  // Phrases take turns: fade in, rest, fade out.
+  let at = 0;
+  function nextPhrase() {
+    phrase.classList.remove('is-on');
+    later(() => {
+      phrase.textContent = phrases[at++ % phrases.length];
+      phrase.classList.add('is-on');
+      later(nextPhrase, tokenMs('--mw-phrase-every', 7000));
+    }, tokenMs('--mw-phrase-fade', 2500));
+  }
+  if (phrases.length && still) { phrase.textContent = phrases[0]; phrase.classList.add('is-on'); }
+  else if (phrases.length) nextPhrase();
+
+  function finish() {
+    breath.textContent = CARRY_PROMPT;
+    onDone();
+  }
+
+  function breathe(left) {
+    if (!left) return finish();
+    breath.textContent = 'Breathe in…';
+    later(() => {
+      breath.textContent = '…and out.';
+      later(() => breathe(left - 1), tokenMs('--mw-breath-out', 6000));
+    }, tokenMs('--mw-breath-in', 4000));
+  }
+  const count = Number(getComputedStyle(document.documentElement).getPropertyValue('--mw-breaths')) || 3;
+  // With reduced motion there is nothing to wait for.
+  if (done || still) queueMicrotask(finish);
+  else breathe(count);
+
+  return { element, destroy() { timers.forEach(clearTimeout); timers.clear(); } };
+}
+
+</script>
+<script>
 // app.js: the arena-midwintering experience: one full-window stage, ten screens (flow.js, plan §13).
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
@@ -5837,6 +5933,8 @@ async function searchWordImages(client, words, {
     wordsFrom:   '',      // the writing the words were made from, so it is only sent once
     search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
     ownOpen:     false,   // Your image: the "block or channel of your own" section is open
+    starsSeen:   false,   // the breaths on Stars have been sat through
+    visiting:    false,   // arrived by a bookmark link: just the glimmers, no ritual
     wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
     format:      'png',   // 'png' or 'gif'
     posting:     false,   // an upload is in progress
@@ -6277,6 +6375,8 @@ async function searchWordImages(client, words, {
   // own: from the pasted block or channel, not the word search.
   async function selectImage(block, own = true) {
     const chosen = { block, img: null, own };
+    S.visiting = false;
+    S.starsSeen = false;   // a new image is a new sky
     S.image = chosen;
     S.colours = [];
     imageStatus = 'Loading image…'; imageError = null;
@@ -6595,6 +6695,7 @@ async function searchWordImages(client, words, {
     fullViewCleanup = () => { document.removeEventListener('keydown', onKey); };
   }
 
+  // The glimmers fill the screen. Downloads live on Sent.
   function screenStars() {
     const block = S.image.block;
     let fsButton = null;
@@ -6606,10 +6707,11 @@ async function searchWordImages(client, words, {
       paused: S.paused,
       onFullscreen: (on) => { if (fsButton) fsButton.textContent = on ? 'Exit full screen' : 'Full screen'; },
     });
+    player.element.classList.add('stars-sky');
 
     // The label says what pressing will do, so no aria-pressed (a changing label and a state would double up).
     const playButton = ATK.Button({
-      variant: 'secondary',
+      variant: 'ghost', size: 'sm',
       children: S.paused ? 'Play' : 'Pause',
       onClick: () => {
         S.paused = !S.paused;
@@ -6618,34 +6720,36 @@ async function searchWordImages(client, words, {
       },
     });
     const shuffleButton = ATK.Button({
-      variant: 'secondary',
-      children: 'Shuffle',
+      variant: 'ghost', size: 'sm', children: 'Shuffle',
       onClick: () => { S.seed = Math.floor(Math.random() * 1e9); player.setSeed(S.seed); syncUrl(); },
     });
     if (document.fullscreenEnabled) {
-      fsButton = ATK.Button({ variant: 'secondary', children: 'Full screen', onClick: () => player.toggleFullscreen() });
+      fsButton = ATK.Button({ variant: 'ghost', size: 'sm', children: 'Full screen', onClick: () => player.toggleFullscreen() });
     }
-    const copyButton = ATK.Button({ variant: 'secondary', children: 'Copy link', onClick: copyLink });
-    const pngButton = ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) });
-    const gifButton = ATK.Button({ variant: 'secondary', children: 'Download GIF…', onClick: () => downloadGif(player, block) });
-    const another = ATK.Link({ variant: 'muted', href: '#', children: 'Choose another image' });
-    another.addEventListener('click', (e) => { e.preventDefault(); go('image'); });
-
-    const shownUrl = (block.blockUrl || '').replace(/^https?:\/\/(www\.)?/, '');
-    glimmersLink = extLink(block.blockUrl, shownUrl, viewLabel(block));
+    const another = ATK.Button({ variant: 'ghost', size: 'sm', children: 'Another image', onClick: () => go('image') });
+    glimmersLink = extLink(block.blockUrl, 'view image ↗', viewLabel(block));
     if (fullView) {
       addFullViewControls(player, () => {
         S.paused = !S.paused;
         player.setPlaying(!S.paused);
       });
     }
-    return { content: [
-      h('h2', null, 'Glimmers'),
-      h('p', { className: 'muted' }, 'Watch the colours fall.'),
+
+    const content = [
+      h('h2', { className: 'visually-hidden' }, 'Your glimmers'),
       player.element,
-      h('div', { className: 'glimmers-tools' }, [playButton, shuffleButton, fsButton, copyButton, pngButton, gifButton, another].filter(Boolean)),
-      h('p', { className: 'muted' }, [glimmersLink]),
-    ], action: continueAction() };
+      h('div', { className: 'stars-tools' }, [playButton, shuffleButton, fsButton, another, glimmersLink].filter(Boolean)),
+    ];
+    if (S.visiting) return { content, action: continueAction() };
+
+    const ritual = keep(createStarsRitual({
+      words: S.words.map(w => w.trim()).filter(Boolean),
+      phrases: phrasesFrom(S.back),
+      done: S.starsSeen,
+      onDone: () => { S.starsSeen = true; if (onScreen('stars')) setPrimary(continueAction()); },
+    }));
+    content.push(ritual.element);
+    return { content, action: S.starsSeen ? continueAction() : null };
   }
 
   /* ── Your wish, Ready to send, Sent ───────────────────────── */
@@ -6956,6 +7060,7 @@ async function searchWordImages(client, words, {
     S.colours = state.colours;
     const placeholder = { id: state.block, title: '', blockUrl: `https://www.are.na/block/${state.block}`, url: '', original: '' };
     S.image = { block: placeholder, img: null, own: true };
+    S.visiting = true;
     show('stars');
     try {
       const meta = await fetchBlock(client, state.block);

@@ -23,6 +23,8 @@
     wordsFrom:   '',      // the writing the words were made from, so it is only sent once
     search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
     ownOpen:     false,   // Your image: the "block or channel of your own" section is open
+    starsSeen:   false,   // the breaths on Stars have been sat through
+    visiting:    false,   // arrived by a bookmark link: just the glimmers, no ritual
     wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
     format:      'png',   // 'png' or 'gif'
     posting:     false,   // an upload is in progress
@@ -463,6 +465,8 @@
   // own: from the pasted block or channel, not the word search.
   async function selectImage(block, own = true) {
     const chosen = { block, img: null, own };
+    S.visiting = false;
+    S.starsSeen = false;   // a new image is a new sky
     S.image = chosen;
     S.colours = [];
     imageStatus = 'Loading image…'; imageError = null;
@@ -781,6 +785,7 @@
     fullViewCleanup = () => { document.removeEventListener('keydown', onKey); };
   }
 
+  // The glimmers fill the screen. Downloads live on Sent.
   function screenStars() {
     const block = S.image.block;
     let fsButton = null;
@@ -792,10 +797,11 @@
       paused: S.paused,
       onFullscreen: (on) => { if (fsButton) fsButton.textContent = on ? 'Exit full screen' : 'Full screen'; },
     });
+    player.element.classList.add('stars-sky');
 
     // The label says what pressing will do, so no aria-pressed (a changing label and a state would double up).
     const playButton = ATK.Button({
-      variant: 'secondary',
+      variant: 'ghost', size: 'sm',
       children: S.paused ? 'Play' : 'Pause',
       onClick: () => {
         S.paused = !S.paused;
@@ -804,34 +810,36 @@
       },
     });
     const shuffleButton = ATK.Button({
-      variant: 'secondary',
-      children: 'Shuffle',
+      variant: 'ghost', size: 'sm', children: 'Shuffle',
       onClick: () => { S.seed = Math.floor(Math.random() * 1e9); player.setSeed(S.seed); syncUrl(); },
     });
     if (document.fullscreenEnabled) {
-      fsButton = ATK.Button({ variant: 'secondary', children: 'Full screen', onClick: () => player.toggleFullscreen() });
+      fsButton = ATK.Button({ variant: 'ghost', size: 'sm', children: 'Full screen', onClick: () => player.toggleFullscreen() });
     }
-    const copyButton = ATK.Button({ variant: 'secondary', children: 'Copy link', onClick: copyLink });
-    const pngButton = ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) });
-    const gifButton = ATK.Button({ variant: 'secondary', children: 'Download GIF…', onClick: () => downloadGif(player, block) });
-    const another = ATK.Link({ variant: 'muted', href: '#', children: 'Choose another image' });
-    another.addEventListener('click', (e) => { e.preventDefault(); go('image'); });
-
-    const shownUrl = (block.blockUrl || '').replace(/^https?:\/\/(www\.)?/, '');
-    glimmersLink = extLink(block.blockUrl, shownUrl, viewLabel(block));
+    const another = ATK.Button({ variant: 'ghost', size: 'sm', children: 'Another image', onClick: () => go('image') });
+    glimmersLink = extLink(block.blockUrl, 'view image ↗', viewLabel(block));
     if (fullView) {
       addFullViewControls(player, () => {
         S.paused = !S.paused;
         player.setPlaying(!S.paused);
       });
     }
-    return { content: [
-      h('h2', null, 'Glimmers'),
-      h('p', { className: 'muted' }, 'Watch the colours fall.'),
+
+    const content = [
+      h('h2', { className: 'visually-hidden' }, 'Your glimmers'),
       player.element,
-      h('div', { className: 'glimmers-tools' }, [playButton, shuffleButton, fsButton, copyButton, pngButton, gifButton, another].filter(Boolean)),
-      h('p', { className: 'muted' }, [glimmersLink]),
-    ], action: continueAction() };
+      h('div', { className: 'stars-tools' }, [playButton, shuffleButton, fsButton, another, glimmersLink].filter(Boolean)),
+    ];
+    if (S.visiting) return { content, action: continueAction() };
+
+    const ritual = keep(createStarsRitual({
+      words: S.words.map(w => w.trim()).filter(Boolean),
+      phrases: phrasesFrom(S.back),
+      done: S.starsSeen,
+      onDone: () => { S.starsSeen = true; if (onScreen('stars')) setPrimary(continueAction()); },
+    }));
+    content.push(ritual.element);
+    return { content, action: S.starsSeen ? continueAction() : null };
   }
 
   /* ── Your wish, Ready to send, Sent ───────────────────────── */
@@ -1142,6 +1150,7 @@
     S.colours = state.colours;
     const placeholder = { id: state.block, title: '', blockUrl: `https://www.are.na/block/${state.block}`, url: '', original: '' };
     S.image = { block: placeholder, img: null, own: true };
+    S.visiting = true;
     show('stars');
     try {
       const meta = await fetchBlock(client, state.block);

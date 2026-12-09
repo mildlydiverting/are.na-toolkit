@@ -272,6 +272,24 @@ body {
   .words .atk-input.word, .chosen-words.is-arriving, .image-grid.is-arriving .image-tile { animation: none; }
 }
 
+/* Stars: the sky fills the screen; words float over it, each on a patch of plain page colour. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.glimmers-frame.stars-sky { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.glimmers-frame.stars-sky:fullscreen { width: 100vw; height: 100vh; }
+.stars-tools { position: absolute; top: var(--space-2); left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); }
+.stars-tools a { padding: 0 var(--space-2); background: var(--surface-page); font: var(--text-ui); }
+.ritual { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr 1fr 1fr; justify-items: center; align-items: center; padding: var(--space-6) var(--space-3); text-align: center; pointer-events: none; }
+.ritual p { margin: 0; max-width: 30em; padding: var(--space-1) var(--space-3); background: color-mix(in srgb, var(--surface-page) 82%, transparent); }
+.ritual__words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-lede); animation: screen-fade var(--mw-words-fade) ease backwards; }
+.ritual__words:empty { visibility: hidden; }
+.ritual__phrase { font: italic var(--mw-lede); opacity: 0; transition: opacity var(--mw-phrase-fade) ease; }
+.ritual__phrase.is-on { opacity: 1; }
+.ritual__breath { align-self: end; color: var(--text-muted); font: var(--mw-lede); }
+@media (prefers-reduced-motion: reduce) {
+  .ritual__words { animation: none; }
+  .ritual__phrase { transition: none; }
+}
+
 /* Wish and post */
 .wish-counter { text-align: right; margin: 0; min-height: 1.2em; }
 .wish-format { border: 0; padding: 0; margin: var(--space-4) 0; display: grid; gap: var(--space-2); }
