@@ -101,3 +101,10 @@ Moved without changing logic; each module's tests went with it.
 ### After the first post (29 Nov)
 
 - Removed the name field; added the source title; kept the wish unescaped (markdown allowed); Kim's copy edits included. 27 post tests; `dist/` and `docs/arena-midwintering.html` rebuilt with midwintering's own `--docs`.
+
+## 9 December 2026
+
+### Flow phase 1: full-screen shell (Sonnet 5.5)
+
+- Added `flow.js` and tests; moved `app.js` to ten screens; new header and bottom bar. Branch `midwintering-flow`. 686 tests pass repo-wide; `dist/` rebuilt; no commit; `docs/` untouched.
+

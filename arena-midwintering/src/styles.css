@@ -34,56 +34,76 @@ body {
   font-weight: 400;
 }
 
-.page-title h1 {
+/* ── The stage: header, current screen, bottom bar, filling the window ── */
+.stage {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.stage__main {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: var(--space-4) var(--space-3);
+}
+/* Auto margins centre a short screen and let a tall one scroll from the top. */
+.step-pane {
+  width: 100%;
+  max-width: 760px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.step-pane > * { flex-shrink: 0; }
+.step-pane.is-entering { animation: screen-fade 0.9s ease; }
+@keyframes screen-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .step-pane.is-entering { animation: none; } }
+
+.step-pane h1 {
   margin: 0;
   font: 700 44px/52px var(--font-sans);
   letter-spacing: -0.01em;
   color: var(--text-heading);
   text-wrap: balance;
 }
-.lede {
-  max-width: 34em;
-  margin: var(--space-3) 0 0;
-  font: 400 20px/30px var(--font-sans);
-}
-
-.midwintering-main {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.midwintering-layout {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: var(--space-8);
-  align-items: start;
-}
-
-.step-rail .atk-stepper__item { cursor: pointer; }
-.step-rail .atk-stepper__item.is-locked { cursor: default; opacity: 0.6; }
-
-.step-pane {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.step-pane h2 {
+.step-pane > h2 {
   margin: 0;
   font: var(--text-ui-strong);
   color: var(--text-heading);
 }
-.step-pane p { margin: 0; }
+.step-pane > p { margin: 0; }
+.step-pane .lede { max-width: 34em; font: 400 20px/30px var(--font-sans); }
+.flow-placeholder { font-style: italic; }
+.flow-credits { margin-top: var(--space-4); }
 
-.step-nav {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: space-between;
+/* Bottom bar: Back left, dots in the middle, the main button right. It has its own row, so nothing covers it. */
+.flow-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-card);
 }
+.flow-bar__back { justify-self: start; }
+.flow-bar__next { justify-self: end; }
+.flow-bar [hidden] { display: none; }
+.flow-bar__steps { display: flex; flex-direction: column; align-items: center; }
+.flow-dots__name { margin: 0; font: var(--text-ui); color: var(--text-muted); }
+
+/* The shared Stepper, laid on its side as dots (labels are in each dot's title and aria-label). */
+.flow-dots .atk-stepper { flex-direction: row; }
+.flow-dots .atk-stepper::before { left: 12px; right: 12px; top: 50%; bottom: auto; width: auto; height: 1px; }
+.flow-dots .atk-stepper__item { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; cursor: pointer; }
+.flow-dots .atk-stepper__track { padding: 0; }
+.flow-dots .atk-stepper__dot { display: block; }
+.flow-dots .atk-stepper__body { display: none; }
+.flow-dots .atk-stepper__item.is-locked { cursor: default; }
+.flow-dots .atk-stepper__item:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: -3px; border-radius: 50%; }
 
 .muted { color: var(--text-muted); }
 
@@ -125,7 +145,8 @@ body {
 .glimmers-frame {
   position: relative;
   width: 100%;
-  max-width: 640px;
+  max-width: min(640px, max(240px, calc(100dvh - 330px)));
+  flex-shrink: 0;
   aspect-ratio: 1;
   background: var(--surface-page);
   outline: 1px solid var(--border-card);
@@ -154,19 +175,18 @@ body {
 /* ?view=full: the canvas alone, filling the window. */
 .is-full-view { overflow: hidden; }
 .is-full-view .midwintering-header,
-.is-full-view .page-title,
-.is-full-view .step-rail,
-.is-full-view footer,
+.is-full-view .flow-bar,
 .is-full-view .step-pane > :not(.glimmers-frame) { display: none; }
-.is-full-view .midwintering-main { display: block; max-width: none; padding: 0; }
+.is-full-view .step-pane.is-entering { animation: none; }
 .is-full-view .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-gif-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .glimmers-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 @media (max-width: 760px) {
-  .midwintering-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; }
   .pick-chosen { grid-template-columns: minmax(0, 1fr); }
-  .page-title h1 { font-size: 34px; line-height: 40px; }
+  .step-pane h1 { font-size: 34px; line-height: 40px; }
 }
 
 /* Wish and post */

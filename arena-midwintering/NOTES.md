@@ -12,6 +12,8 @@ Plan: `arena-midwintering-build-plan.md` (this folder). Rules: ask before changi
 | 3 Canvas | Built (`src/glimmers.js`, Glimmers step in `app.js`); Kim has seen it run. `T` is now 30 s. |
 | 4 Bookmarkable view | Built, not yet previewed or committed (`src/url-state.js` + test, wiring in `app.js`). See below. |
 
+**9 December 2026:** the four-step wizard is now ten screens (plan §13). `src/flow.js` holds the screen list and navigation rules; `app.js` has one `screenX()` per screen returning `{ content, action }`, and `render()` puts the action on the bottom bar's one main button. Older notes below that mention steps, the rail or `S.wishStage` describe the previous shell (`S.screen`, `S.posting` and `S.posted` replace them).
+
 ## Shared code this tool uses (all in `shared/`)
 
 `api/`: `arena-client`, `throttle`, `arena-fetch`, `parse-input`, `escape`, `image-cache` · `colour/`: `colour`, `extract` · `third_party/`: Color Thief · `widgets/auth-step` · `ui/`.

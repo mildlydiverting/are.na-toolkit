@@ -1,15 +1,10 @@
-// app.js: the arena-midwintering wizard. Source, Pick image, Glimmers (with bookmarkable links), and Wish and post (sign-in, review, upload) are built.
+// app.js: the arena-midwintering experience: one full-window stage, ten screens (flow.js, plan §13).
+// Built: Your image, Stars, Your wish, Ready to send and Sent. The other screens are placeholders.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
   const h = (tag, attrs, kids) => ATK._el(tag, attrs, kids);
 
-  const STEPS = [
-    { id: 'source',   label: 'Source',        description: 'Choose an image block, or a channel to draw one from.' },
-    { id: 'pick',     label: 'Pick image',    description: 'Choose the image to represent your joy' },
-    { id: 'glimmers', label: 'Glimmers',      description: 'Watch the colours fall.' },
-    { id: 'wish',     label: 'Wish and post', description: 'Add a hope for the year, and post it if you like.' },
-  ];
   const GRID_SIZE = 12;
   const IMAGE_ERROR = 'Couldn’t read that image. The host may not allow it to be read for colour; try another.';
 
@@ -24,18 +19,19 @@
     seed:        Math.floor(Math.random() * 1e9),
     wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
     format:      'png',   // 'png' or 'gif'
-    wishStage:   'form',  // 'form' → 'review' → 'posting' → 'done'
+    posting:     false,   // an upload is in progress
     postError:   null,
     posted:      null,    // { url, channelTitle } once posted
-    step:        0,
-    furthest:    0,
+    screen:      'welcome',
+    furthest:    0,       // index of the furthest screen reached
     paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
 
   const els = {
     header: document.getElementById('header'),
-    rail:   document.getElementById('step-rail'),
-    pane:   document.getElementById('step-pane'),
+    main:   document.getElementById('main'),
+    pane:   document.getElementById('screen'),
+    bar:    document.getElementById('bar'),
   };
 
   // One throttled are.na client for every read (150 ms apart; backs off on 429).
@@ -45,59 +41,97 @@
   const client = createArenaClient({ throttle });
   const imageCache = createImageCache(loadImageElement);
 
-  let fetching = false;                          // Source: a fetch is in flight
-  let gridLoading = false, gridError = null, gridGen = 0;   // Pick: loading the grid (gen drops stale results)
-  let imageStatus = null, imageError = null;     // Pick: 'Loading image…' / 'Taking colours…', or why that failed
+  let fetching = false;                          // Your image: a fetch is in flight
+  let gridLoading = false, gridError = null, gridGen = 0;   // Your image: loading the grid (gen drops stale results)
+  let imageStatus = null, imageError = null;     // Your image: 'Loading image…' / 'Taking colours…', or why that failed
   let refreshingAll = false;
-  let autoForward = false;                       // a lone block source skips straight past Pick
-  let glimmers = null;                           // the live canvas player on step 3
+  let autoForward = false;                       // a ?block link goes straight on to Stars
+  let glimmers = null;                           // the live canvas player on Stars
   let glimmersLink = null;                       // its link to the block, relabelled if the title arrives late
   let fullViewCleanup = null;                    // removes the full-view key handler
   let fullView = false;                          // opened from a ?view=full link: the canvas alone, filling the window
 
-  /* ── Navigation ───────────────────────────────────────────── */
-  const canEnter = (i) => i <= S.furthest;
+  /* ── Navigation (the rules are in flow.js) ────────────────── */
+  const flowState = () => ({
+    furthest: S.furthest, hasGlimmers: !!(S.image && S.colours.length), posting: S.posting, posted: !!S.posted,
+  });
+  const onScreen = (id) => S.screen === id;
 
-  function go(i) {
-    if (i < 0 || i >= STEPS.length || !canEnter(i)) return;
-    if (i < S.step) autoForward = false;   // going back cancels a pending skip past Pick
-    S.step = i;
+  // Shows a screen, and remembers it as reached.
+  function show(id) {
+    S.screen = id;
+    S.furthest = Math.max(S.furthest, screenIndex(id));
     render();
   }
 
-  // Something went wrong while skipping Pick, so show Pick with its message.
-  function fallBackToPick() {
+  function go(id) {
+    if (!canReach(id, flowState())) return;
+    if (screenIndex(id) < screenIndex(S.screen)) autoForward = false;   // going back cancels a pending skip to Stars
+    show(id);
+  }
+
+  function goBack() {
+    const id = previousScreen(S.screen, flowState());
+    if (!id) return;
     autoForward = false;
-    S.furthest = Math.max(S.furthest, 1);
-    go(1);
+    show(id);
   }
 
   function advance() {
-    S.furthest = Math.max(S.furthest, S.step + 1);
-    go(S.step + 1);
+    const id = nextScreen(S.screen, flowState());
+    if (id) show(id);
   }
 
-  function renderRail() {
-    const items = STEPS.map((s, i) => ({
-      label: s.label,
-      description: s.description,
-      state: i === S.step ? 'current' : i < S.step ? 'done' : 'upcoming',
-    }));
-    const stepper = ATK.Stepper({ items });
-    stepper.querySelectorAll('.atk-stepper__item').forEach((item, i) => {
-      if (!canEnter(i)) item.classList.add('is-locked');
-      item.addEventListener('click', () => go(i));
-    });
-    els.rail.replaceChildren(stepper);
-  }
+  /* ── Bottom bar ───────────────────────────────────────────── */
+  // Back and the main button are made once and only relabelled, so keyboard focus stays put between screens.
+  let primaryAction = null;
+  const backButton = ATK.Button({ variant: 'ghost', children: '← Back', onClick: goBack });
+  const primaryButton = ATK.Button({ variant: 'primary', children: 'Continue', onClick: () => primaryAction?.() });
+  const dots = h('nav', { className: 'flow-dots', 'aria-label': 'Steps' });
+  const screenName = h('p', { className: 'flow-dots__name' });
 
-  function nav({ back = true, next = null } = {}) {
-    const row = h('div', { className: 'step-nav' });
-    row.append(
-      back ? ATK.Button({ variant: 'ghost', children: '← Back', onClick: () => go(S.step - 1) }) : h('span'),
-      next ? ATK.Button({ variant: 'primary', children: next.label, disabled: next.disabled, onClick: next.onClick }) : h('span'),
+  function mountBar() {
+    els.bar.append(
+      h('div', { className: 'flow-bar__back' }, backButton),
+      h('div', { className: 'flow-bar__steps' }, [dots, screenName]),
+      h('div', { className: 'flow-bar__next' }, primaryButton),
     );
-    return row;
+  }
+
+  // The main button for this screen: { label, disabled, onClick }, or null for none.
+  function setPrimary(action) {
+    primaryAction = action?.onClick || null;
+    primaryButton.hidden = !action;
+    primaryButton.textContent = action?.label || '';
+    primaryButton.disabled = !!action?.disabled;
+  }
+
+  const continueAction = (label = 'Continue') => ({ label, disabled: !nextScreen(S.screen, flowState()), onClick: advance });
+
+  function renderBar(action) {
+    const state = flowState();
+    const current = screenIndex(S.screen);
+    const stepper = ATK.Stepper({
+      items: SCREENS.map((s, i) => ({ label: s.label, state: i === current ? 'current' : i < current ? 'done' : 'upcoming' })),
+    });
+    const hadFocus = dots.contains(document.activeElement);
+    stepper.querySelectorAll('.atk-stepper__item').forEach((item, i) => {
+      const { id, label } = SCREENS[i];
+      const open = canReach(id, state);
+      item.title = label;
+      item.setAttribute('role', 'button');
+      item.setAttribute('aria-label', label);
+      if (i === current) item.setAttribute('aria-current', 'step');
+      if (!open) { item.classList.add('is-locked'); item.setAttribute('aria-disabled', 'true'); return; }
+      item.tabIndex = 0;
+      item.addEventListener('click', () => go(id));
+      item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(id); } });
+    });
+    dots.replaceChildren(stepper);
+    if (hadFocus) dots.querySelector('[aria-current]')?.focus();
+    screenName.textContent = SCREENS[current].label;
+    backButton.disabled = !previousScreen(S.screen, state);
+    setPrimary(action);
   }
 
   // A link that opens in a new tab, only ever to an http(s) address.
@@ -111,7 +145,52 @@
     return a;
   }
 
-  /* ── Step 1: Source ───────────────────────────────────────── */
+  /* ── Screens not built yet: the mockup's text, as placeholders ── */
+  const toBeBuilt = () => h('p', { className: 'muted flow-placeholder' }, 'This screen is still being made.');
+
+  function screenWelcome() {
+    return { content: [
+      h('h1', null, 'Midwintering'),
+      h('p', { className: 'lede' }, 'A small ritual for the turning year, made from your are.na.'),
+      h('p', null, 'It takes about ten minutes. Find somewhere quiet, and a moment when you won’t be interrupted.'),
+      h('p', { className: 'muted' }, 'Only the wish you choose to share is posted.'),
+    ], action: continueAction() };
+  }
+
+  function screenArriving() {
+    return { content: [
+      h('p', { className: 'lede' }, 'The ground is cold, and the year is nearly done.'),
+      h('p', { className: 'lede' }, 'The days are short, but the light is coming back.'),
+      h('p', { className: 'lede' }, 'Let’s look at what this year gave you.'),
+      toBeBuilt(),
+    ], action: continueAction('Begin') };
+  }
+
+  function screenLookingBack() {
+    return { content: [
+      h('h2', null, 'Let’s look back at the year that’s closing'),
+      h('p', { className: 'lede' }, 'What has brought you joy this year, or felt generative, hopeful?'),
+      toBeBuilt(),
+    ], action: continueAction() };
+  }
+
+  function screenWords() {
+    return { content: [
+      h('h2', null, 'Your words'),
+      h('p', { className: 'lede' }, 'Three words from your writing.'),
+      toBeBuilt(),
+    ], action: continueAction() };
+  }
+
+  function screenComingYear() {
+    return { content: [
+      h('h2', null, 'Think about the coming year'),
+      h('p', { className: 'lede' }, 'What will good change look like?'),
+      toBeBuilt(),
+    ], action: continueAction() };
+  }
+
+  /* ── Your image: paste a block or channel, then choose ────── */
   function describeSource(src) {
     if (src.kind === 'block') return `Block ${src.id}: ${src.meta.title || 'Untitled'}`;
     const n = src.meta.counts?.contents;
@@ -121,7 +200,7 @@
   // New source means a new grid, and anything built from the old one is stale.
   function clearFromSource() {
     gridGen++;
-    Object.assign(S, { source: null, sourceError: null, grid: [], image: null, colours: [], furthest: 0 });
+    Object.assign(S, { source: null, sourceError: null, grid: [], image: null, colours: [] });
     gridLoading = false; gridError = null; imageStatus = null; imageError = null; refreshingAll = false;
     autoForward = false;
   }
@@ -148,25 +227,20 @@
     render();
   }
 
-  // A single block needs no choosing, so Pick is skipped: stay on Source while the image loads, then go straight on.
-  function continueFromSource() {
-    if (S.source?.kind !== 'block') { autoForward = false; return advance(); }
-    if (S.image?.img && S.colours.length) { S.furthest = Math.max(S.furthest, 2); return go(2); }
-    autoForward = true;
-    if (S.grid.length) selectImage(0);
-    else if (!gridLoading) loadGrid();
-    render();
-  }
-
-  function stepSource() {
+  // The box and its button, at the top of Your image.
+  function sourceBox() {
     const input = ATK.Input({
       value: S.input,
       placeholder: 'Block link or number, channel slug or channel link',
-      disabled: autoForward,
       onInput: (e) => {
         S.input = e.target.value;
-        // Editing the box means what was fetched no longer matches it.
-        if (S.source || S.sourceError) { clearFromSource(); refreshAction(); }
+        // Editing the box means what was fetched no longer matches it. Clear what's below, leaving the box (and the cursor) alone.
+        if (S.source || S.sourceError) {
+          clearFromSource();
+          const row = input.parentElement;
+          while (row.nextSibling) row.nextSibling.remove();
+          renderBar(continueAction());
+        }
       },
     });
     input.setAttribute('aria-label', 'Image block or channel');
@@ -177,42 +251,15 @@
       const parsed = parseSourceInput(input.value);
       if (parsed.kind === 'channel' && parsed.slug !== input.value.trim()) { input.value = parsed.slug; S.input = parsed.slug; }
     });
-
-    // One button: Fetch until something has been fetched, then Continue. It sits on its own line, right aligned.
-    const messages = h('div', { className: 'stack' });
-    const action = h('div', { className: 'source-action' });
-    function act() {
-      if (fetching || autoForward) return;
-      if (S.source) return continueFromSource();
-      S.input = input.value;
-      fetchSource();
-    }
+    const act = () => { if (fetching) return; S.input = input.value; fetchSource(); };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') act(); });
-    function refreshAction() {
-      action.replaceChildren(ATK.Button({
-        variant: 'primary',
-        children: fetching ? 'Fetching…' : autoForward ? 'Fetching image…' : S.source ? 'Continue →' : 'Fetch',
-        disabled: fetching || autoForward,
-        onClick: act,
-      }));
-      messages.replaceChildren(...[
-        S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
-        S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
-        autoForward ? ATK.StatusMessage({ tone: 'info', children: imageStatus || 'Fetching image…' }) : null,
-      ].filter(Boolean));
-    }
-    refreshAction();
-
-    return [
-      h('h2', null, 'Source'),
-      h('p', { className: 'muted' }, 'Paste an are.na image block, or a channel to draw an image from. Private channels need you to connect first (top right).'),
-      h('div', { className: 'source-row' }, [input]),
-      messages,
-      action,
-    ];
+    return h('div', { className: 'source-row' }, [
+      input,
+      ATK.Button({ variant: 'secondary', children: fetching ? 'Fetching…' : 'Fetch', disabled: fetching, onClick: act }),
+    ]);
   }
 
-  /* ── Step 2: Pick image ───────────────────────────────────── */
+  /* ── Your image: the grid ─────────────────────────────────── */
   async function loadGrid() {
     const gen = ++gridGen;
     gridLoading = true; gridError = null;
@@ -229,9 +276,9 @@
       gridError = err.message;
     }
     gridLoading = false;
-    if (autoForward && gridError) return fallBackToPick();
-    if (S.step <= 1) render();
-    if (autoForward && S.grid.length === 1) selectImage(0);
+    if (gridError) autoForward = false;
+    if (onScreen('image')) render();
+    if (S.grid.length === 1 && src.kind === 'block') selectImage(0);
   }
 
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
@@ -242,14 +289,13 @@
     const chosen = { index: i, block: entry.block, img: null };
     S.image = chosen;
     S.colours = [];
-    S.furthest = Math.min(S.furthest, 1);
     imageStatus = 'Loading image…'; imageError = null;
-    if (S.step <= 1) render();
+    if (onScreen('image')) render();
     try {
       const img = await imageCache.get(entry.block.original);
       if (S.image !== chosen) return;   // another image was chosen meanwhile
       imageStatus = 'Taking colours…';
-      if (S.step <= 1) render();
+      if (onScreen('image')) render();
       await nextFrame();                // let the message show before the (synchronous) extraction
       if (S.image !== chosen) return;
       const colours = extractColours(img);
@@ -259,8 +305,7 @@
       imageStatus = null;
       if (autoForward) {
         autoForward = false;
-        S.furthest = Math.max(S.furthest, 2);
-        return go(2);
+        return show('stars');
       }
     } catch (err) {
       console.error('arena-midwintering: image failed', err);
@@ -268,16 +313,15 @@
       S.image = null;
       imageStatus = null;
       imageError = IMAGE_ERROR;
-      if (autoForward) return fallBackToPick();
+      autoForward = false;
     }
-    if (S.step <= 1) render();
+    if (onScreen('image')) render();
   }
 
   // Swapping the chosen image's slot means nothing is chosen any more.
   function dropSelectionIf(entry) {
     if (!S.image || S.grid[S.image.index] !== entry) return;
     S.image = null; S.colours = []; imageStatus = null; imageError = null;
-    S.furthest = Math.min(S.furthest, 1);
   }
 
   async function refreshSlot(i) {
@@ -285,7 +329,7 @@
     if (!entry || entry.busy || refreshingAll || S.source?.kind !== 'channel') return;
     const gen = gridGen;
     entry.busy = true;
-    if (S.step === 1) render();
+    if (onScreen('image')) render();
     try {
       const exclude = new Set(S.grid.map(e => e.block.id));
       const [block] = await fetchChannelImages(client, S.source.slug, 1, { meta: S.source.meta, exclude });
@@ -296,7 +340,7 @@
       if (gen !== gridGen) return;
       ATK.Toast.show({ message: `Couldn’t refresh that image: ${err.message}`, variant: 'warning', duration: 6000 });
     } finally {
-      if (gen === gridGen) { entry.busy = false; if (S.step === 1) render(); }
+      if (gen === gridGen) { entry.busy = false; if (onScreen('image')) render(); }
     }
   }
 
@@ -305,7 +349,7 @@
     const gen = gridGen;
     refreshingAll = true;
     S.grid.forEach(e => { e.busy = true; });
-    if (S.step === 1) render();
+    if (onScreen('image')) render();
     try {
       const exclude = new Set(S.grid.map(e => e.block.id));
       const blocks = await fetchChannelImages(client, S.source.slug, S.grid.length, { meta: S.source.meta, exclude });
@@ -315,11 +359,11 @@
       if (gen !== gridGen) return;
       ATK.Toast.show({ message: `Couldn’t refresh the images: ${err.message}`, variant: 'warning', duration: 6000 });
     } finally {
-      if (gen === gridGen) { refreshingAll = false; S.grid.forEach(e => { e.busy = false; }); if (S.step === 1) render(); }
+      if (gen === gridGen) { refreshingAll = false; S.grid.forEach(e => { e.busy = false; }); if (onScreen('image')) render(); }
     }
   }
 
-  function stepPick() {
+  function screenImage() {
     // Start the load after this render finishes, so loadGrid's own renders don't nest inside it.
     if (S.source && !S.grid.length && !gridLoading && !gridError) { gridLoading = true; queueMicrotask(loadGrid); }
 
@@ -353,10 +397,13 @@
       : null;
 
     const chosen = S.image?.img ? S.image : null;
-    return [
-      h('h2', null, 'Pick image'),
-      h('p', { className: 'muted' }, 'Choose the image to take colours from.'),
-      !S.source ? ATK.StatusMessage({ tone: 'info', children: 'Add a block or channel on Source first.' }) : null,
+    const content = [
+      h('h2', null, 'Your image'),
+      h('p', { className: 'lede' }, 'What chimes with you in this moment?'),
+      h('p', { className: 'muted' }, 'Paste an are.na image block, or a channel to draw an image from. Private channels need you to connect first (top right).'),
+      sourceBox(),
+      S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
+      S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
       gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
       gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
       gridLoading ? ATK.StatusMessage({ tone: 'info', children: 'Fetching images…' }) : null,
@@ -371,11 +418,11 @@
           extLink(chosen.block.blockUrl, 'view on are.na ↗', `View ${chosen.block.title || 'this image'} on are.na (opens in new tab)`),
         ].filter(Boolean)),
       ]) : null,
-      nav({ back: true, next: { label: 'Continue →', disabled: !S.colours.length, onClick: advance } }),
     ].filter(Boolean);
+    return { content, action: continueAction() };
   }
 
-  /* ── Step 3: Glimmers ─────────────────────────────────────── */
+  /* ── Stars ─────────────────────────────────────── */
   const glimmersLabel = (block) => `Glimmers: falling stars in ${S.colours.length} colours from ${block.title || 'an are.na image'}`;
   const viewLabel = (block) => `View ${block.title || 'this image'} on are.na (opens in new tab)`;
   const currentTheme = () => new URLSearchParams(location.search).get('theme');
@@ -396,9 +443,9 @@
     glimmersLink?.setAttribute('aria-label', viewLabel(block));
   }
 
-  // Keep the address bar in step with what is on screen: the whole state on Glimmers, only the theme elsewhere.
+  // Keep the address bar in step with what is on screen: the whole state on Stars, only the theme elsewhere.
   function syncUrl() {
-    const showing = S.step === 2 && S.image && S.colours.length;
+    const showing = onScreen('stars') && S.image && S.colours.length;
     const search = serialiseState(showing
       ? { block: S.image.block.id, seed: S.seed, colours: S.colours, full: fullView, theme: currentTheme() }
       : { theme: currentTheme() });
@@ -529,11 +576,8 @@
     fullViewCleanup = () => { document.removeEventListener('keydown', onKey); };
   }
 
-  function stepGlimmers() {
-    const block = S.image?.block;
-    if (!block || !S.colours.length) {
-      return [h('h2', null, 'Glimmers'), ATK.StatusMessage({ tone: 'info', children: 'Choose an image first.' }), nav({ back: true })];
-    }
+  function screenStars() {
+    const block = S.image.block;
     let fsButton = null;
     const player = glimmers = createGlimmers({
       colours: S.colours,
@@ -566,7 +610,7 @@
     const pngButton = ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) });
     const gifButton = ATK.Button({ variant: 'secondary', children: 'Download GIF…', onClick: () => downloadGif(player, block) });
     const another = ATK.Link({ variant: 'muted', href: '#', children: 'Choose another image' });
-    another.addEventListener('click', (e) => { e.preventDefault(); go(1); });
+    another.addEventListener('click', (e) => { e.preventDefault(); go('image'); });
 
     const shownUrl = (block.blockUrl || '').replace(/^https?:\/\/(www\.)?/, '');
     glimmersLink = extLink(block.blockUrl, shownUrl, viewLabel(block));
@@ -576,17 +620,16 @@
         player.setPlaying(!S.paused);
       });
     }
-    return [
+    return { content: [
       h('h2', null, 'Glimmers'),
-      h('p', { className: 'muted' }, STEPS[2].description),
+      h('p', { className: 'muted' }, 'Watch the colours fall.'),
       player.element,
       h('div', { className: 'glimmers-tools' }, [playButton, shuffleButton, fsButton, copyButton, pngButton, gifButton, another].filter(Boolean)),
       h('p', { className: 'muted' }, [glimmersLink]),
-      nav({ back: true, next: { label: 'Make a wish →', onClick: advance } }),
-    ];
+    ], action: continueAction() };
   }
 
-  /* ── Step 4: wish and post ─────────────────────────────────── */
+  /* ── Your wish, Ready to send, Sent ───────────────────────── */
   // The file for posting or saving, made off-screen so the live canvas is untouched. Resolves to { blob, filename, contentType } or null if cancelled.
   async function makeFile(format, { onProgress, isCancelled } = {}) {
     const block = S.image.block;
@@ -618,18 +661,7 @@
   let postCancel = null;
   let stillUrl = null, stillKey = null;   // object URL of the review preview, and what it was made from
 
-  function stepWish() {
-    const block = S.image?.block;
-    if (!block || !S.colours.length) {
-      return [h('h2', null, 'Wish and post'), ATK.StatusMessage({ tone: 'info', children: 'Make some glimmers first.' }), nav({ back: true })];
-    }
-    return S.wishStage === 'done' ? wishDone()
-      : S.wishStage === 'posting' ? wishPosting()
-      : S.wishStage === 'review' ? wishReview()
-      : wishForm();
-  }
-
-  function wishForm() {
+  function screenWish() {
     const counter = h('p', { className: 'muted wish-counter', 'aria-live': 'polite' });
     const count = () => {
       const n = Array.from(S.wish).length;
@@ -639,21 +671,16 @@
     wish.maxLength = LIMITS.wish;
     wish.setAttribute('aria-label', COPY.wishQuestion);
     count();
-    return [
-      h('h2', null, 'Wish and post'),
+    return { content: [
+      h('h2', null, 'Your wish'),
       h('p', null, [h('strong', null, COPY.wishQuestion), ' ', h('span', { className: 'muted' }, COPY.wishHint)]),
       wish, counter,
-      h('fieldset', { className: 'wish-format' }, [
-        h('legend', null, 'Post as'),
-        ATK.Radio({ label: 'PNG (a still image)', description: 'Quick to post. Its source link opens the moving version.', value: 'png', name: 'format', checked: S.format === 'png', onChange: (v) => { S.format = v; } }),
-        ATK.Radio({ label: 'GIF (animated)', description: 'About 13 MB, so slow to upload on some connections.', value: 'gif', name: 'format', checked: S.format === 'gif', onChange: (v) => { S.format = v; } }),
-      ]),
       h('p', { className: 'muted' }, COPY.publicNote),
-      nav({ back: true, next: { label: 'Review →', onClick: () => { S.postError = null; S.wishStage = 'review'; render(); } } }),
-    ];
+    ], action: continueAction() };
   }
 
-  function wishReview() {
+  function screenReady() {
+    if (S.posting) return screenPosting();
     const block = S.image.block;
     const f = postFields();
     const channelLine = h('p', null, ['Posting to ', h('strong', null, postChannel?.title || POST_CHANNEL), ' on are.na']);
@@ -670,11 +697,16 @@
     const size = S.format === 'gif' ? 'An animated GIF, about 13 MB.' : 'A still PNG, 1200 × 1200 px. Its source link opens the moving version.';
 
     const out = [
-      h('h2', null, 'Review'),
-      h('p', { className: 'muted' }, 'Nothing is posted until you press Post.'),
+      h('h2', null, 'Ready to send'),
+      h('p', { className: 'muted' }, 'Nothing is posted until you press Send it out.'),
       preview,
       h('p', null, [h('strong', null, title)]),
       h('p', { className: 'wish-body' }, body),
+      h('fieldset', { className: 'wish-format' }, [
+        h('legend', null, 'Post as'),
+        ATK.Radio({ label: 'PNG (a still image)', description: 'Quick to post. Its source link opens the moving version.', value: 'png', name: 'format', checked: S.format === 'png', onChange: (v) => { S.format = v; render(); els.pane.querySelector('input[value="png"]')?.focus(); } }),
+        ATK.Radio({ label: 'GIF (animated)', description: 'About 13 MB, so slow to upload on some connections.', value: 'gif', name: 'format', checked: S.format === 'gif', onChange: (v) => { S.format = v; render(); els.pane.querySelector('input[value="gif"]')?.focus(); } }),
+      ]),
       h('p', { className: 'muted' }, size),
       channelLine,
       h('p', { className: 'muted' }, COPY.publicNote),
@@ -686,43 +718,42 @@
         ATK.Button({ variant: 'secondary', children: 'Copy wish', onClick: copyWish }),
       ]));
     }
+    out.push(h('div', null, ATK.Button({ variant: 'ghost', children: 'Change my wish', onClick: () => go('wish') })));
+
     const user = auth.getUser();
-    const back = ATK.Button({ variant: 'ghost', children: '← Edit', onClick: () => { S.wishStage = 'form'; render(); } });
-    const row = h('div', { className: 'step-nav' });
+    const live = isRegisteredPage(location);
     if (!user) {
-      out.push(ATK.StatusMessage({ tone: 'info', children: isRegisteredPage(location) ? 'Sign in with are.na to post. Your wish stays here while you do.' : 'Connect a token with write access to post. “Sign in with are.na” works on the published page.' }));
-      row.append(back, ATK.Button({ variant: 'primary', children: isRegisteredPage(location) ? 'Sign in with are.na' : 'Connect a token', onClick: () => (isRegisteredPage(location) ? signIn() : openConnect()) }));
-    } else {
-      const post = ATK.Button({ variant: 'primary', children: 'Post', onClick: doPost });
-      row.append(back, post);
-      // Checked once per token; a read-only token is caught here, before anything is uploaded.
-      auth.ensureWrite().then((ok) => {
-        if (ok === false) {
-          post.disabled = true;
-          row.before(ATK.StatusMessage({ tone: 'error', label: 'Read-only token', children: ' This token can’t write. Sign in with are.na, or connect one with the write scope ticked.' }));
-        }
-      }).catch(() => {});
+      out.push(ATK.StatusMessage({ tone: 'info', children: live ? 'Sign in with are.na to post. Your wish stays here while you do.' : 'Connect a token with write access to post. “Sign in with are.na” works on the published page.' }));
+      return { content: out, action: { label: live ? 'Sign in with are.na' : 'Connect a token', onClick: () => (live ? signIn() : openConnect()) } };
     }
-    out.push(row);
-    return out;
+    // Checked once per token; a read-only token is caught here, before anything is uploaded.
+    const shown = renderCount;
+    auth.ensureWrite().then((ok) => {
+      if (ok !== false || shown !== renderCount) return;
+      primaryButton.disabled = true;
+      els.pane.append(ATK.StatusMessage({ tone: 'error', label: 'Read-only token', children: ' This token can’t write. Sign in with are.na, or connect one with the write scope ticked.' }));
+    }).catch(() => {});
+    return { content: out, action: { label: 'Send it out', onClick: doPost } };
   }
 
-  function wishPosting() {
-    return [
-      h('h2', null, 'Posting'),
+  function screenPosting() {
+    return { content: [
+      h('h2', null, 'Sending'),
       postProgress,
       postCancel ? ATK.Button({ variant: 'secondary', children: 'Cancel', onClick: () => postCancel() }) : null,
-    ].filter(Boolean);
+    ].filter(Boolean), action: { label: 'Sending…', disabled: true } };
   }
 
-  function wishDone() {
+  function screenSent() {
     const p = S.posted;
-    return [
-      h('h2', null, 'Posted'),
+    return { content: [
+      h('h2', null, 'Sent'),
       ATK.StatusMessage({ tone: 'success', children: ` Your glimmers are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}. Thank you for adding them.` }),
       h('p', null, [extLink(p.url, 'See your block on are.na', 'Your block on are.na')]),
-      nav({ back: true }),
-    ];
+      h('p', { className: 'flow-credits' }, ['Some of the questions here are adapted, with thanks, from ', extLink('https://yearcompass.com/gb', 'YearCompass'), ', a free booklet for reflecting on your year and planning the next.']),
+      // The toolkit footer, with the credits, appears only here.
+      ATK.Footer({ homeHref: 'index.html', toolNote: 'Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.' }),
+    ], action: null };
   }
 
   async function downloadInstead() {
@@ -746,13 +777,13 @@
   async function doPost() {
     let cancelled = false;
     S.postError = null;
-    S.wishStage = 'posting';
+    S.posting = true;
     postProgress = ATK.Progress({ label: 'Getting ready…' });
     postCancel = S.format === 'gif' ? () => { cancelled = true; } : null;
     render();
     try {
       const file = await makeFile(S.format, { onProgress: (p) => postProgress.update(p), isCancelled: () => cancelled });
-      if (!file) { S.wishStage = 'review'; return; }   // cancelled
+      if (!file) return;   // cancelled
       postCancel = null;
       render();
       postProgress.update({ label: 'Uploading…', value: null, detail: S.format === 'gif' ? 'This can take a while for a GIF.' : '' });
@@ -765,14 +796,13 @@
       });
       S.posted = { url: blockLinkFor(block), channelTitle: channel.title };
       S.wish = '';   // the wish lives in memory only until it is posted
-      S.wishStage = 'done';
     } catch (err) {
       console.error('arena-midwintering: post failed', err);
       S.postError = err instanceof PostError ? err.message : 'Something went wrong. Nothing was posted.';
-      S.wishStage = 'review';
     } finally {
       postCancel = null;
-      render();
+      S.posting = false;
+      if (S.posted) show('sent'); else render();
     }
   }
 
@@ -780,9 +810,10 @@
   // The redirect leaves the page, so the glimmers link and the wish wait in sessionStorage for the length of the trip.
   async function signIn() {
     try {
+      const glimmersMade = S.image && S.colours.length;   // signing in from the header can happen before there are any
       const saved = {
-        search: serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() }),
-        wish: S.wish, format: S.format, stage: S.wishStage,
+        search: serialiseState(glimmersMade ? { block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() } : { theme: currentTheme() }),
+        wish: S.wish, format: S.format,
       };
       location.assign(await beginSignIn({ loc: location, cryptoImpl: crypto, session: sessionStorage, saved }));
     } catch (err) {
@@ -791,7 +822,7 @@
     }
   }
 
-  // Comes back from are.na: restore what was on screen, then finish the exchange. Any failure still returns to Wish and post.
+  // Comes back from are.na: restore the glimmers, then finish the exchange. Any failure still returns to Ready to send.
   async function finishSignIn(callback) {
     const pending = takePending(sessionStorage);
     try { history.replaceState(null, '', location.pathname); } catch (err) { /* a sandboxed frame may refuse */ }
@@ -812,21 +843,33 @@
       } catch (err) { failure = err; }
     }
     if (failure) ATK.Toast.show({ message: describeSignInError(failure), variant: 'warning', duration: 8000 });
-    if (restored) {
-      S.furthest = Math.max(S.furthest, 3);
-      S.wishStage = saved.stage === 'review' ? 'review' : 'form';
-      go(3);
-    }
+    if (restored) show(screenAfterSignIn(true));
   }
 
+  /* ── Render ───────────────────────────────────────────────── */
+  const SCREEN_VIEWS = {
+    welcome: screenWelcome, arriving: screenArriving, 'looking-back': screenLookingBack, words: screenWords,
+    image: screenImage, stars: screenStars, 'coming-year': screenComingYear, wish: screenWish, ready: screenReady, sent: screenSent,
+  };
+  let renderCount = 0;
+  let shownScreen = null;
+  const crumbHere = h('li', { 'aria-current': 'page' });
+
   function render() {
+    renderCount++;
     stopGlimmers();
-    renderRail();
-    els.pane.replaceChildren(...(
-      S.step === 0 ? stepSource()
-      : S.step === 1 ? stepPick()
-      : S.step === 2 ? stepGlimmers()
-      : stepWish()));
+    const { content, action } = SCREEN_VIEWS[S.screen]();
+    els.pane.replaceChildren(...content);
+    renderBar(action);
+    crumbHere.textContent = SCREENS[screenIndex(S.screen)].label;
+    // Fade in only when the screen changes, not when it redraws. CSS turns the fade off for reduced motion.
+    if (S.screen !== shownScreen) {
+      shownScreen = S.screen;
+      els.main.scrollTop = 0;
+      els.pane.classList.remove('is-entering');
+      void els.pane.offsetWidth;   // restart the animation
+      els.pane.classList.add('is-entering');
+    }
     syncUrl();
   }
 
@@ -837,7 +880,7 @@
   const auth = createAuthStep({
     client,
     storageKey: TOKEN_KEY,   // midwintering's own key; the toolkit's arena_toolkit_pat is left alone
-    onChange: (user) => { account.setUser(user); postChannel = null; if (user) closeConnect(); if (S.step === 3 && S.wishStage === 'review') render(); },
+    onChange: (user) => { account.setUser(user); postChannel = null; if (user) closeConnect(); if (onScreen('ready') && !S.posting) render(); },
   });
 
   function openConnect() {
@@ -864,7 +907,8 @@
     const crumbs = h('nav', { className: 'crumbs', 'aria-label': 'Breadcrumb' },
       h('ol', null, [
         h('li', null, ATK.Link({ variant: 'muted', href: 'index.html', children: 'Are.na Tools' })),
-        h('li', { 'aria-current': 'page' }, 'Midwintering'),
+        h('li', null, 'Midwintering'),
+        crumbHere,
       ]));
     els.header.append(crumbs, h('div', { className: 'midwintering-header__end' }, [account, ATK.ThemeChooser()]));
   }
@@ -880,9 +924,7 @@
     S.colours = state.colours;
     const placeholder = { id: state.block, title: '', blockUrl: `https://www.are.na/block/${state.block}`, url: '', original: '' };
     S.image = { index: 0, block: placeholder, img: null };
-    S.furthest = 2;
-    S.step = 2;
-    render();
+    show('stars');
     try {
       const meta = await fetchBlock(client, state.block);
       if (S.image?.block !== placeholder) return;   // the person has moved on
@@ -891,7 +933,7 @@
       S.image.block = block;
       S.grid = [{ block, busy: false }];
       refreshGlimmersLabels();
-      if (S.step <= 1 || (S.step === 3 && S.wishStage !== 'posting')) render();
+      if (onScreen('image') || (onScreen('ready') && !S.posting)) render();
     } catch (err) {
       console.warn('arena-midwintering: couldn’t read the block for its title', err);
     }
@@ -900,19 +942,22 @@
   const callback = parseCallback(location.search);   // are.na sending someone back after sign-in
   const initial = callback.kind === 'none' ? parseState(location.search) : { kind: 'empty' };   // read before the first render rewrites the address
   mountHeader();
+  mountBar();
   render();
   auth.restore();
 
   if (callback.kind !== 'none') {
     finishSignIn(callback);
   } else if (initial.kind === 'invalid') {
-    S.sourceError = 'That link couldn’t be read, so here is the start. Add an image block or a channel to begin.';
-    render();
+    S.sourceError = 'That link couldn’t be read. Add an image block or a channel to begin.';
+    show('image');
   } else if (initial.kind === 'block') {
-    // ?block=<id> fetches that block and goes straight on.
+    // ?block=<id> fetches that block and goes straight on to Stars; if that fails, Your image says why.
     if (initial.seed != null) S.seed = initial.seed;
     S.input = initial.block;
-    fetchSource().then(() => { if (S.source) continueFromSource(); });
+    show('image');
+    fetchSource();
+    autoForward = true;   // after fetchSource, whose first step clears it
   } else if (initial.kind === 'bookmark') {
     startFromBookmark(initial);
   }
