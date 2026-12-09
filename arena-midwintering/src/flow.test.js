@@ -30,6 +30,12 @@ describe('canReach', () => {
     expect(canReach('wish', state({ ...all, posted: true }))).toBe(false);
     expect(canReach('ready', state({ ...all, posted: true }))).toBe(false);
   });
+  it('opens Sent for someone who finishes without sending, and lets them change their mind', () => {
+    const finished = state({ ...all, finished: true });
+    expect(canReach('sent', finished)).toBe(true);
+    expect(canReach('ready', finished)).toBe(true);
+    expect(previousScreen('sent', finished)).toBe('ready');
+  });
   it('holds still while posting', () => {
     expect(canReach('welcome', state({ ...all, posting: true }))).toBe(false);
   });

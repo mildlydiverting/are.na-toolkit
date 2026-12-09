@@ -78,7 +78,6 @@ body {
 }
 .step-pane > p { margin: 0; }
 .step-pane .lede { max-width: 34em; font: var(--mw-lede); }
-.flow-credits { margin-top: var(--space-4); }
 
 /* Bottom bar: Back left, dots in the middle, the main button right. It has its own row, so nothing covers it. */
 .flow-bar {
@@ -289,6 +288,14 @@ body {
   .ritual__words { animation: none; }
   .ritual__phrase { transition: none; }
 }
+
+/* Sent */
+.reassure { margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--accent-focus); color: var(--text-muted); }
+.ambient.is-leaving { animation: sky-leave var(--mw-sent-fade) ease forwards; }
+@keyframes sky-leave { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+.panel .glimmers-frame { max-width: var(--mw-keepsake); }
+.flow-credits { text-align: center; }
+@media (prefers-reduced-motion: reduce) { .ambient.is-leaving { display: none; } }
 
 /* Wish and post */
 .wish-counter { text-align: right; margin: 0; min-height: 1.2em; }

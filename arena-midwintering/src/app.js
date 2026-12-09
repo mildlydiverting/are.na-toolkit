@@ -29,6 +29,8 @@
     format:      'png',   // 'png' or 'gif'
     posting:     false,   // an upload is in progress
     postError:   null,
+    finished:    false,   // chose to finish without sending
+    sentWish:    '',      // the wish as posted, kept for the writing download
     posted:      null,    // { url, channelTitle } once posted
     screen:      'welcome',
     furthest:    0,       // index of the furthest screen reached
@@ -62,7 +64,7 @@
 
   /* ── Navigation (the rules are in flow.js) ────────────────── */
   const flowState = () => ({
-    furthest: S.furthest, hasGlimmers: !!(S.image && S.colours.length), posting: S.posting, posted: !!S.posted,
+    furthest: S.furthest, hasGlimmers: !!(S.image && S.colours.length), posting: S.posting, posted: !!S.posted, finished: S.finished,
   });
   const onScreen = (id) => S.screen === id;
 
@@ -343,9 +345,9 @@
   }
 
   // Faint glimmers behind the writing, to carry the feeling through.
-  function addAmbient() {
+  function addAmbient(extra = '') {
     const player = createGlimmers({ colours: S.colours, seed: S.seed, blockUrl: '', label: '', paused: S.paused, chrome: false });
-    const layer = h('div', { className: 'ambient', 'aria-hidden': 'true' }, player.element);
+    const layer = h('div', { className: `ambient ${extra}`.trim(), 'aria-hidden': 'true' }, player.element);
     els.main.prepend(layer);
     cleanups.push(() => { player.destroy(); layer.remove(); });
   }
@@ -654,7 +656,7 @@
 
   // Keep the address bar in step with what is on screen: the whole state on Stars, only the theme elsewhere.
   function syncUrl() {
-    const showing = onScreen('stars') && S.image && S.colours.length;
+    const showing = onScreen('stars') && S.image && S.colours.length;   // Copy your link on Sent builds its own
     const search = serialiseState(showing
       ? { block: S.image.block.id, seed: S.seed, colours: S.colours, full: fullView, theme: currentTheme() }
       : { theme: currentTheme() });
@@ -880,7 +882,7 @@
       const n = Array.from(S.wish).length;
       counter.textContent = n >= LIMITS.wish * 0.8 ? `${n} of ${LIMITS.wish}` : '';
     };
-    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; count(); } });
+    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; count(); } });
     wish.maxLength = LIMITS.wish;
     wish.setAttribute('aria-label', COPY.wishQuestion);
     count();
@@ -888,7 +890,7 @@
       h('h2', null, 'Your wish'),
       h('p', null, [h('strong', null, COPY.wishQuestion), ' ', h('span', { className: 'muted' }, COPY.wishHint)]),
       wish, counter,
-      h('p', { className: 'muted' }, COPY.publicNote),
+      h('p', { className: 'reassure' }, 'Only this wish will be shared. Nothing else you’ve written goes on are.na.'),
     ], action: continueAction() };
   }
 
@@ -922,7 +924,7 @@
       ]),
       h('p', { className: 'muted' }, size),
       channelLine,
-      h('p', { className: 'muted' }, COPY.publicNote),
+      h('p', { className: 'reassure' }, 'This is everything that will be shared: your glimmers and your wish, in public on are.na. Your other writing isn’t posted.'),
     ];
     if (S.postError) {
       out.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t post', children: ` ${S.postError}` }));
@@ -931,11 +933,19 @@
         ATK.Button({ variant: 'secondary', children: 'Copy wish', onClick: copyWish }),
       ]));
     }
-    out.push(h('div', null, ATK.Button({ variant: 'ghost', children: 'Change my wish', onClick: () => go('wish') })));
+    out.push(h('div', { className: 'glimmers-tools' }, [
+      ATK.Button({ variant: 'ghost', children: 'Change my wish', onClick: () => go('wish') }),
+      ATK.Button({ variant: 'ghost', children: 'Finish without sending', onClick: () => { S.finished = true; show('sent'); } }),
+    ]));
 
     const user = auth.getUser();
     const live = isRegisteredPage(location);
     if (!user) {
+      // Signing in leaves the page, and the writing is only held here.
+      if (live && hasWriting({ back: S.back, ahead: S.ahead })) {
+        out.push(h('p', { className: 'muted' }, ['Signing in reloads the page. Your wish and glimmers come back; your other writing doesn’t. ',
+          ATK.Button({ variant: 'secondary', size: 'sm', children: 'Save what you wrote', onClick: saveWriting })]));
+      }
       out.push(ATK.StatusMessage({ tone: 'info', children: live ? 'Sign in with are.na to post. Your wish stays here while you do.' : 'Connect a token with write access to post. “Sign in with are.na” works on the published page.' }));
       return { content: out, action: { label: live ? 'Sign in with are.na' : 'Connect a token', onClick: () => (live ? signIn() : openConnect()) } };
     }
@@ -957,13 +967,38 @@
     ].filter(Boolean), action: { label: 'Sending…', disabled: true } };
   }
 
+  function saveWriting() {
+    const text = writingDocument({ back: S.back, words: S.words, ahead: S.ahead, wish: S.wish || S.sentWish });
+    saveBlob(new Blob([text], { type: 'text/markdown' }), `midwintering-${new Date().getFullYear()}.md`);
+    S.saved = true;
+  }
+
+  // The sky behind fades back to the page colour; a small one stays, to keep.
   function screenSent() {
     const p = S.posted;
+    const block = S.image.block;
+    addAmbient('is-leaving');
+    const player = glimmers = createGlimmers({ colours: S.colours, seed: S.seed, blockUrl: block.blockUrl, label: glimmersLabel(block), paused: S.paused });
+    const wrote = hasWriting({ back: S.back, ahead: S.ahead, wish: S.wish || S.sentWish });
+    const wishes = safeUrl(MIDWINTERING_CONFIG.wishesUrl);
+    const buttons = [
+      ATK.Button({ variant: 'secondary', children: 'Copy your link', onClick: copyLink }),
+      document.fullscreenEnabled ? ATK.Button({ variant: 'secondary', children: 'Watch full screen', onClick: () => player.toggleFullscreen() }) : null,
+      ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) }),
+      ATK.Button({ variant: 'secondary', children: 'Download GIF…', onClick: () => downloadGif(player, block) }),
+      wrote ? ATK.Button({ variant: 'secondary', children: 'Save what you wrote', onClick: saveWriting }) : null,
+    ].filter(Boolean);
     return { content: [
-      h('h2', null, 'Sent'),
-      ATK.StatusMessage({ tone: 'success', children: ` Your glimmers are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}. Thank you for adding them.` }),
-      h('p', null, [extLink(p.url, 'See your block on are.na', 'Your block on are.na')]),
-      h('p', { className: 'flow-credits' }, ['Some of the questions here are adapted, with thanks, from ', extLink('https://yearcompass.com/gb', 'YearCompass'), ', a free booklet for reflecting on your year and planning the next.']),
+      h('div', { className: 'panel' }, [
+        h('h2', null, p ? 'Sent out into the dark' : 'Yours to keep'),
+        p ? ATK.StatusMessage({ tone: 'success', children: ` Your glimmers and your wish are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}, among everyone else’s.` }) : null,
+        p ? h('p', null, [extLink(p.url, 'See your block on are.na', 'Your block on are.na')]) : null,
+        h('p', null, 'Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.'),
+        player.element,
+        h('div', { className: 'glimmers-tools' }, buttons),
+        wishes ? h('p', null, [extLink(wishes, 'See other wishes ↗')]) : null,
+      ].filter(Boolean)),
+      h('p', { className: 'flow-credits muted' }, ['Some of the questions here are adapted, with thanks, from ', extLink('https://yearcompass.com/gb', 'YearCompass'), ', a free booklet for reflecting on your year and planning the next. Do try the whole thing.']),
       // The toolkit footer, with the credits, appears only here.
       ATK.Footer({ homeHref: 'index.html', toolNote: 'Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.' }),
     ], action: null };
@@ -1008,6 +1043,8 @@
         onStage: (stage) => postProgress.update({ label: stage === 'create' ? 'Making the block…' : 'Uploading…', value: null }),
       });
       S.posted = { url: blockLinkFor(block), channelTitle: channel.title };
+      S.sentWish = S.wish;
+      S.saved = false;
       S.wish = '';   // the wish lives in memory only until it is posted
     } catch (err) {
       console.error('arena-midwintering: post failed', err);

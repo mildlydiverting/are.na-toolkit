@@ -4,27 +4,35 @@ Read after `arena-midwintering-build-plan.md`. `NOTES.md` is the technical state
 
 ## State
 
-Branch **`midwintering-flow`** (off `main`; the old `arena-midwintering`, `arena-palette-v2` and `reflective-word-provider-fallback` branches were merged and deleted on 8 Dec).
+Branch **`midwintering-flow`** (off `main`). Kim commits and pushes; on 9 Dec they asked the agent to commit each phase and keep going. **Nothing is pushed, merged or published**; the live page on `main` is still the old four-step version.
 
-Phases 0 to 6 of the original plan are built and live on `main` (<https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html>): sign-in, Source and Pick, glimmers canvas, bookmarkable view, PNG/GIF export, wish and post (tested posts: blocks 53442877 PNG, 53653806 GIF, both to the private `zz-test-channel`).
+**All of plan §13.4 phases 1 to 7 are built** (one commit each from `b3b6098`; 6 and 7 together). Clickable mockup: `mockups/flow-mockup.html`. 704 tests pass.
 
-**The flow has been redesigned (8 to 9 Dec): plan §13.** Ten screens, full-screen experience, light header, stepper kept. Clickable mockup: `mockups/flow-mockup.html` (open it locally; the dashed "build notes" boxes say what's built and what's new per screen). The mockup is a sketch, not code to copy: build in the toolkit's components and tokens.
+- Shell: `flow.js`, `app.js` (one `screenX()` per screen), header and bottom bar.
+- Welcome and Arriving: `year.js`, `arriving.js`. Looking back and Coming year: `writing.js`, `freewrite.js`.
+- Words and image: `words.js` (Worker), `word-search.js`; a pasted block or channel is underneath, in "Use a block or channel of your own".
+- Stars: `stars-ritual.js`. Sent: glimmers, downloads, writing as Markdown, credits.
+- **Kim's rule (9 Dec): styles and tokens stay separate.** Sizes and timings in `src/tokens.css`, looks in `src/styles.css`; JS only passes CSS random numbers. `shared/ui/` untouched.
 
-## Done 9 December
+## For Kim to check (choices made without asking)
 
-**Phase 1, full-screen shell** (committed, `b3b6098`): `src/flow.js`, ten screens in `app.js`, header and bottom bar, dot stepper. Kim had a brief look on phone: ok.
+1. Welcome lets people carry on without signing in.
+2. "This year" = last 12 months, images they added. are.na lists 10,000 at most, so Kim sees recent weeks only.
+3. Image search uses the person's own token, so it needs a supporter or Premium account. Others get the paste option. (Worker-held key still undecided, §11.)
+4. New "Finish without sending" on Ready to send, so Sent (downloads, writing) is reachable without posting.
+5. Writing is memory only, as agreed, so signing in from Ready to send loses it: there is a "Save what you wrote" button and a leave-page warning.
+6. All new copy is first draft: nudges (`writing.js`), reassurance lines, Stars prompts, privacy lines.
+7. Stars background is plain; blur and glow not tried.
 
-**Phase 2, Welcome and Arriving** (not committed, not published):
-- Welcome: sign in or paste a token first, with a quiet "Carry on without signing in". Sign-in return goes to Arriving (or Ready to send if there were glimmers).
-- Arriving: `src/year.js` (+ test) gathers the person's own images from the last 12 months; `src/arriving.js` draws the lines and fading images. Result is kept in `S.year` for Looking back's strip.
-- **Styles rule (Kim, 9 Dec): keep styles and tokens separate.** Sizes and timings are in `src/tokens.css`, looks in `src/styles.css`; JS only passes CSS random numbers.
-- Choices made without asking, for Kim to check: "this year" = last 12 months; images the person *added* (v3 can't list what they connected); count and sample, not load everything (about 12 requests).
-- **Limit:** are.na lists at most 10,000 results, so a very heavy user (Kim: 10,000 images since mid-October) sees "More than 10,000" and images from recent weeks only.
-- Checked with a stubbed sign-in against real public data. **Not checked:** real sign-in round trip (live page only), sending, the Sent screen.
+## Checked and not checked
+
+Checked in the browser (desktop and 375 px) with a **faked sign-in, search and post**; the word Worker and public are.na reads were real. **Not checked:** real sign-in round trip, real search, real post, GIF/PNG download after the move to Sent, full screen on a real phone.
 
 ## Next
 
-**Kim looks at phase 2.** Then phase 3 of §13.4 (Looking back and Coming year), after asking Kim. The older items still stand: alt text double space after "snow," (fix its test too), Opus review of `drift.js`, 16:9 video loop download, ship list (§10), and **swapping `POST_CHANNEL` for `midwintering` last**.
+1. Kim tries it with a real token (local preview on port 8000, which the Worker allows), then merges when happy.
+2. Before it is public (§10, §11): Worker rate limiter and remove localhost origins; how it works / privacy / terms links; are.na terms; `README.md`, docs card, tool tables.
+3. Older items: alt text double space after "snow," (fix its test too), Opus review of `drift.js`, 16:9 video loop, footstep sound (idea), and **swapping `POST_CHANNEL` for `midwintering` last**.
 
 ## Rules and gotchas
 

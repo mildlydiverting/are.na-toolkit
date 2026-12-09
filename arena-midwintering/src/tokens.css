@@ -46,4 +46,8 @@
   --mw-phrase-every: 7s;
   --mw-phrase-fade: 2.5s;
   --mw-words-fade: 4s;
+
+  /* Sent */
+  --mw-sent-fade: 6s;                 /* the sky fading back to the page colour */
+  --mw-keepsake: 320px;               /* the small sky that stays */
 }

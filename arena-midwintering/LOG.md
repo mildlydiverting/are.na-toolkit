@@ -112,3 +112,7 @@ Moved without changing logic; each module's tests went with it.
 
 - Committed phase 1. Added `year.js` and tests, `arriving.js`, `tokens.css`; sign-in moved to Welcome. 697 tests pass; `dist/` rebuilt; phase 2 not committed; `docs/` untouched.
 
+### Flow phases 3 to 7
+
+- Kim said keep going (remote, big issues only). Writing screens, words and image search, Stars ritual, wish reassurance and Sent, each committed. 704 tests pass; `dist/` rebuilt; `docs/` untouched; not pushed.
+

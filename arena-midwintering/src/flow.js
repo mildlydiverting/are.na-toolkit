@@ -1,11 +1,12 @@
 // flow.js: the ten screens of arena-midwintering and the rules for moving between them. Pure, no DOM.
 // Plan: arena-midwintering-build-plan.md §13.
 //
-// state = { furthest, hasGlimmers, posting, posted }
+// state = { furthest, hasGlimmers, posting, posted, finished }
 //   furthest     index of the furthest screen reached
 //   hasGlimmers  an image has been chosen and its colours taken
 //   posting      an upload is in progress
 //   posted       the glimmers have been sent
+//   finished     chose to finish without sending
 
 export const SCREENS = [
   { id: 'welcome',      label: 'Welcome' },
@@ -23,9 +24,9 @@ export const SCREENS = [
 export const screenIndex = (id) => SCREENS.findIndex(s => s.id === id);
 
 // Whether a screen has what it needs, wherever the person has got to.
-function screenIsOpen(index, { hasGlimmers, posted }) {
+function screenIsOpen(index, { hasGlimmers, posted, finished }) {
   const { id } = SCREENS[index];
-  if (id === 'sent') return !!posted;
+  if (id === 'sent') return !!(posted || (finished && hasGlimmers));
   if (posted && (id === 'wish' || id === 'ready')) return false;   // sent once; no going round again
   if (index > screenIndex('image')) return !!hasGlimmers;
   return true;
