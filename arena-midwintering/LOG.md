@@ -108,3 +108,7 @@ Moved without changing logic; each module's tests went with it.
 
 - Added `flow.js` and tests; moved `app.js` to ten screens; new header and bottom bar. Branch `midwintering-flow`. 686 tests pass repo-wide; `dist/` rebuilt; no commit; `docs/` untouched.
 
+### Flow phase 2: Welcome and Arriving
+
+- Committed phase 1. Added `year.js` and tests, `arriving.js`, `tokens.css`; sign-in moved to Welcome. 697 tests pass; `dist/` rebuilt; phase 2 not committed; `docs/` untouched.
+

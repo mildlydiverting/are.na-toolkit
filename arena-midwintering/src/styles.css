@@ -1,4 +1,4 @@
-/* Tool-local layout only. Everything else comes from shared/ui. */
+/* Tool-local layout only. Components and colours come from shared/ui; sizes and timings from tokens.css. */
 * { box-sizing: border-box; }
 
 body {
@@ -43,6 +43,7 @@ body {
   grid-template-columns: minmax(0, 1fr);
 }
 .stage__main {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -51,7 +52,7 @@ body {
 /* Auto margins centre a short screen and let a tall one scroll from the top. */
 .step-pane {
   width: 100%;
-  max-width: 760px;
+  max-width: var(--mw-column);
   margin: auto;
   display: flex;
   flex-direction: column;
@@ -59,13 +60,13 @@ body {
   min-width: 0;
 }
 .step-pane > * { flex-shrink: 0; }
-.step-pane.is-entering { animation: screen-fade 0.9s ease; }
+.step-pane.is-entering { animation: screen-fade var(--mw-screen-fade) ease; }
 @keyframes screen-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .step-pane.is-entering { animation: none; } }
 
 .step-pane h1 {
   margin: 0;
-  font: 700 44px/52px var(--font-sans);
+  font: var(--mw-title);
   letter-spacing: -0.01em;
   color: var(--text-heading);
   text-wrap: balance;
@@ -76,7 +77,7 @@ body {
   color: var(--text-heading);
 }
 .step-pane > p { margin: 0; }
-.step-pane .lede { max-width: 34em; font: 400 20px/30px var(--font-sans); }
+.step-pane .lede { max-width: 34em; font: var(--mw-lede); }
 .flow-placeholder { font-style: italic; }
 .flow-credits { margin-top: var(--space-4); }
 
@@ -97,8 +98,8 @@ body {
 
 /* The shared Stepper, laid on its side as dots (labels are in each dot's title and aria-label). */
 .flow-dots .atk-stepper { flex-direction: row; }
-.flow-dots .atk-stepper::before { left: 12px; right: 12px; top: 50%; bottom: auto; width: auto; height: 1px; }
-.flow-dots .atk-stepper__item { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; cursor: pointer; }
+.flow-dots .atk-stepper::before { left: calc(var(--mw-dot-target) / 2); right: calc(var(--mw-dot-target) / 2); top: 50%; bottom: auto; width: auto; height: 1px; }
+.flow-dots .atk-stepper__item { display: flex; align-items: center; justify-content: center; width: var(--mw-dot-target); height: var(--mw-dot-target); padding: 0; cursor: pointer; }
 .flow-dots .atk-stepper__track { padding: 0; }
 .flow-dots .atk-stepper__dot { display: block; }
 .flow-dots .atk-stepper__body { display: none; }
@@ -186,7 +187,45 @@ body {
   .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; }
   .pick-chosen { grid-template-columns: minmax(0, 1fr); }
-  .step-pane h1 { font-size: 34px; line-height: 40px; }
+  .step-pane h1 { font: var(--mw-title-small); }
+}
+
+/* Welcome */
+.welcome-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* Arriving. The words sit on the plain page colour, above the images, so they stay readable. */
+.arrive__scatter { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.arrive__words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: fit-content;
+  padding: var(--space-3);
+  background: var(--surface-page);
+}
+.arrive__words p { margin: 0; }
+.arrive__line {
+  animation: screen-fade var(--mw-line-fade) ease backwards;
+  animation-delay: calc(var(--mw-line-first) + var(--line) * var(--mw-line-gap));
+}
+.arrive__tile {
+  --size: calc(var(--mw-tile-min) + var(--r-size) * (var(--mw-tile-max) - var(--mw-tile-min)));
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  left: calc(var(--r-x) * (100% - var(--size)));
+  top: calc(var(--r-y) * (100% - var(--size)));
+  object-fit: contain;
+  opacity: 0;
+  animation: tile-breathe calc(var(--mw-tile-time-min) + var(--r-time) * (var(--mw-tile-time-max) - var(--mw-tile-time-min))) ease-in-out infinite;
+  animation-delay: calc(var(--r-delay) * var(--mw-tile-delay-max));
+}
+@keyframes tile-breathe { 0%, 100% { opacity: 0; } 45%, 55% { opacity: var(--mw-tile-peak); } }
+/* Still version: everything is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .arrive__line { animation: none; }
+  .arrive__tile { animation: none; opacity: var(--mw-tile-peak); }
 }
 
 /* Wish and post */

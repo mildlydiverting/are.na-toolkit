@@ -53,5 +53,9 @@ export function nextScreen(id, state) {
   return next < SCREENS.length && screenIsOpen(next, state) ? SCREENS[next].id : null;
 }
 
-// Back from signing in: to Ready to send if the glimmers came back with the person, otherwise the start.
-export const screenAfterSignIn = (restored) => (restored ? 'ready' : 'welcome');
+// Back from signing in: to Ready to send if the glimmers came back with the person. Otherwise on to Arriving
+// if it worked, or back to Welcome if it didn't.
+export function screenAfterSignIn(restored, connected = false) {
+  if (restored) return 'ready';
+  return connected ? 'arriving' : 'welcome';
+}

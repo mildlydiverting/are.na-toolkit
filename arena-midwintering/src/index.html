@@ -17,6 +17,8 @@
                             Plan: arena-midwintering-build-plan.md
     Flow phase 1 (9 Dec 2026) — Full-screen shell and ten screens (plan §13): light header, bottom bar
                             with Back, dots and Continue. Footer only on Sent.
+    Flow phase 2 (9 Dec 2026) — Welcome signs in first; Arriving gathers this year’s images and fades them
+                            in and out. Own sizes and timings in tokens.css.
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
@@ -24,6 +26,7 @@
 -->
 <!-- @include shared/ui/tokens.css -->
 <!-- @include shared/ui/bundle.css -->
+<!-- @include ./tokens.css -->
 <!-- @include ./styles.css -->
 </head>
 <body>
@@ -61,6 +64,8 @@
   <!-- @include ./oauth.js -->
   <!-- @include ./post.js -->
   <!-- @include ./flow.js -->
+  <!-- @include ./year.js -->
+  <!-- @include ./arriving.js -->
   <!-- @include ./app.js -->
 </body>
 </html>

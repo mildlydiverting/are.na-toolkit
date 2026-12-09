@@ -64,7 +64,11 @@ describe('nextScreen', () => {
 
 describe('screenAfterSignIn', () => {
   it('lands on Ready to send when the glimmers came back', () => {
-    expect(screenAfterSignIn(true)).toBe('ready');
-    expect(screenAfterSignIn(false)).toBe('welcome');
+    expect(screenAfterSignIn(true, true)).toBe('ready');
+    expect(screenAfterSignIn(true, false)).toBe('ready');
+  });
+  it('otherwise goes on to Arriving, or stays at the start if signing in failed', () => {
+    expect(screenAfterSignIn(false, true)).toBe('arriving');
+    expect(screenAfterSignIn(false, false)).toBe('welcome');
   });
 });

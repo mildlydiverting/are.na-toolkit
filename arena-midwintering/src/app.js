@@ -1,5 +1,5 @@
 // app.js: the arena-midwintering experience: one full-window stage, ten screens (flow.js, plan §13).
-// Built: Your image, Stars, Your wish, Ready to send and Sent. The other screens are placeholders.
+// Built: Welcome, Arriving, Your image, Stars, Your wish, Ready to send and Sent. The others are placeholders.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
@@ -24,6 +24,7 @@
     posted:      null,    // { url, channelTitle } once posted
     screen:      'welcome',
     furthest:    0,       // index of the furthest screen reached
+    year:        { status: 'idle', images: [], count: 0, capped: false },   // this year's images, for Arriving
     paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
 
@@ -148,22 +149,82 @@
   /* ── Screens not built yet: the mockup's text, as placeholders ── */
   const toBeBuilt = () => h('p', { className: 'muted flow-placeholder' }, 'This screen is still being made.');
 
+  // Signing in comes first. Someone who'd rather not can still carry on, and use a pasted block later.
   function screenWelcome() {
-    return { content: [
+    const user = auth.getUser();
+    const live = isRegisteredPage(location);
+    const content = [
       h('h1', null, 'Midwintering'),
       h('p', { className: 'lede' }, 'A small ritual for the turning year, made from your are.na.'),
       h('p', null, 'It takes about ten minutes. Find somewhere quiet, and a moment when you won’t be interrupted.'),
       h('p', { className: 'muted' }, 'Only the wish you choose to share is posted.'),
-    ], action: continueAction() };
+    ];
+    if (user) {
+      content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
+      return { content, action: continueAction() };
+    }
+    const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Carry on without signing in' });
+    onwards.addEventListener('click', (e) => { e.preventDefault(); advance(); });
+    content.push(h('div', { className: 'welcome-more' }, [
+      live ? ATK.Button({ variant: 'secondary', children: 'Use an access token', onClick: openConnect }) : null,
+      onwards,
+    ].filter(Boolean)));
+    return { content, action: { label: live ? 'Sign in with are.na' : 'Use an access token', onClick: live ? signIn : openConnect } };
+  }
+
+  /* ── Arriving: the year gathers behind three lines ────────── */
+  let arriving = null;     // the view, while Arriving is on screen
+  let yearGen = 0;         // drops results that belong to someone who has since signed out
+
+  const yearDone = () => S.year.status !== 'loading';
+
+  function showYear() {
+    if (!arriving) return;
+    const status = auth.getUser() ? S.year.status : 'signed-out';
+    arriving.setImages(S.year.images);
+    arriving.setStatus(yearStatus({ ...S.year, status }));
+    setPrimary({ ...continueAction('Begin'), disabled: !yearDone() });
+  }
+
+  // Updates the screen in place, so the lines and images aren't restarted by a redraw.
+  async function loadYear() {
+    const user = auth.getUser();
+    if (!user || S.year.status !== 'idle') return;
+    const gen = ++yearGen;
+    S.year = { status: 'loading', images: [], count: 0, capped: false };
+    try {
+      const result = await gatherYear({
+        since: yearAgo(),
+        isCancelled: () => gen !== yearGen,
+        onProgress: (images) => { S.year.images = images; showYear(); },
+        fetchPage: async (page) => {
+          const body = await client.request(`/users/${encodeURIComponent(user.id)}/contents`, { type: 'Image', sort: 'created_at_desc', per: YEAR_PAGES.per, page });
+          return { items: body?.data || [], totalPages: body?.meta?.total_pages };
+        },
+      });
+      if (gen !== yearGen) return;
+      S.year = { status: 'done', ...result };
+    } catch (err) {
+      if (gen !== yearGen) return;
+      console.warn('arena-midwintering: couldn’t gather this year’s images', err);
+      S.year = { ...S.year, status: 'error' };
+    }
+    showYear();
+  }
+
+  function forgetYear() {
+    yearGen++;
+    S.year = { status: 'idle', images: [], count: 0, capped: false };
   }
 
   function screenArriving() {
-    return { content: [
-      h('p', { className: 'lede' }, 'The ground is cold, and the year is nearly done.'),
-      h('p', { className: 'lede' }, 'The days are short, but the light is coming back.'),
-      h('p', { className: 'lede' }, 'Let’s look at what this year gave you.'),
-      toBeBuilt(),
-    ], action: continueAction('Begin') };
+    arriving = createArriving({ lines: [
+      'The ground is cold, and the year is nearly done.',
+      'The days are short, but the light is coming back.',
+      'Let’s look at what this year gave you.',
+    ] });
+    loadYear();
+    return { content: [arriving.element], action: continueAction('Begin') };
   }
 
   function screenLookingBack() {
@@ -822,7 +883,7 @@
     }
   }
 
-  // Comes back from are.na: restore the glimmers, then finish the exchange. Any failure still returns to Ready to send.
+  // Comes back from are.na: restore any glimmers, then finish the exchange. With glimmers, even a failure returns to Ready to send.
   async function finishSignIn(callback) {
     const pending = takePending(sessionStorage);
     try { history.replaceState(null, '', location.pathname); } catch (err) { /* a sandboxed frame may refuse */ }
@@ -843,7 +904,8 @@
       } catch (err) { failure = err; }
     }
     if (failure) ATK.Toast.show({ message: describeSignInError(failure), variant: 'warning', duration: 8000 });
-    if (restored) show(screenAfterSignIn(true));
+    const next = screenAfterSignIn(restored, !failure);
+    if (next !== S.screen) show(next);
   }
 
   /* ── Render ───────────────────────────────────────────────── */
@@ -858,9 +920,12 @@
   function render() {
     renderCount++;
     stopGlimmers();
+    arriving?.destroy();
+    arriving = null;
     const { content, action } = SCREEN_VIEWS[S.screen]();
     els.pane.replaceChildren(...content);
     renderBar(action);
+    showYear();
     crumbHere.textContent = SCREENS[screenIndex(S.screen)].label;
     // Fade in only when the screen changes, not when it redraws. CSS turns the fade off for reduced motion.
     if (S.screen !== shownScreen) {
@@ -880,7 +945,13 @@
   const auth = createAuthStep({
     client,
     storageKey: TOKEN_KEY,   // midwintering's own key; the toolkit's arena_toolkit_pat is left alone
-    onChange: (user) => { account.setUser(user); postChannel = null; if (user) closeConnect(); if (onScreen('ready') && !S.posting) render(); },
+    onChange: (user) => {
+      account.setUser(user);
+      postChannel = null;
+      forgetYear();
+      if (user) closeConnect();
+      if (onScreen('welcome') || onScreen('arriving') || (onScreen('ready') && !S.posting)) render();
+    },
   });
 
   function openConnect() {

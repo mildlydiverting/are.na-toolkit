@@ -10,18 +10,21 @@ Phases 0 to 6 of the original plan are built and live on `main` (<https://mildly
 
 **The flow has been redesigned (8 to 9 Dec): plan §13.** Ten screens, full-screen experience, light header, stepper kept. Clickable mockup: `mockups/flow-mockup.html` (open it locally; the dashed "build notes" boxes say what's built and what's new per screen). The mockup is a sketch, not code to copy: build in the toolkit's components and tokens.
 
-## Done 9 December: phase 1 of §13.4, the full-screen shell (not committed, not published)
+## Done 9 December
 
-- `src/flow.js` (+ test): the ten screens and the rules for moving between them.
-- `app.js`: ten screens. Your image = old Source and Pick on one screen; Stars = glimmers; Your wish; Ready to send (PNG/GIF choice now here); Sent. Welcome, Arriving, Looking back, Your words and Coming year are placeholders with the mockup's text. Welcome leaves out the AI privacy line and the how it works / privacy / terms links until they are real.
-- Layout: header, screen, bottom bar (`100dvh`). Stepper is dots plus the current name (Kim, 9 Dec), laid out in `styles.css`; `shared/ui/` untouched. Footer only on Sent.
-- Screens fade in (not a true cross-fade); none with reduced motion.
-- Checked in the browser at desktop and 375 px: walk-through to Ready to send, `?block=`, `?view=full`.
-- **Not checked:** sending, the Sent screen itself, and the sign-in round trip (live page only; test after publishing).
+**Phase 1, full-screen shell** (committed, `b3b6098`): `src/flow.js`, ten screens in `app.js`, header and bottom bar, dot stepper. Kim had a brief look on phone: ok.
+
+**Phase 2, Welcome and Arriving** (not committed, not published):
+- Welcome: sign in or paste a token first, with a quiet "Carry on without signing in". Sign-in return goes to Arriving (or Ready to send if there were glimmers).
+- Arriving: `src/year.js` (+ test) gathers the person's own images from the last 12 months; `src/arriving.js` draws the lines and fading images. Result is kept in `S.year` for Looking back's strip.
+- **Styles rule (Kim, 9 Dec): keep styles and tokens separate.** Sizes and timings are in `src/tokens.css`, looks in `src/styles.css`; JS only passes CSS random numbers.
+- Choices made without asking, for Kim to check: "this year" = last 12 months; images the person *added* (v3 can't list what they connected); count and sample, not load everything (about 12 requests).
+- **Limit:** are.na lists at most 10,000 results, so a very heavy user (Kim: 10,000 images since mid-October) sees "More than 10,000" and images from recent weeks only.
+- Checked with a stubbed sign-in against real public data. **Not checked:** real sign-in round trip (live page only), sending, the Sent screen.
 
 ## Next
 
-**Kim looks at phase 1 and commits.** Then phase 2 of §13.4 (Welcome and Arriving), after asking Kim. One phase at a time. The older items still stand: alt text double space after "snow," (fix its test too), Opus review of `drift.js`, 16:9 video loop download, ship list (§10), and **swapping `POST_CHANNEL` for `midwintering` last**.
+**Kim looks at phase 2.** Then phase 3 of §13.4 (Looking back and Coming year), after asking Kim. The older items still stand: alt text double space after "snow," (fix its test too), Opus review of `drift.js`, 16:9 video loop download, ship list (§10), and **swapping `POST_CHANNEL` for `midwintering` last**.
 
 ## Rules and gotchas
 

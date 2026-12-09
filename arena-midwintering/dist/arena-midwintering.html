@@ -17,6 +17,8 @@
                             Plan: arena-midwintering-build-plan.md
     Flow phase 1 (9 Dec 2026) — Full-screen shell and ten screens (plan §13): light header, bottom bar
                             with Back, dots and Continue. Footer only on Sent.
+    Flow phase 2 (9 Dec 2026) — Welcome signs in first; Arriving gathers this year’s images and fades them
+                            in and out. Own sizes and timings in tokens.css.
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
@@ -1475,7 +1477,34 @@
 
 </style>
 <style>
-/* Tool-local layout only. Everything else comes from shared/ui. */
+/* Midwintering's own tokens: sizes and timings. Colours, spacing and fonts come from shared/ui/tokens.css.
+   Change the feel of the experience here; styles.css only refers to these. */
+:root {
+  --mw-column: 760px;                 /* width of the screen's content */
+  --mw-title: 700 44px/52px var(--font-sans);
+  --mw-title-small: 700 34px/40px var(--font-sans);
+  --mw-lede: 400 20px/30px var(--font-sans);
+  --mw-dot-target: 24px;              /* the clickable area round each stepper dot */
+
+  --mw-screen-fade: 0.9s;
+
+  /* Arriving: the intro lines */
+  --mw-line-first: 0.4s;
+  --mw-line-gap: 2.4s;
+  --mw-line-fade: 1.5s;
+
+  /* Arriving: images fading up at random places */
+  --mw-tile-min: 64px;
+  --mw-tile-max: 180px;
+  --mw-tile-time-min: 7s;
+  --mw-tile-time-max: 14s;
+  --mw-tile-delay-max: 6s;
+  --mw-tile-peak: 0.55;               /* how solid an image gets */
+}
+
+</style>
+<style>
+/* Tool-local layout only. Components and colours come from shared/ui; sizes and timings from tokens.css. */
 * { box-sizing: border-box; }
 
 body {
@@ -1520,6 +1549,7 @@ body {
   grid-template-columns: minmax(0, 1fr);
 }
 .stage__main {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -1528,7 +1558,7 @@ body {
 /* Auto margins centre a short screen and let a tall one scroll from the top. */
 .step-pane {
   width: 100%;
-  max-width: 760px;
+  max-width: var(--mw-column);
   margin: auto;
   display: flex;
   flex-direction: column;
@@ -1536,13 +1566,13 @@ body {
   min-width: 0;
 }
 .step-pane > * { flex-shrink: 0; }
-.step-pane.is-entering { animation: screen-fade 0.9s ease; }
+.step-pane.is-entering { animation: screen-fade var(--mw-screen-fade) ease; }
 @keyframes screen-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .step-pane.is-entering { animation: none; } }
 
 .step-pane h1 {
   margin: 0;
-  font: 700 44px/52px var(--font-sans);
+  font: var(--mw-title);
   letter-spacing: -0.01em;
   color: var(--text-heading);
   text-wrap: balance;
@@ -1553,7 +1583,7 @@ body {
   color: var(--text-heading);
 }
 .step-pane > p { margin: 0; }
-.step-pane .lede { max-width: 34em; font: 400 20px/30px var(--font-sans); }
+.step-pane .lede { max-width: 34em; font: var(--mw-lede); }
 .flow-placeholder { font-style: italic; }
 .flow-credits { margin-top: var(--space-4); }
 
@@ -1574,8 +1604,8 @@ body {
 
 /* The shared Stepper, laid on its side as dots (labels are in each dot's title and aria-label). */
 .flow-dots .atk-stepper { flex-direction: row; }
-.flow-dots .atk-stepper::before { left: 12px; right: 12px; top: 50%; bottom: auto; width: auto; height: 1px; }
-.flow-dots .atk-stepper__item { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; cursor: pointer; }
+.flow-dots .atk-stepper::before { left: calc(var(--mw-dot-target) / 2); right: calc(var(--mw-dot-target) / 2); top: 50%; bottom: auto; width: auto; height: 1px; }
+.flow-dots .atk-stepper__item { display: flex; align-items: center; justify-content: center; width: var(--mw-dot-target); height: var(--mw-dot-target); padding: 0; cursor: pointer; }
 .flow-dots .atk-stepper__track { padding: 0; }
 .flow-dots .atk-stepper__dot { display: block; }
 .flow-dots .atk-stepper__body { display: none; }
@@ -1663,7 +1693,45 @@ body {
   .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; }
   .pick-chosen { grid-template-columns: minmax(0, 1fr); }
-  .step-pane h1 { font-size: 34px; line-height: 40px; }
+  .step-pane h1 { font: var(--mw-title-small); }
+}
+
+/* Welcome */
+.welcome-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* Arriving. The words sit on the plain page colour, above the images, so they stay readable. */
+.arrive__scatter { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.arrive__words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: fit-content;
+  padding: var(--space-3);
+  background: var(--surface-page);
+}
+.arrive__words p { margin: 0; }
+.arrive__line {
+  animation: screen-fade var(--mw-line-fade) ease backwards;
+  animation-delay: calc(var(--mw-line-first) + var(--line) * var(--mw-line-gap));
+}
+.arrive__tile {
+  --size: calc(var(--mw-tile-min) + var(--r-size) * (var(--mw-tile-max) - var(--mw-tile-min)));
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  left: calc(var(--r-x) * (100% - var(--size)));
+  top: calc(var(--r-y) * (100% - var(--size)));
+  object-fit: contain;
+  opacity: 0;
+  animation: tile-breathe calc(var(--mw-tile-time-min) + var(--r-time) * (var(--mw-tile-time-max) - var(--mw-tile-time-min))) ease-in-out infinite;
+  animation-delay: calc(var(--r-delay) * var(--mw-tile-delay-max));
+}
+@keyframes tile-breathe { 0%, 100% { opacity: 0; } 45%, 55% { opacity: var(--mw-tile-peak); } }
+/* Still version: everything is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .arrive__line { animation: none; }
+  .arrive__tile { animation: none; opacity: var(--mw-tile-peak); }
 }
 
 /* Wish and post */
@@ -5094,13 +5162,163 @@ function nextScreen(id, state) {
   return next < SCREENS.length && screenIsOpen(next, state) ? SCREENS[next].id : null;
 }
 
-// Back from signing in: to Ready to send if the glimmers came back with the person, otherwise the start.
-const screenAfterSignIn = (restored) => (restored ? 'ready' : 'welcome');
+// Back from signing in: to Ready to send if the glimmers came back with the person. Otherwise on to Arriving
+// if it worked, or back to Welcome if it didn't.
+function screenAfterSignIn(restored, connected = false) {
+  if (restored) return 'ready';
+  return connected ? 'arriving' : 'welcome';
+}
+
+</script>
+<script>
+// year.js: gathers a spread of the person's own images from the last twelve months, for Arriving (and later Looking back).
+// Pure: the caller does the fetching.
+//
+// are.na has no "since this date" filter on a user's contents, so with the list newest first this looks for the last
+// page that still has recent images (a binary search, about 7 requests at most), then samples pages evenly up to it.
+// That gives an exact count and images from across the whole year, not only the latest few weeks.
+
+const YEAR_PAGES = { per: 100, maxPages: 100, samples: 6 };   // maxPages × per = are.na's 10,000 result limit
+
+function yearAgo(now = new Date()) {
+  const d = new Date(now);
+  d.setFullYear(d.getFullYear() - 1);
+  return d;
+}
+
+// The shape the scatter needs, from an image block; null for anything without a picture.
+function yearImage(block) {
+  const src = block?.image?.small?.src || block?.image?.src;
+  return src ? { id: block.id, src, title: block.title || '' } : null;
+}
+
+// Up to `n` page numbers spread evenly from 1 to `last`, both ends included.
+function samplePages(last, n) {
+  if (last <= n) return Array.from({ length: last }, (_, i) => i + 1);
+  return Array.from({ length: n }, (_, i) => Math.round(1 + (i * (last - 1)) / (n - 1)));
+}
+
+// fetchPage(page) → { items, totalPages }, newest first. onProgress(images) fires as pages arrive.
+// Resolves to { images, count, capped }; capped means there are more than are.na will list.
+async function gatherYear({ fetchPage, since, onProgress = () => {}, isCancelled = () => false, per = YEAR_PAGES.per, maxPages = YEAR_PAGES.maxPages, samples = YEAR_PAGES.samples }) {
+  const cutoff = since.getTime();
+  const pages = new Map();   // page number → its recent blocks
+  let totalPages = 1;
+
+  const collected = () => [...pages.keys()].sort((a, b) => a - b).flatMap(p => pages.get(p)).map(yearImage).filter(Boolean);
+
+  async function recent(page) {
+    if (pages.has(page)) return pages.get(page);
+    const res = await fetchPage(page);
+    if (page === 1) totalPages = Math.max(1, Math.min(res.totalPages || 1, maxPages));
+    const list = (res.items || []).filter(b => Date.parse(b.created_at) >= cutoff);
+    pages.set(page, list);
+    if (!isCancelled()) onProgress(collected());
+    return list;
+  }
+
+  const first = await recent(1);
+  let last = 1;
+  if (first.length >= per) {
+    let hi = totalPages;
+    while (last < hi && !isCancelled()) {
+      const mid = Math.ceil((last + hi) / 2);
+      if ((await recent(mid)).length) last = mid;
+      else hi = mid - 1;
+    }
+  }
+  const onLast = (await recent(last)).length;
+
+  for (const page of samplePages(last, samples)) {
+    if (isCancelled()) break;
+    await recent(page);
+  }
+
+  return {
+    images: collected(),
+    count: first.length ? (last - 1) * per + onLast : 0,
+    capped: last === maxPages && onLast >= per,
+  };
+}
+
+// What Arriving says under its three lines.
+function yearStatus({ status, images = [], count = 0, capped = false }) {
+  if (status === 'signed-out') return 'Sign in on the first screen to see your own year here.';
+  if (status === 'error') return 'We couldn’t gather your images just now. You can carry on without them.';
+  if (status !== 'done') return images.length ? `Gathering your year… ${images.length} images so far` : 'Gathering your year…';
+  if (!count) return 'No images added this year. That’s all right.';
+  if (count === 1) return 'One image from your year.';
+  return `${capped ? 'More than ' : ''}${count.toLocaleString('en-GB')} images from your year.`;
+}
+
+</script>
+<script>
+// arriving.js: the Arriving screen's DOM: three lines that fade in, a status line, and the person's images
+// fading up at random places. All looks and timings are in styles.css and tokens.css; this only hands CSS
+// random numbers from 0 to 1 (--r-x, --r-y, --r-size, --r-time, --r-delay).
+//
+//   createArriving({ lines }) → { element, setImages(list), setStatus(text), destroy() }
+const SCATTER_SLOTS = 12;
+
+function createArriving({ lines }) {
+  const element = document.createElement('div');
+  element.className = 'arrive';
+  const scatter = document.createElement('div');
+  scatter.className = 'arrive__scatter';
+  scatter.setAttribute('aria-hidden', 'true');   // decoration; the status line carries the news
+  const words = document.createElement('div');
+  words.className = 'arrive__words';
+  lines.forEach((line, i) => {
+    const p = document.createElement('p');
+    p.className = 'lede arrive__line';
+    p.style.setProperty('--line', i);
+    p.textContent = line;
+    words.append(p);
+  });
+  const status = document.createElement('p');
+  status.className = 'muted arrive__line';
+  status.style.setProperty('--line', lines.length);
+  words.append(status);
+  element.append(scatter, words);
+
+  let images = [];
+  let next = 0;
+
+  // A new picture and a new place, set while the tile is invisible.
+  function place(tile) {
+    const image = images[next++ % images.length];
+    tile.src = image.src;
+    for (const name of ['--r-x', '--r-y', '--r-size']) tile.style.setProperty(name, Math.random().toFixed(3));
+  }
+
+  function addTile() {
+    const tile = document.createElement('img');
+    tile.className = 'arrive__tile';
+    tile.alt = '';
+    tile.referrerPolicy = 'no-referrer';
+    tile.style.setProperty('--r-time', Math.random().toFixed(3));
+    tile.style.setProperty('--r-delay', Math.random().toFixed(3));
+    tile.addEventListener('animationiteration', () => place(tile));
+    place(tile);
+    scatter.append(tile);
+  }
+
+  return {
+    element,
+    setStatus(text) { status.textContent = text; },
+    // The list grows as pages arrive; tiles are added until there are enough, then simply draw from it.
+    setImages(list) {
+      images = list;
+      while (images.length && scatter.children.length < Math.min(SCATTER_SLOTS, images.length)) addTile();
+    },
+    destroy() { element.remove(); },
+  };
+}
 
 </script>
 <script>
 // app.js: the arena-midwintering experience: one full-window stage, ten screens (flow.js, plan §13).
-// Built: Your image, Stars, Your wish, Ready to send and Sent. The other screens are placeholders.
+// Built: Welcome, Arriving, Your image, Stars, Your wish, Ready to send and Sent. The others are placeholders.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
@@ -5125,6 +5343,7 @@ const screenAfterSignIn = (restored) => (restored ? 'ready' : 'welcome');
     posted:      null,    // { url, channelTitle } once posted
     screen:      'welcome',
     furthest:    0,       // index of the furthest screen reached
+    year:        { status: 'idle', images: [], count: 0, capped: false },   // this year's images, for Arriving
     paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
 
@@ -5249,22 +5468,82 @@ const screenAfterSignIn = (restored) => (restored ? 'ready' : 'welcome');
   /* ── Screens not built yet: the mockup's text, as placeholders ── */
   const toBeBuilt = () => h('p', { className: 'muted flow-placeholder' }, 'This screen is still being made.');
 
+  // Signing in comes first. Someone who'd rather not can still carry on, and use a pasted block later.
   function screenWelcome() {
-    return { content: [
+    const user = auth.getUser();
+    const live = isRegisteredPage(location);
+    const content = [
       h('h1', null, 'Midwintering'),
       h('p', { className: 'lede' }, 'A small ritual for the turning year, made from your are.na.'),
       h('p', null, 'It takes about ten minutes. Find somewhere quiet, and a moment when you won’t be interrupted.'),
       h('p', { className: 'muted' }, 'Only the wish you choose to share is posted.'),
-    ], action: continueAction() };
+    ];
+    if (user) {
+      content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
+      return { content, action: continueAction() };
+    }
+    const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Carry on without signing in' });
+    onwards.addEventListener('click', (e) => { e.preventDefault(); advance(); });
+    content.push(h('div', { className: 'welcome-more' }, [
+      live ? ATK.Button({ variant: 'secondary', children: 'Use an access token', onClick: openConnect }) : null,
+      onwards,
+    ].filter(Boolean)));
+    return { content, action: { label: live ? 'Sign in with are.na' : 'Use an access token', onClick: live ? signIn : openConnect } };
+  }
+
+  /* ── Arriving: the year gathers behind three lines ────────── */
+  let arriving = null;     // the view, while Arriving is on screen
+  let yearGen = 0;         // drops results that belong to someone who has since signed out
+
+  const yearDone = () => S.year.status !== 'loading';
+
+  function showYear() {
+    if (!arriving) return;
+    const status = auth.getUser() ? S.year.status : 'signed-out';
+    arriving.setImages(S.year.images);
+    arriving.setStatus(yearStatus({ ...S.year, status }));
+    setPrimary({ ...continueAction('Begin'), disabled: !yearDone() });
+  }
+
+  // Updates the screen in place, so the lines and images aren't restarted by a redraw.
+  async function loadYear() {
+    const user = auth.getUser();
+    if (!user || S.year.status !== 'idle') return;
+    const gen = ++yearGen;
+    S.year = { status: 'loading', images: [], count: 0, capped: false };
+    try {
+      const result = await gatherYear({
+        since: yearAgo(),
+        isCancelled: () => gen !== yearGen,
+        onProgress: (images) => { S.year.images = images; showYear(); },
+        fetchPage: async (page) => {
+          const body = await client.request(`/users/${encodeURIComponent(user.id)}/contents`, { type: 'Image', sort: 'created_at_desc', per: YEAR_PAGES.per, page });
+          return { items: body?.data || [], totalPages: body?.meta?.total_pages };
+        },
+      });
+      if (gen !== yearGen) return;
+      S.year = { status: 'done', ...result };
+    } catch (err) {
+      if (gen !== yearGen) return;
+      console.warn('arena-midwintering: couldn’t gather this year’s images', err);
+      S.year = { ...S.year, status: 'error' };
+    }
+    showYear();
+  }
+
+  function forgetYear() {
+    yearGen++;
+    S.year = { status: 'idle', images: [], count: 0, capped: false };
   }
 
   function screenArriving() {
-    return { content: [
-      h('p', { className: 'lede' }, 'The ground is cold, and the year is nearly done.'),
-      h('p', { className: 'lede' }, 'The days are short, but the light is coming back.'),
-      h('p', { className: 'lede' }, 'Let’s look at what this year gave you.'),
-      toBeBuilt(),
-    ], action: continueAction('Begin') };
+    arriving = createArriving({ lines: [
+      'The ground is cold, and the year is nearly done.',
+      'The days are short, but the light is coming back.',
+      'Let’s look at what this year gave you.',
+    ] });
+    loadYear();
+    return { content: [arriving.element], action: continueAction('Begin') };
   }
 
   function screenLookingBack() {
@@ -5923,7 +6202,7 @@ const screenAfterSignIn = (restored) => (restored ? 'ready' : 'welcome');
     }
   }
 
-  // Comes back from are.na: restore the glimmers, then finish the exchange. Any failure still returns to Ready to send.
+  // Comes back from are.na: restore any glimmers, then finish the exchange. With glimmers, even a failure returns to Ready to send.
   async function finishSignIn(callback) {
     const pending = takePending(sessionStorage);
     try { history.replaceState(null, '', location.pathname); } catch (err) { /* a sandboxed frame may refuse */ }
@@ -5944,7 +6223,8 @@ const screenAfterSignIn = (restored) => (restored ? 'ready' : 'welcome');
       } catch (err) { failure = err; }
     }
     if (failure) ATK.Toast.show({ message: describeSignInError(failure), variant: 'warning', duration: 8000 });
-    if (restored) show(screenAfterSignIn(true));
+    const next = screenAfterSignIn(restored, !failure);
+    if (next !== S.screen) show(next);
   }
 
   /* ── Render ───────────────────────────────────────────────── */
@@ -5959,9 +6239,12 @@ const screenAfterSignIn = (restored) => (restored ? 'ready' : 'welcome');
   function render() {
     renderCount++;
     stopGlimmers();
+    arriving?.destroy();
+    arriving = null;
     const { content, action } = SCREEN_VIEWS[S.screen]();
     els.pane.replaceChildren(...content);
     renderBar(action);
+    showYear();
     crumbHere.textContent = SCREENS[screenIndex(S.screen)].label;
     // Fade in only when the screen changes, not when it redraws. CSS turns the fade off for reduced motion.
     if (S.screen !== shownScreen) {
@@ -5981,7 +6264,13 @@ const screenAfterSignIn = (restored) => (restored ? 'ready' : 'welcome');
   const auth = createAuthStep({
     client,
     storageKey: TOKEN_KEY,   // midwintering's own key; the toolkit's arena_toolkit_pat is left alone
-    onChange: (user) => { account.setUser(user); postChannel = null; if (user) closeConnect(); if (onScreen('ready') && !S.posting) render(); },
+    onChange: (user) => {
+      account.setUser(user);
+      postChannel = null;
+      forgetYear();
+      if (user) closeConnect();
+      if (onScreen('welcome') || onScreen('arriving') || (onScreen('ready') && !S.posting)) render();
+    },
   });
 
   function openConnect() {
