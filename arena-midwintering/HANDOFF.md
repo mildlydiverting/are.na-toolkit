@@ -14,6 +14,8 @@ Branch **`midwintering-flow`** (off `main`). Kim commits and pushes; on 9 Dec th
 - Stars: `stars-ritual.js`. Sent: glimmers, downloads, writing as Markdown, credits.
 - **Kim's rule (9 Dec): styles and tokens stay separate.** Sizes and timings in `src/tokens.css`, looks in `src/styles.css`; JS only passes CSS random numbers. `shared/ui/` untouched.
 
+**Review batches (from 12 Dec):** work follows `REVIEW-2026-12-11.md` in five batches. Batch 1 done: `channels.js` (the 19 fallback channels; `?check=channels` on the built page tests them), `src/fallback.js`, signed-out people get six random images and "Show me others". Worker CORS: `wrangler.toml` now lists port 8001 too, but **not deployed**.
+
 **All wording is listed in `COPY.md`** for Kim to edit; Claude then applies the edits to the code (the document doesn't drive the tool yet).
 
 ## For Kim to check (choices made without asking)

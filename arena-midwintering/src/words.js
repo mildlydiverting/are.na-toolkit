@@ -13,7 +13,7 @@ export const WORDS_COPY = Object.freeze({
   tooLong: `That’s more than ${REFLECTION.max.toLocaleString('en-GB')} characters. Try a shorter piece.`,
   busy: 'A lot of words have been asked for just now. Wait a moment, then try again.',
   notAllowed: 'This page can’t reach the word service.',
-  offline: 'The word service couldn’t be reached. Check your connection, then try again.',
+  offline: 'The word service couldn’t be reached. It may be down, or your connection may be. Try again in a moment.',
   unavailable: 'The word service is having trouble just now. Try again in a moment.',
   unexpected: 'The word service sent back something unexpected. Try again.',
   notConfigured: 'The word service hasn’t been set up on this page.',

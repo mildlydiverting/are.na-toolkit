@@ -116,3 +116,6 @@ Moved without changing logic; each module's tests went with it.
 
 - Kim said keep going (remote, big issues only). Writing screens, words and image search, Stars ritual, wish reassurance and Sent, each committed. 704 tests pass; `dist/` rebuilt; `docs/` untouched; not pushed.
 
+### Review batch 1 (12 Dec)
+
+- `channels.js` (19 channels), `src/fallback.js` and tests; signed-out Your image shows six random images with Show me others; word-service offline message reworded; `wrangler.toml` allows port 8001 (not deployed). `?check=channels` found 17 of 19 fine; 2026-in-review (1 image in 104 blocks) and 2026-new-year-s-resolutions (3 in 307) are almost all non-image. Checker first treated "closed" channels as private: fixed. Tests pass; `dist/` rebuilt; `docs/` untouched.

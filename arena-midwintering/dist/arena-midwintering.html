@@ -26,6 +26,8 @@
     Flow phase 5 (9 Dec 2026) — Stars fills the screen: the words, phrases, breaths, then Continue.
     Flow phases 6–7 (9 Dec 2026) — Reassurance on the wish screens; Sent keeps your glimmers and writing;
                             you can finish without sending.
+    Review batch 1 (12 Dec 2026) — People who aren't signed in get random images from the public channels
+                            in channels.js, read-only.
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
@@ -5589,7 +5591,7 @@ const WORDS_COPY = Object.freeze({
   tooLong: `That’s more than ${REFLECTION.max.toLocaleString('en-GB')} characters. Try a shorter piece.`,
   busy: 'A lot of words have been asked for just now. Wait a moment, then try again.',
   notAllowed: 'This page can’t reach the word service.',
-  offline: 'The word service couldn’t be reached. Check your connection, then try again.',
+  offline: 'The word service couldn’t be reached. It may be down, or your connection may be. Try again in a moment.',
   unavailable: 'The word service is having trouble just now. Try again in a moment.',
   unexpected: 'The word service sent back something unexpected. Try again.',
   notConfigured: 'The word service hasn’t been set up on this page.',
@@ -5855,6 +5857,118 @@ async function searchWordImages(client, words, {
 
 </script>
 <script>
+// channels.js: the public are.na channels that people who aren't signed in get their images from.
+//
+// HOW TO CHANGE THEM
+//   1. Add, remove or reorder the links below. One link per line, in quotes, with a comma at the end.
+//      The links are treated as one pool, in no particular order.
+//   2. Use public channels only, and ones that have images in them.
+//   3. Rebuild: in the arena-midwintering folder, run   node build.js
+//   4. To check every channel still works, open the built page with ?check=channels on the end
+//      and look in the browser's console.
+//
+// This is a .js file, not .json, only because the build can inline .js files and not .json ones.
+// It is still just a list of links.
+
+const FALLBACK_CHANNELS = [
+  'https://www.are.na/travess-smalley/2026-in-review',
+  'https://www.are.na/yenny-shim/sedimentary-aesthetic',
+  'https://www.are.na/adolfo-alvarez-dumont/archaelogy',
+  'https://www.are.na/marcie-lacerte/vintage-chinese-ephemera',
+  'https://www.are.na/elliott-cost/public-domain-clouds',
+  'https://www.are.na/noona-paul/ad-landscape-nature',
+  'https://www.are.na/sleepy-revelations/cycles-seasons-spirals',
+  'https://www.are.na/kim-plowright/nature-jfovzsfqxk4',
+  'https://www.are.na/hugh-man/landscape-j2v8_fzaw50',
+  'https://www.are.na/morgan-sutherland/sublime',
+  'https://www.are.na/kat-su/the-sublime--2',
+  'https://www.are.na/ryan-yan/2026-new-year-s-resolutions',
+  'https://www.are.na/oskar-radon/design-2026-bv-ytnsvax8',
+  'https://www.are.na/spencer-dwight/graphic-design-2026-86sj7vd7hui',
+  'https://www.are.na/brixton/beauts',
+  'https://www.are.na/isabelle-cordero/tumblr-type-shit-aesthetic',
+  'https://www.are.na/drew-m-4w0xmb5khf4/sunny-oonoj4iaqws',
+  'https://www.are.na/drake-harris/unnamed-innovation',
+  'https://www.are.na/kim-plowright/chromatic-vwdupl8d0lk',
+];
+
+</script>
+<script>
+// fallback.js: images for people who aren't signed in. A handful drawn at random from the public channels
+// listed in ../channels.js. Read-only: nothing here writes to are.na.
+//
+//   channelSlugs(urls)                         → { slugs, invalid }
+//   fetchFallbackImages(client, slugs, count)  → images (the shape imageFromBlock gives)
+//   checkChannels(client, slugs)               → [{ slug, ok, problem?, title?, images? }]
+
+const FALLBACK_COUNT = 6;
+const READABLE = ['public', 'closed'];
+
+// Links in, channel slugs out. Anything that isn't a channel link is reported, not dropped silently.
+function channelSlugs(urls) {
+  const slugs = [], invalid = [];
+  for (const url of urls) {
+    const parsed = parseSourceInput(url);
+    if (parsed.kind === 'channel' && !slugs.includes(parsed.slug)) slugs.push(parsed.slug);
+    else if (parsed.kind !== 'channel') invalid.push(url);
+  }
+  return { slugs, invalid };
+}
+
+const shuffle = (list, rng) => list.map(v => [rng(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+
+// One image from each of `count` different channels, chosen at random. A channel that fails (gone, private,
+// empty) is skipped and the next one tried; `metas` is a Map that remembers what was already fetched.
+// onProgress gets the images so far, so they can appear as they arrive.
+async function fetchFallbackImages(client, slugs, count = FALLBACK_COUNT, {
+  rng = Math.random, exclude = null, metas = new Map(), onProgress = () => {}, isCancelled = () => false,
+} = {}) {
+  const images = [];
+  for (const slug of shuffle(slugs, rng)) {
+    if (images.length >= count || isCancelled()) break;
+    try {
+      if (!metas.has(slug)) metas.set(slug, await fetchChannelMeta(client, slug));
+      const [image] = await fetchChannelImages(client, slug, 1, { rng, meta: metas.get(slug), exclude });
+      images.push(image);
+      onProgress(images.slice());
+    } catch (err) {
+      if (err?.status === 429) throw err;   // slow down; the caller says so
+    }
+  }
+  return images;
+}
+
+// For Kim, after editing channels.js: is each one public, and does it give back an image?
+// Signed out, are.na allows about 30 reads a minute and this makes two per channel, so when it is told to
+// slow down it waits and tries that channel again (`wait` is injectable for tests).
+async function checkChannels(client, slugs, { wait = (ms) => new Promise(r => setTimeout(r, ms)), onResult = () => {} } = {}) {
+  const results = [];
+  for (const slug of slugs) {
+    let result;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const meta = await fetchChannelMeta(client, slug);
+        if (meta.visibility && !READABLE.includes(meta.visibility)) {   // 'closed' is readable by anyone; only adding is limited
+          result = { slug, ok: false, problem: `not public (${meta.visibility})` };
+          break;
+        }
+        const [image] = await fetchChannelImages(client, slug, 1, { meta });
+        result = { slug, ok: true, title: meta.title, images: meta.counts?.contents ?? 0, sample: image.blockUrl };
+        break;
+      } catch (err) {
+        result = { slug, ok: false, problem: err.message };
+        if (err?.status !== 429) break;
+        await wait(20000);
+      }
+    }
+    results.push(result);
+    onResult(result);
+  }
+  return results;
+}
+
+</script>
+<script>
 // stars-ritual.js: what floats over the glimmers on the Stars screen: the three words, phrases from the
 // person's own writing, and a few slow breaths before the prompt turns to the new year.
 //
@@ -5948,6 +6062,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     words:       ['', '', ''],   // three words, from the writing or typed
     wordsFrom:   '',      // the writing the words were made from, so it is only sent once
     search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
+    fallback:    { status: 'idle', images: [] },   // random images for people who aren't signed in
     ownOpen:     false,   // Your image: the "block or channel of your own" section is open
     starsSeen:   false,   // the breaths on Stars have been sat through
     visiting:    false,   // arrived by a bookmark link: just the glimmers, no ritual
@@ -6212,6 +6327,38 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       wordsStatus = { busy: false, message: `${err.message} You can type three words of your own.` };
     }
     wordsView?.();
+  }
+
+  // Signed out: a handful from the public channels in channels.js, read-only. Asking again gives others.
+  const fallbackMetas = new Map();   // channels already looked up, so 'Show me others' costs fewer requests
+  let fallbackGen = 0;
+
+  function forgetFallback() {
+    fallbackGen++;
+    S.fallback = { status: 'idle', images: [] };
+  }
+
+  async function startFallback() {
+    if (auth.getUser() || S.fallback.status === 'loading') return;
+    const gen = ++fallbackGen;
+    const seen = new Set(S.fallback.images.map(b => b.id));   // not the same ones again
+    S.fallback = { status: 'loading', images: [] };
+    const { slugs } = channelSlugs(FALLBACK_CHANNELS);
+    try {
+      const images = await fetchFallbackImages(client, slugs, FALLBACK_COUNT, {
+        metas: fallbackMetas,
+        exclude: seen,
+        isCancelled: () => gen !== fallbackGen,
+        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; if (onScreen('image')) render(); } },
+      });
+      if (gen !== fallbackGen) return;
+      S.fallback = { status: 'done', images };
+    } catch (err) {
+      if (gen !== fallbackGen) return;
+      console.warn('arena-midwintering: couldn’t get images from the public channels', err);
+      S.fallback = { status: 'error', images: S.fallback.images };
+    }
+    if (onScreen('image')) render();
   }
 
   function forgetSearch() {
@@ -6511,7 +6658,10 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     if (fresh) shownSearch = S.search.key;
 
     const words = S.words.map(w => w.trim()).filter(Boolean);
-    const found = S.search.images.map((b, i) => {
+    const signedIn = !!auth.getUser();
+    if (!signedIn && S.fallback.status === 'idle') queueMicrotask(startFallback);
+    const pool = signedIn ? S.search.images : S.fallback.images;
+    const found = pool.map((b, i) => {
       const picked = isChosen(b);
       const tile = h('button', {
         type: 'button', className: `image-tile${picked ? ' is-picked' : ''}`, 'aria-pressed': String(picked),
@@ -6520,9 +6670,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       tile.style.setProperty('--tile', i);
       return tile;
     });
-    const anyPicked = S.search.images.some(isChosen);
+    const anyPicked = pool.some(isChosen);
 
-    const searchNote = !auth.getUser() ? 'Sign in on the first screen to see images for your words.'
+    const searchNote = !signedIn ? (S.fallback.status === 'loading' ? 'Looking for images…' : S.fallback.status === 'error' ? 'Couldn’t reach the public channels just now. You can paste a block or channel of your own below.' : 'A random handful from public channels on are.na.')
       : S.search.status === 'loading' ? 'Looking for images…'
       : S.search.status === 'idle' ? 'Add words on the last screen to see images here.'
       : S.search.message;
@@ -6543,7 +6693,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       ].filter(Boolean)),
     ]);
     // Open it when it is the only way to choose, or is in use.
-    own.open = S.ownOpen || !!S.source || !!S.sourceError || !auth.getUser() || S.search.status === 'error';
+    own.open = S.ownOpen || !!S.source || !!S.sourceError || S.search.status === 'error' || (!signedIn && S.fallback.status === 'error');
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
     const content = [
@@ -6551,6 +6701,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       h('p', { className: 'lede words__lede' }, 'What chimes with you in this moment?'),
       searchNote ? h('p', { className: 'muted words__lede', role: 'status' }, searchNote) : null,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
+      !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
       imageStatus ? ATK.StatusMessage({ tone: 'info', children: imageStatus }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
       S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'view on are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
@@ -7067,10 +7218,22 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       postChannel = null;
       forgetYear();
       forgetSearch();
+      forgetFallback();
       if (user) closeConnect();
       if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || (onScreen('ready') && !S.posting)) render();
     },
   });
+
+  // ?check=channels: is every channel in channels.js still public, and does it give back an image? Reads only.
+  if (new URLSearchParams(location.search).get('check') === 'channels') {
+    const { slugs, invalid } = channelSlugs(FALLBACK_CHANNELS);
+    if (invalid.length) console.warn('channels.js: not channel links:', invalid);
+    console.log(`channels.js: checking ${slugs.length} channels. This takes a minute or so, because are.na limits reads when you aren't signed in.`);
+    checkChannels(client, slugs, { onResult: (r) => console.log(`channels.js: ${r.ok ? 'OK' : 'PROBLEM'} ${r.slug}${r.ok ? ` (${r.images} blocks)` : `: ${r.problem}`}`) }).then((rows) => {
+      const bad = rows.filter(r => !r.ok);
+      console.log(bad.length ? `channels.js: ${bad.length} of ${rows.length} need attention` : `channels.js: all ${rows.length} are public and have images`);
+    });
+  }
 
   function openConnect() {
     if (connectModal) return;

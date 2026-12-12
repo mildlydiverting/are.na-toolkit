@@ -7,7 +7,7 @@ AI_PROVIDER = "mistral"
 FALLBACK_PROVIDER = "cloudflare"
 MISTRAL_MODEL = "mistral-small-latest"
 CLOUDFLARE_MODEL = "@cf/zai-org/glm-4.7-flash"
-ALLOWED_ORIGIN = "https://mildlydiverting.github.io,http://localhost:8000,http://127.0.0.1:8000"
+ALLOWED_ORIGIN = "https://mildlydiverting.github.io,http://localhost:8000,http://127.0.0.1:8000,http://localhost:8001,http://127.0.0.1:8001"
 
 # Workers AI is accessed through the Cloudflare binding; no second API key is needed.
 [ai]

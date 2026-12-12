@@ -74,7 +74,8 @@ When the word service fails, one of these appears (followed by the line above):
 
 - Busy: A lot of words have been asked for just now. Wait a moment, then try again.
 - Not allowed: This page can’t reach the word service.
-- Offline: The word service couldn’t be reached. Check your connection, then try again.
+- Offline: The word service couldn’t be reached. It may be down, or your connection may be. Try again in a moment.
+  - (Changed 12 Dec: the old wording, “Check your connection”, was misleading when the service itself was refusing the page.)
 - Trouble: The word service is having trouble just now. Try again in a moment.
 - Odd reply: The word service sent back something unexpected. Try again.
 - Not set up: The word service hasn’t been set up on this page.
@@ -82,7 +83,11 @@ When the word service fails, one of these appears (followed by the line above):
 ## 5. Your image
 
 - Lede: What chimes with you in this moment?
-- Not signed in: Sign in on the first screen to see images for your words.
+- Signed in, searching: Looking for images…
+- Signed out, a random handful: A random handful from public channels on are.na.
+- Signed out, still looking: Looking for images…
+- Signed out, couldn’t reach the channels: Couldn’t reach the public channels just now. You can paste a block or channel of your own below.
+- Signed out, button to get different ones: Show me others
 - Searching: Looking for images…
 - No words yet: Add words on the last screen to see images here.
 - Nothing found: Nothing came back for those words. Try changing one.

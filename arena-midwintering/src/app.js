@@ -22,6 +22,7 @@
     words:       ['', '', ''],   // three words, from the writing or typed
     wordsFrom:   '',      // the writing the words were made from, so it is only sent once
     search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
+    fallback:    { status: 'idle', images: [] },   // random images for people who aren't signed in
     ownOpen:     false,   // Your image: the "block or channel of your own" section is open
     starsSeen:   false,   // the breaths on Stars have been sat through
     visiting:    false,   // arrived by a bookmark link: just the glimmers, no ritual
@@ -286,6 +287,38 @@
       wordsStatus = { busy: false, message: `${err.message} You can type three words of your own.` };
     }
     wordsView?.();
+  }
+
+  // Signed out: a handful from the public channels in channels.js, read-only. Asking again gives others.
+  const fallbackMetas = new Map();   // channels already looked up, so 'Show me others' costs fewer requests
+  let fallbackGen = 0;
+
+  function forgetFallback() {
+    fallbackGen++;
+    S.fallback = { status: 'idle', images: [] };
+  }
+
+  async function startFallback() {
+    if (auth.getUser() || S.fallback.status === 'loading') return;
+    const gen = ++fallbackGen;
+    const seen = new Set(S.fallback.images.map(b => b.id));   // not the same ones again
+    S.fallback = { status: 'loading', images: [] };
+    const { slugs } = channelSlugs(FALLBACK_CHANNELS);
+    try {
+      const images = await fetchFallbackImages(client, slugs, FALLBACK_COUNT, {
+        metas: fallbackMetas,
+        exclude: seen,
+        isCancelled: () => gen !== fallbackGen,
+        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; if (onScreen('image')) render(); } },
+      });
+      if (gen !== fallbackGen) return;
+      S.fallback = { status: 'done', images };
+    } catch (err) {
+      if (gen !== fallbackGen) return;
+      console.warn('arena-midwintering: couldn’t get images from the public channels', err);
+      S.fallback = { status: 'error', images: S.fallback.images };
+    }
+    if (onScreen('image')) render();
   }
 
   function forgetSearch() {
@@ -585,7 +618,10 @@
     if (fresh) shownSearch = S.search.key;
 
     const words = S.words.map(w => w.trim()).filter(Boolean);
-    const found = S.search.images.map((b, i) => {
+    const signedIn = !!auth.getUser();
+    if (!signedIn && S.fallback.status === 'idle') queueMicrotask(startFallback);
+    const pool = signedIn ? S.search.images : S.fallback.images;
+    const found = pool.map((b, i) => {
       const picked = isChosen(b);
       const tile = h('button', {
         type: 'button', className: `image-tile${picked ? ' is-picked' : ''}`, 'aria-pressed': String(picked),
@@ -594,9 +630,9 @@
       tile.style.setProperty('--tile', i);
       return tile;
     });
-    const anyPicked = S.search.images.some(isChosen);
+    const anyPicked = pool.some(isChosen);
 
-    const searchNote = !auth.getUser() ? 'Sign in on the first screen to see images for your words.'
+    const searchNote = !signedIn ? (S.fallback.status === 'loading' ? 'Looking for images…' : S.fallback.status === 'error' ? 'Couldn’t reach the public channels just now. You can paste a block or channel of your own below.' : 'A random handful from public channels on are.na.')
       : S.search.status === 'loading' ? 'Looking for images…'
       : S.search.status === 'idle' ? 'Add words on the last screen to see images here.'
       : S.search.message;
@@ -617,7 +653,7 @@
       ].filter(Boolean)),
     ]);
     // Open it when it is the only way to choose, or is in use.
-    own.open = S.ownOpen || !!S.source || !!S.sourceError || !auth.getUser() || S.search.status === 'error';
+    own.open = S.ownOpen || !!S.source || !!S.sourceError || S.search.status === 'error' || (!signedIn && S.fallback.status === 'error');
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
     const content = [
@@ -625,6 +661,7 @@
       h('p', { className: 'lede words__lede' }, 'What chimes with you in this moment?'),
       searchNote ? h('p', { className: 'muted words__lede', role: 'status' }, searchNote) : null,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
+      !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
       imageStatus ? ATK.StatusMessage({ tone: 'info', children: imageStatus }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
       S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'view on are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
@@ -1141,10 +1178,22 @@
       postChannel = null;
       forgetYear();
       forgetSearch();
+      forgetFallback();
       if (user) closeConnect();
       if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || (onScreen('ready') && !S.posting)) render();
     },
   });
+
+  // ?check=channels: is every channel in channels.js still public, and does it give back an image? Reads only.
+  if (new URLSearchParams(location.search).get('check') === 'channels') {
+    const { slugs, invalid } = channelSlugs(FALLBACK_CHANNELS);
+    if (invalid.length) console.warn('channels.js: not channel links:', invalid);
+    console.log(`channels.js: checking ${slugs.length} channels. This takes a minute or so, because are.na limits reads when you aren't signed in.`);
+    checkChannels(client, slugs, { onResult: (r) => console.log(`channels.js: ${r.ok ? 'OK' : 'PROBLEM'} ${r.slug}${r.ok ? ` (${r.images} blocks)` : `: ${r.problem}`}`) }).then((rows) => {
+      const bad = rows.filter(r => !r.ok);
+      console.log(bad.length ? `channels.js: ${bad.length} of ${rows.length} need attention` : `channels.js: all ${rows.length} are public and have images`);
+    });
+  }
 
   function openConnect() {
     if (connectModal) return;
