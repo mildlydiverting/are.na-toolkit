@@ -14,6 +14,8 @@ Branch **`midwintering-flow`** (off `main`). Kim commits and pushes; on 9 Dec th
 - Stars: `stars-ritual.js`. Sent: glimmers, downloads, writing as Markdown, credits.
 - **Kim's rule (9 Dec): styles and tokens stay separate.** Sizes and timings in `src/tokens.css`, looks in `src/styles.css`; JS only passes CSS random numbers. `shared/ui/` untouched.
 
+**All wording is listed in `COPY.md`** for Kim to edit; Claude then applies the edits to the code (the document doesn't drive the tool yet).
+
 ## For Kim to check (choices made without asking)
 
 1. Welcome lets people carry on without signing in.
