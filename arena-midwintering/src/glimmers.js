@@ -6,12 +6,13 @@
 // Quiet by design: one requestAnimationFrame loop that stops when the page is hidden or paused, and one
 // debounce timer that is replaced, never stacked. Drift time is accumulated, so resuming carries on from where
 // it stopped with no jump. Plan: arena-midwintering-build-plan.md §6.
+import { paintBackdrop } from './backdrop.js';
 import { driftField, starAt, entranceAlpha, DRIFT } from './drift.js';
 import { ASTERISK_PATH_D, drawChrome } from '../../shared/colour/stars.js';
 
 // entrance: { spread, fade } in seconds, to have the stars arrive softly on screen (files are never affected).
 // credit: 'always', or 'fullscreen' when the page shows its own credit link and the canvas needn't.
-export function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always' }) {
+export function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always', backdrop = 'plain' }) {
   const frame = document.createElement('div');
   frame.className = 'glimmers-frame';
   const canvas = document.createElement('canvas');
@@ -39,6 +40,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
   let font;                  // the UI font, for the credit drawn on the canvas
   let arrived = 0;           // seconds of the entrance so far
   let entering = !!entrance && !paused;
+  let kind = backdrop, image = null, look = {};   // the trial background, screen only
 
   function readTheme() {
     const css = getComputedStyle(document.documentElement);
@@ -46,6 +48,8 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
       bg:  css.getPropertyValue('--surface-page').trim() || '#ffffff',
       ink: css.getPropertyValue('--text-primary').trim() || '#000000',
     };
+    const num = (name, fallback) => parseFloat(css.getPropertyValue(name)) || fallback;
+    look = { bg: theme.bg, tone: num('--mw-backdrop-tone', 0.55), glow: num('--mw-backdrop-glow', 0.4), blurPixels: num('--mw-backdrop-blur-pixels', 16) };
     font = `400 28px ${css.getPropertyValue('--font-sans').trim() || 'Arial, sans-serif'}`;
     draw();
   }
@@ -58,9 +62,10 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
 
   // Paints one frame (background, stars, then logo and URL) at time tt onto any 2D context, w by h in CSS-style units.
   // The live canvas and the PNG export both use it, so they cannot drift apart.
-  function paint(g, w, hh, list, tt, { fading = false, marked = true } = {}) {
+  function paint(g, w, hh, list, tt, { fading = false, marked = true, scenery = false } = {}) {
     g.fillStyle = theme.bg;
     g.fillRect(0, 0, w, hh);
+    if (scenery) paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look });
     const opts = { width: w, height: hh, T: DRIFT.T };
     for (const [i, s] of list.entries()) {
       const p = starAt(s, tt, opts);
@@ -87,7 +92,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
   function draw() {
     if (!width || !height) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paint(ctx, width, height, stars, t, { fading: entering, marked: credit === 'always' || document.fullscreenElement === frame });
+    paint(ctx, width, height, stars, t, { scenery: true, fading: entering, marked: credit === 'always' || document.fullscreenElement === frame });
   }
 
   function frameLoop(now) {
@@ -175,6 +180,8 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
     },
     play()  { this.setPlaying(true); },
     pause() { this.setPlaying(false); },
+    setBackdrop(next) { kind = next; draw(); },
+    setImage(img) { image = img; draw(); },
     setSeed(n) {
       currentSeed = n;
       rebuild();

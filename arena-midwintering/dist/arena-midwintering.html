@@ -1553,6 +1553,9 @@
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;
   --mw-words-fade: 2s;
+  --mw-backdrop-tone: 0.55;           /* trial blur: how far it's pulled back to the page colour (0–1) */
+  --mw-backdrop-blur-pixels: 16;      /* fewer is blurrier */
+  --mw-backdrop-glow: 0.4;            /* trial glow: strength (0–1) */
   --mw-foot-room: 56px;               /* kept clear for the controls and credit */
 
   /* Sent */
@@ -4729,6 +4732,69 @@ function entranceAlpha(index, count, elapsed, { spread, fade }) {
 
 </script>
 <script>
+// backdrop.js: trial backgrounds behind the stars, for Kim to compare (review D14). Screen only: saved files
+// stay plain. Test switch: add ?bg=plain, blur or glow to the address. Delete the losers once one is chosen.
+//
+//   glowSpots(colours, seed) → [{ x, y, r, hex }]   (fractions of the screen; r as a share of the long side)
+//   paintBackdrop(ctx, { kind, image, colours, seed, width, height, look })
+
+const BACKDROPS = ['plain', 'blur', 'glow'];
+
+function glowSpots(colours, seed, count = 5) {
+  const rand = pngRandom(seed);
+  const top = [...colours].sort((a, b) => (b.proportion || 0) - (a.proportion || 0)).slice(0, count);
+  return top.map(c => ({ hex: c.hex, x: rand(), y: rand(), r: 0.3 + rand() * 0.3 }));
+}
+
+// A blur by shrinking the picture to a few pixels and letting the browser smooth it back up. (ctx.filter isn't
+// available in Safari.)
+const small = new WeakMap();
+function shrunk(image, size) {
+  const key = `${size}`;
+  const made = small.get(image);
+  if (made?.key === key) return made.canvas;
+  const canvas = document.createElement('canvas');
+  const scale = size / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height);
+  canvas.width = Math.max(2, Math.round((image.naturalWidth || image.width) * scale));
+  canvas.height = Math.max(2, Math.round((image.naturalHeight || image.height) * scale));
+  const g = canvas.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(image, 0, 0, canvas.width, canvas.height);
+  small.set(image, { key, canvas });
+  return canvas;
+}
+
+// Draws over the already-filled page colour. look = { tone, glow, blurPixels, bg }.
+function paintBackdrop(g, { kind, image, colours, seed, width, height, look }) {
+  if (kind === 'blur' && image) {
+    const src = shrunk(image, look.blurPixels);
+    const scale = Math.max(width / src.width, height / src.height);
+    const w = src.width * scale, h = src.height * scale;
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, (width - w) / 2, (height - h) / 2, w, h);
+    g.globalAlpha = look.tone;            // pulled back towards the page colour, so words stay readable
+    g.fillStyle = look.bg;
+    g.fillRect(0, 0, width, height);
+    g.restore();
+  } else if (kind === 'glow') {
+    g.save();
+    g.globalAlpha = look.glow;
+    for (const s of glowSpots(colours, seed)) {
+      const x = s.x * width, y = s.y * height, r = s.r * Math.max(width, height);
+      const fill = g.createRadialGradient(x, y, 0, x, y, r);
+      fill.addColorStop(0, s.hex);
+      fill.addColorStop(1, `${s.hex}00`);
+      g.fillStyle = fill;
+      g.fillRect(0, 0, width, height);
+    }
+    g.restore();
+  }
+}
+
+</script>
+<script>
 // glimmers.js: the live canvas for arena-midwintering (Phase 3). DOM and canvas only; the motion is in drift.js.
 //
 //   createGlimmers({ colours, seed, blockUrl, label, paused, onFullscreen }) → player
@@ -4740,7 +4806,7 @@ function entranceAlpha(index, count, elapsed, { spread, fade }) {
 
 // entrance: { spread, fade } in seconds, to have the stars arrive softly on screen (files are never affected).
 // credit: 'always', or 'fullscreen' when the page shows its own credit link and the canvas needn't.
-function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always' }) {
+function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always', backdrop = 'plain' }) {
   const frame = document.createElement('div');
   frame.className = 'glimmers-frame';
   const canvas = document.createElement('canvas');
@@ -4768,6 +4834,7 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
   let font;                  // the UI font, for the credit drawn on the canvas
   let arrived = 0;           // seconds of the entrance so far
   let entering = !!entrance && !paused;
+  let kind = backdrop, image = null, look = {};   // the trial background, screen only
 
   function readTheme() {
     const css = getComputedStyle(document.documentElement);
@@ -4775,6 +4842,8 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
       bg:  css.getPropertyValue('--surface-page').trim() || '#ffffff',
       ink: css.getPropertyValue('--text-primary').trim() || '#000000',
     };
+    const num = (name, fallback) => parseFloat(css.getPropertyValue(name)) || fallback;
+    look = { bg: theme.bg, tone: num('--mw-backdrop-tone', 0.55), glow: num('--mw-backdrop-glow', 0.4), blurPixels: num('--mw-backdrop-blur-pixels', 16) };
     font = `400 28px ${css.getPropertyValue('--font-sans').trim() || 'Arial, sans-serif'}`;
     draw();
   }
@@ -4787,9 +4856,10 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
 
   // Paints one frame (background, stars, then logo and URL) at time tt onto any 2D context, w by h in CSS-style units.
   // The live canvas and the PNG export both use it, so they cannot drift apart.
-  function paint(g, w, hh, list, tt, { fading = false, marked = true } = {}) {
+  function paint(g, w, hh, list, tt, { fading = false, marked = true, scenery = false } = {}) {
     g.fillStyle = theme.bg;
     g.fillRect(0, 0, w, hh);
+    if (scenery) paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look });
     const opts = { width: w, height: hh, T: DRIFT.T };
     for (const [i, s] of list.entries()) {
       const p = starAt(s, tt, opts);
@@ -4816,7 +4886,7 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
   function draw() {
     if (!width || !height) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paint(ctx, width, height, stars, t, { fading: entering, marked: credit === 'always' || document.fullscreenElement === frame });
+    paint(ctx, width, height, stars, t, { scenery: true, fading: entering, marked: credit === 'always' || document.fullscreenElement === frame });
   }
 
   function frameLoop(now) {
@@ -4904,6 +4974,8 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
     },
     play()  { this.setPlaying(true); },
     pause() { this.setPlaying(false); },
+    setBackdrop(next) { kind = next; draw(); },
+    setImage(img) { image = img; draw(); },
     setSeed(n) {
       currentSeed = n;
       rebuild();
@@ -6276,6 +6348,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   let glimmersLink = null;                       // its link to the block, relabelled if the title arrives late
   let fullViewCleanup = null;                    // removes the full-view key handler
   let fullView = false;                          // opened from a ?view=full link: the canvas alone, filling the window
+  // Trial only: ?bg=… shows a switch for the Stars backgrounds. Read once, before the address is rewritten.
+  const bgParam = new URLSearchParams(location.search).get('bg');
+  let backdrop = BACKDROPS.includes(bgParam) ? bgParam : 'plain';
 
   /* ── Navigation (the rules are in flow.js) ────────────────── */
   const flowState = () => ({
@@ -7179,6 +7254,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       paused: S.paused,
       entrance: { spread: tokenMs('--mw-star-spread', 8000) / 1000, fade: tokenMs('--mw-star-fade', 4000) / 1000 },
       credit: fullView ? 'always' : 'fullscreen',
+      backdrop,
       onFullscreen: (on) => { if (fsButton) fsButton.textContent = on ? 'Exit full screen' : 'Full screen'; },
     });
     player.element.classList.add('stars-sky');
@@ -7203,7 +7279,18 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       player.element,
       h('div', { className: 'stars-foot' }, [glimmersLink].filter(Boolean)),
     ];
-    const tools = [shuffleButton, fsButton].filter(Boolean);
+    // The picture behind the blur. A bookmark has to fetch it first.
+    if (S.image.img) player.setImage(S.image.img);
+    else if (bgParam !== null && block.original) imageCache.get(block.original).then(img => player.setImage(img)).catch(() => {});
+    let bgButton = null;
+    if (bgParam !== null) {
+      bgButton = ATK.Button({ variant: 'ghost', size: 'sm', children: `Background: ${backdrop}`, onClick: () => {
+        backdrop = BACKDROPS[(BACKDROPS.indexOf(backdrop) + 1) % BACKDROPS.length];
+        player.setBackdrop(backdrop);
+        bgButton.textContent = `Background: ${backdrop}`;
+      } });
+    }
+    const tools = [bgButton, shuffleButton, fsButton].filter(Boolean);
     if (S.visiting) return { content, tools, action: continueAction() };
 
     const ritual = keep(createStarsRitual({
@@ -7652,7 +7739,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       S.image.block = block;
       S.grid = [{ block, busy: false }];
       refreshGlimmersLabels();
-      if (onScreen('image') || (onScreen('ready') && !S.posting)) render();
+      if (onScreen('image') || (onScreen('ready') && !S.posting) || (bgParam !== null && onScreen('stars'))) render();
     } catch (err) {
       console.warn('arena-midwintering: couldn’t read the block for its title', err);
     }

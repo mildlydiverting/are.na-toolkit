@@ -57,6 +57,9 @@
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;
   --mw-words-fade: 2s;
+  --mw-backdrop-tone: 0.55;           /* trial blur: how far it's pulled back to the page colour (0–1) */
+  --mw-backdrop-blur-pixels: 16;      /* fewer is blurrier */
+  --mw-backdrop-glow: 0.4;            /* trial glow: strength (0–1) */
   --mw-foot-room: 56px;               /* kept clear for the controls and credit */
 
   /* Sent */

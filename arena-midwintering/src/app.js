@@ -66,6 +66,9 @@
   let glimmersLink = null;                       // its link to the block, relabelled if the title arrives late
   let fullViewCleanup = null;                    // removes the full-view key handler
   let fullView = false;                          // opened from a ?view=full link: the canvas alone, filling the window
+  // Trial only: ?bg=… shows a switch for the Stars backgrounds. Read once, before the address is rewritten.
+  const bgParam = new URLSearchParams(location.search).get('bg');
+  let backdrop = BACKDROPS.includes(bgParam) ? bgParam : 'plain';
 
   /* ── Navigation (the rules are in flow.js) ────────────────── */
   const flowState = () => ({
@@ -969,6 +972,7 @@
       paused: S.paused,
       entrance: { spread: tokenMs('--mw-star-spread', 8000) / 1000, fade: tokenMs('--mw-star-fade', 4000) / 1000 },
       credit: fullView ? 'always' : 'fullscreen',
+      backdrop,
       onFullscreen: (on) => { if (fsButton) fsButton.textContent = on ? 'Exit full screen' : 'Full screen'; },
     });
     player.element.classList.add('stars-sky');
@@ -993,7 +997,18 @@
       player.element,
       h('div', { className: 'stars-foot' }, [glimmersLink].filter(Boolean)),
     ];
-    const tools = [shuffleButton, fsButton].filter(Boolean);
+    // The picture behind the blur. A bookmark has to fetch it first.
+    if (S.image.img) player.setImage(S.image.img);
+    else if (bgParam !== null && block.original) imageCache.get(block.original).then(img => player.setImage(img)).catch(() => {});
+    let bgButton = null;
+    if (bgParam !== null) {
+      bgButton = ATK.Button({ variant: 'ghost', size: 'sm', children: `Background: ${backdrop}`, onClick: () => {
+        backdrop = BACKDROPS[(BACKDROPS.indexOf(backdrop) + 1) % BACKDROPS.length];
+        player.setBackdrop(backdrop);
+        bgButton.textContent = `Background: ${backdrop}`;
+      } });
+    }
+    const tools = [bgButton, shuffleButton, fsButton].filter(Boolean);
     if (S.visiting) return { content, tools, action: continueAction() };
 
     const ritual = keep(createStarsRitual({
@@ -1442,7 +1457,7 @@
       S.image.block = block;
       S.grid = [{ block, busy: false }];
       refreshGlimmersLabels();
-      if (onScreen('image') || (onScreen('ready') && !S.posting)) render();
+      if (onScreen('image') || (onScreen('ready') && !S.posting) || (bgParam !== null && onScreen('stars'))) render();
     } catch (err) {
       console.warn('arena-midwintering: couldn’t read the block for its title', err);
     }
