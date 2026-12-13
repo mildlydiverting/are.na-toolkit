@@ -13,9 +13,9 @@ export function drawLogoOnCanvas(ctx, x, y, w, h, colour) {
   ctx.restore();
 }
 
-export function drawChrome(ctx, blockUrl, logoX, logoY, logoW, logoH, logoColour, textColour) {
+export function drawChrome(ctx, blockUrl, logoX, logoY, logoW, logoH, logoColour, textColour, font = '400 28px Karla, sans-serif') {
   drawLogoOnCanvas(ctx, logoX, logoY, logoW, logoH, logoColour || '#000000');
-  ctx.font = '400 28px Karla, sans-serif';
+  ctx.font = font;
   ctx.fillStyle = textColour || '#000000';
   ctx.textBaseline = 'middle';
   ctx.fillText(blockUrl, logoX + logoW + 16, logoY + logoH / 2 - 2);

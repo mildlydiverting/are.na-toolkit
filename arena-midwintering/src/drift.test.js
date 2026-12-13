@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DRIFT, driftField, starAt, copiesFor } from './drift.js';
+import { DRIFT, driftField, starAt, copiesFor, entranceAlpha } from './drift.js';
 
 // 16 colours with different weights, like a real extraction (10 base + 6 semantic).
 const colours = Array.from({ length: 16 }, (_, i) => ({
@@ -170,5 +170,19 @@ describe('odd input', () => {
     const stars = driftField({ colours: [{ hex: '#aa0000', proportion: 1, role: 'Vibrant' }], seed: 1, ...SQUARE });
     expect(stars[0].hex).toBe('#aa0000');
     expect(stars[0].role).toBe('Vibrant');
+  });
+});
+
+describe('entranceAlpha', () => {
+  const timing = { spread: 8, fade: 4 };
+  it('starts with nothing showing and ends with everything', () => {
+    for (let i = 0; i < 16; i++) {
+      expect(entranceAlpha(i, 16, 0, timing)).toBe(0);
+      expect(entranceAlpha(i, 16, 12, timing)).toBe(1);
+    }
+  });
+  it('brings them in at different moments', () => {
+    const at = Array.from({ length: 16 }, (_, i) => entranceAlpha(i, 16, 4, timing));
+    expect(new Set(at).size).toBeGreaterThan(5);
   });
 });

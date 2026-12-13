@@ -109,3 +109,11 @@ export function starAt(star, t, { width, height, T = DRIFT.T }) {
     rotation: star.rot0 + star.wobbleAmp * Math.sin(TAU * star.wobbleCycles * u + star.rot0),
   };
 }
+
+// How solid star `index` of `count` is, `elapsed` seconds after they started appearing: each begins a little
+// after the one before (in a jumbled order, so it isn't far-to-near), then fades up over `fade` seconds.
+export function entranceAlpha(index, count, elapsed, { spread, fade }) {
+  const place = count > 1 ? ((index * 7) % count) / (count - 1) : 0;
+  const k = clamp((elapsed - place * spread) / fade, 0, 1);
+  return k * k * (3 - 2 * k);   // eases in and out
+}

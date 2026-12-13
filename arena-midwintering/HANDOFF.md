@@ -20,6 +20,8 @@ Batch 2 done (13 Dec): Welcome choices give way to Begin, footer text links, pro
 
 Batch 3 done (13 Dec): larger scattered images behind Looking back (signed out: the fallback handful), accumulating prompts, ten words with three shown, images drop in before the question. **The Worker needs redeploying for ten words** (`count` in the request; default stays 3, so the text-to-words spike is unaffected). Question order and the image prompt wording are still open (D7).
 
+Batch 4 done (13 Dec): soft star entrance, one centred ritual block (breaths, words, up to three phrases, prompt; about a minute before Next), Shuffle / Full screen / block credit link at the foot, difficult phrases filtered (`difficult.js`, listed in COPY.md). `drawChrome` takes an optional font; palette unchanged. Pause button removed (Kim's D12): flag for accessibility. Next is batch 5.
+
 **All wording is listed in `COPY.md`** for Kim to edit; Claude then applies the edits to the code (the document doesn't drive the tool yet).
 
 ## For Kim to check (choices made without asking)

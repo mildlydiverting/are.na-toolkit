@@ -937,6 +937,22 @@
   }
 
   // The glimmers fill the screen. Downloads live on Sent.
+  // The are.na mark and the block's address, as on the saved picture, but a link.
+  function creditLink(block) {
+    const url = safeUrl(block.blockUrl);
+    if (!url) return null;
+    const ns = 'http://www.w3.org/2000/svg';
+    const mark = document.createElementNS(ns, 'svg');
+    mark.setAttribute('viewBox', '0 0 13 8');
+    mark.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', LOGO_PATH_D);
+    mark.append(path);
+    const a = h('a', { className: 'stars-credit', href: url, target: '_blank', rel: 'noopener', 'aria-label': viewLabel(block) });
+    a.append(mark, url.replace(/^https?:\/\/(www\.)?/, ''));
+    return a;
+  }
+
   function screenStars() {
     const block = S.image.block;
     let fsButton = null;
@@ -946,20 +962,12 @@
       blockUrl: block.blockUrl,
       label: glimmersLabel(block),
       paused: S.paused,
+      entrance: { spread: tokenMs('--mw-star-spread', 8000) / 1000, fade: tokenMs('--mw-star-fade', 4000) / 1000 },
+      credit: fullView ? 'always' : 'fullscreen',
       onFullscreen: (on) => { if (fsButton) fsButton.textContent = on ? 'Exit full screen' : 'Full screen'; },
     });
     player.element.classList.add('stars-sky');
 
-    // The label says what pressing will do, so no aria-pressed (a changing label and a state would double up).
-    const playButton = ATK.Button({
-      variant: 'ghost', size: 'sm',
-      children: S.paused ? 'Play' : 'Pause',
-      onClick: () => {
-        S.paused = !S.paused;
-        player.setPlaying(!S.paused);
-        playButton.textContent = S.paused ? 'Play' : 'Pause';
-      },
-    });
     const shuffleButton = ATK.Button({
       variant: 'ghost', size: 'sm', children: 'Shuffle',
       onClick: () => { S.seed = Math.floor(Math.random() * 1e9); player.setSeed(S.seed); syncUrl(); },
@@ -967,8 +975,7 @@
     if (document.fullscreenEnabled) {
       fsButton = ATK.Button({ variant: 'ghost', size: 'sm', children: 'Full screen', onClick: () => player.toggleFullscreen() });
     }
-    const another = ATK.Button({ variant: 'ghost', size: 'sm', children: 'Another image', onClick: () => go('image') });
-    glimmersLink = extLink(block.blockUrl, 'view image ↗', viewLabel(block));
+    glimmersLink = creditLink(block);
     if (fullView) {
       addFullViewControls(player, () => {
         S.paused = !S.paused;
@@ -979,13 +986,13 @@
     const content = [
       h('h2', { className: 'visually-hidden' }, 'Your glimmers'),
       player.element,
-      h('div', { className: 'stars-tools' }, [playButton, shuffleButton, fsButton, another, glimmersLink].filter(Boolean)),
+      h('div', { className: 'stars-foot' }, [glimmersLink, h('div', { className: 'stars-tools' }, [shuffleButton, fsButton].filter(Boolean))].filter(Boolean)),
     ];
     if (S.visiting) return { content, action: continueAction() };
 
     const ritual = keep(createStarsRitual({
       words: S.words.map(w => w.trim()).filter(Boolean),
-      phrases: phrasesFrom(S.back),
+      phrases: phrasesFrom(S.back, 3),
       done: S.starsSeen,
       onDone: () => { S.starsSeen = true; if (onScreen('stars')) setPrimary(continueAction()); },
     }));

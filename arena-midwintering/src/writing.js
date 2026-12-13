@@ -1,5 +1,6 @@
 // writing.js: the words around the freewriting. Pure: nudges, phrases to float on the Stars screen, and the
 // file of everything someone wrote. Nudge copy is a first draft for Kim to rewrite.
+import { isDifficult } from './difficult.js';
 
 export const NUDGES = Object.freeze({
   back: [
@@ -34,7 +35,7 @@ export function phrasesFrom(text, max = 6) {
   const phrases = String(text ?? '')
     .split(/[.!?;,:\n]+/)
     .map(p => p.trim().replace(/\s+/g, ' '))
-    .filter(p => { const n = wordCount(p); return n >= 3 && n <= 12; });
+    .filter(p => { const n = wordCount(p); return n >= 3 && n <= 12 && !isDifficult(p); });
   if (phrases.length <= max) return phrases;
   return Array.from({ length: max }, (_, i) => phrases[Math.floor((i * phrases.length) / max)]);
 }

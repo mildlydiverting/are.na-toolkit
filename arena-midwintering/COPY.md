@@ -130,16 +130,24 @@ Search problems:
 
 - Hidden heading (screen readers): Your glimmers
 - Picture description: Glimmers: falling stars in {n} colours from {title}
-- Buttons: Pause / Play, Shuffle, Full screen / Exit full screen, Another image
-- Full-screen hint: Press F or click for full screen. Space plays or pauses.
-- Link: View {title} on are.na (opens in new tab)
+- Credit at the foot (a link): are.na/block/{id}
+- Credit description (screen readers): View {title} on are.na (opens in new tab)
+- Buttons at the foot: Shuffle, Full screen / Exit full screen
+- Full-screen hint (bookmarked full view only): Press F or click for full screen. Space plays or pauses.
 
-What floats over the stars, in order:
+What happens in the middle, in order:
 
-1. Your three words, together.
-2. Phrases from your own writing, drifting by.
-3. A few slow breaths (no words, just pacing).
-4. The closing question: As the year turns, what would you like to carry with you?
+1. The stars arrive softly.
+2. Three slow breaths: Breathe in… / …and out.
+3. Your three words, one after another.
+4. Up to three phrases from your own writing, each drifting in and out once.
+5. The closing question: As the year turns, what would you like to carry with you?
+
+### Phrases that are left out
+
+A phrase isn’t shown if it contains one of these (a * means any ending). This runs in the browser; nothing is sent anywhere. Add or remove freely.
+
+die, died, dies, dying, dead, death*, funeral*, passed away, suicid*, kill*, murder*, cancer*, tumour*, tumor*, diagnos*, chemo*, hospital*, illness*, ill, sick*, pain*, surgery, miscarr*, grief, griev*, mourn*, loss, losing, lost, miss, missed, missing, divorce*, separat*, break-up, breakup, broke up, alone, lonely, loneliness, depress*, anxi*, panic*, stress*, breakdown, burnout, crying, cried, tears, scared, afraid, fear*, hurt*, harm*, abus*, assault*, violen*, attack*, war, wars, genocide, hate*, awful, terrible, horrible, worst, struggl*, hard year, redundan*, fired, debt*, evict*, homeless*, and swear words.
 
 ## 7. Coming year
 

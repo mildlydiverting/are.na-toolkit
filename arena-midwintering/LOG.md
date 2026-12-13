@@ -131,3 +131,7 @@ Moved without changing logic; each module's tests went with it.
 - 13 Dec, after batch 3: image fades now 4s in, 4s hold, 4s out at full strength (Arriving and Looking back; `--mw-tile-step`). Word offers update as a box is cleared; browser drop-down arrow hidden. Live Worker still returned three words on test, so it needs redeploying.
 
 - 13 Dec: scattered images now placed round the edges (`scatterPosition`, some cut off) and start one step apart across the 12s cycle. Arriving and Looking back.
+
+### Review batch 4 (13 Dec)
+
+- Stars appear over about 12s; ritual is one block; credit is a link and the canvas draws its own only full screen and in files (UI font; Areal isn't loaded as a webfont, so Arial unless installed). Difficult-phrase word list. Checked signed out with a faked word service.

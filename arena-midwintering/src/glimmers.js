@@ -6,10 +6,12 @@
 // Quiet by design: one requestAnimationFrame loop that stops when the page is hidden or paused, and one
 // debounce timer that is replaced, never stacked. Drift time is accumulated, so resuming carries on from where
 // it stopped with no jump. Plan: arena-midwintering-build-plan.md §6.
-import { driftField, starAt, DRIFT } from './drift.js';
+import { driftField, starAt, entranceAlpha, DRIFT } from './drift.js';
 import { ASTERISK_PATH_D, drawChrome } from '../../shared/colour/stars.js';
 
-export function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true }) {
+// entrance: { spread, fade } in seconds, to have the stars arrive softly on screen (files are never affected).
+// credit: 'always', or 'fullscreen' when the page shows its own credit link and the canvas needn't.
+export function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always' }) {
   const frame = document.createElement('div');
   frame.className = 'glimmers-frame';
   const canvas = document.createElement('canvas');
@@ -34,6 +36,9 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
   let last = 0;              // timestamp of the previous frame
   let raf = 0;
   let rebuildTimer = 0;
+  let font;                  // the UI font, for the credit drawn on the canvas
+  let arrived = 0;           // seconds of the entrance so far
+  let entering = !!entrance && !paused;
 
   function readTheme() {
     const css = getComputedStyle(document.documentElement);
@@ -41,6 +46,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
       bg:  css.getPropertyValue('--surface-page').trim() || '#ffffff',
       ink: css.getPropertyValue('--text-primary').trim() || '#000000',
     };
+    font = `400 28px ${css.getPropertyValue('--font-sans').trim() || 'Arial, sans-serif'}`;
     draw();
   }
 
@@ -52,13 +58,14 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
 
   // Paints one frame (background, stars, then logo and URL) at time tt onto any 2D context, w by h in CSS-style units.
   // The live canvas and the PNG export both use it, so they cannot drift apart.
-  function paint(g, w, hh, list, tt) {
+  function paint(g, w, hh, list, tt, { fading = false, marked = true } = {}) {
     g.fillStyle = theme.bg;
     g.fillRect(0, 0, w, hh);
     const opts = { width: w, height: hh, T: DRIFT.T };
-    for (const s of list) {
+    for (const [i, s] of list.entries()) {
       const p = starAt(s, tt, opts);
       g.save();
+      if (fading) g.globalAlpha = entranceAlpha(i, list.length, arrived, entrance);
       g.translate(p.x, p.y);
       g.rotate(p.rotation);
       g.scale(s.h / 8, s.h / 8);
@@ -68,25 +75,27 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
       g.restore();
     }
     // Chrome is laid out on palette's 1200 px square, scaled to the short side and kept bottom left.
-    if (!chrome) return;
+    if (!chrome || !marked) return;
     const side = Math.min(w, hh);
     g.save();
     g.translate(0, hh - side);
     g.scale(side / 1200, side / 1200);
-    drawChrome(g, shownUrl, 100, 1110, 65, 40, theme.ink, theme.ink);
+    drawChrome(g, shownUrl, 100, 1110, 65, 40, theme.ink, theme.ink, font);
     g.restore();
   }
 
   function draw() {
     if (!width || !height) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paint(ctx, width, height, stars, t);
+    paint(ctx, width, height, stars, t, { fading: entering, marked: credit === 'always' || document.fullscreenElement === frame });
   }
 
   function frameLoop(now) {
     raf = 0;
     if (!playing || document.hidden) return;
-    t = (t + Math.min(0.1, (now - last) / 1000)) % DRIFT.T;
+    const step = Math.min(0.1, (now - last) / 1000);
+    t = (t + step) % DRIFT.T;
+    if (entering) { arrived += step; entering = arrived < entrance.spread + entrance.fade; }
     last = now;
     draw();
     raf = requestAnimationFrame(frameLoop);
@@ -128,6 +137,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
 
   const onFullscreenChange = () => {
     const on = document.fullscreenElement === frame;
+    draw();
     if (onFullscreen) onFullscreen(on);
   };
   document.addEventListener('fullscreenchange', onFullscreenChange);

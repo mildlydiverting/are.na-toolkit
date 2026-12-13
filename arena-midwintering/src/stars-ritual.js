@@ -1,9 +1,9 @@
-// stars-ritual.js: what floats over the glimmers on the Stars screen: the three words, phrases from the
-// person's own writing, and a few slow breaths before the prompt turns to the new year.
+// stars-ritual.js: what floats over the glimmers on the Stars screen, as one block: a few slow breaths, then
+// the three words one after another, then phrases from the person's own writing, then the closing prompt.
 //
 //   createStarsRitual({ words, phrases, done, onDone }) → { element, destroy() }
 //
-// done: they have sat through it before, so go straight to the closing prompt. Timings are in tokens.css.
+// done: they have sat through it before, so show the words and the prompt at once. Timings are in tokens.css.
 import { tokenMs } from './freewrite.js';
 
 export const CARRY_PROMPT = 'As the year turns, what would you like to carry with you?';
@@ -11,18 +11,21 @@ export const CARRY_PROMPT = 'As the year turns, what would you like to carry wit
 export function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) {
   const element = document.createElement('div');
   element.className = 'ritual';
-  const line = (className, text = '') => {
+  const block = document.createElement('div');
+  block.className = 'ritual__block';
+  element.append(block);
+  const line = (className) => {
     const p = document.createElement('p');
     p.className = className;
-    p.textContent = text;
-    element.append(p);
+    block.append(p);
     return p;
   };
   const wordLine = line('ritual__words');
-  words.forEach((word) => {
+  const spans = words.map((word) => {
     const span = document.createElement('span');
     span.textContent = word;
     wordLine.append(span);
+    return span;
   });
   const phrase = line('ritual__phrase');
   phrase.setAttribute('aria-hidden', 'true');   // their own writing, drifting by
@@ -31,37 +34,46 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
   const timers = new Set();
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-  // Phrases take turns: fade in, rest, fade out.
-  let at = 0;
-  function nextPhrase() {
-    phrase.classList.remove('is-on');
-    later(() => {
-      phrase.textContent = phrases[at++ % phrases.length];
-      phrase.classList.add('is-on');
-      later(nextPhrase, tokenMs('--mw-phrase-every', 7000));
-    }, tokenMs('--mw-phrase-fade', 2500));
-  }
-  if (phrases.length && still) { phrase.textContent = phrases[0]; phrase.classList.add('is-on'); }
-  else if (phrases.length) nextPhrase();
+  const say = (text) => { breath.textContent = text; block.classList.add('is-on'); };
 
   function finish() {
-    breath.textContent = CARRY_PROMPT;
+    phrase.classList.remove('is-on');
+    say(CARRY_PROMPT);
     onDone();
   }
 
-  function breathe(left) {
-    if (!left) return finish();
-    breath.textContent = 'Breathe in…';
+  // Each phrase drifts in and out once.
+  function showPhrases(at) {
+    if (at >= phrases.length) return finish();
+    phrase.textContent = phrases[at];
+    phrase.classList.add('is-on');
     later(() => {
-      breath.textContent = '…and out.';
+      phrase.classList.remove('is-on');
+      later(() => showPhrases(at + 1), tokenMs('--mw-phrase-fade', 2000));
+    }, tokenMs('--mw-phrase-every', 4000));
+  }
+
+  function showWords(at) {
+    if (at >= spans.length) return later(() => showPhrases(0), tokenMs('--mw-word-step', 2000));
+    spans[at].classList.add('is-on');
+    later(() => showWords(at + 1), tokenMs('--mw-word-step', 2000));
+  }
+
+  function breathe(left) {
+    if (!left) { breath.textContent = ''; return showWords(0); }
+    say('Breathe in…');
+    later(() => {
+      say('…and out.');
       later(() => breathe(left - 1), tokenMs('--mw-breath-out', 6000));
     }, tokenMs('--mw-breath-in', 4000));
   }
+
   const count = Number(getComputedStyle(document.documentElement).getPropertyValue('--mw-breaths')) || 3;
-  // With reduced motion there is nothing to wait for.
-  if (done || still) queueMicrotask(finish);
-  else breathe(count);
+  // Seen it, or prefers no motion: nothing to wait for.
+  if (done || still) {
+    spans.forEach(s => s.classList.add('is-on'));
+    queueMicrotask(finish);
+  } else later(() => breathe(count), tokenMs('--mw-breath-start', 5000));   // let the stars arrive first
 
   return { element, destroy() { timers.forEach(clearTimeout); timers.clear(); } };
 }
