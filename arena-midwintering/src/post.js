@@ -11,6 +11,7 @@ export const SOURCE_TITLE = 'midwintering (animated view)';
 export const COPY = {
   wishQuestion: 'What are you wishing or hoping for as the year turns?',
   wishHint: 'Your wish will be posted with your glimmers.',
+  wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',
 };
 

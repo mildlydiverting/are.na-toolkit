@@ -5283,6 +5283,7 @@ const SOURCE_TITLE = 'midwintering (animated view)';
 const COPY = {
   wishQuestion: 'What are you wishing or hoping for as the year turns?',
   wishHint: 'Your wish will be posted with your glimmers.',
+  wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',
 };
 
@@ -7346,10 +7347,10 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       h('div', { className: 'panel' }, [
         h('h2', null, 'Your wish'),
         h('p', { className: 'lede' }, COPY.wishQuestion),
-        h('p', { className: 'muted' }, COPY.wishHint),
+        h('p', { className: 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
         h('div', { className: 'stack' }, [wish, counter]),
-        h('p', { className: 'reassure' }, 'Only this wish will be shared. Nothing else you’ve written goes on are.na.'),
-      ]),
+        auth.getUser() ? h('p', { className: 'reassure' }, 'Only this wish will be shared. Nothing else you’ve written goes on are.na.') : null,
+      ].filter(Boolean)),
     ], action: continueAction() };
   }
 
@@ -7672,7 +7673,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       forgetSearch();
       forgetFallback();
       if (user) { S.signInError = ''; closeConnect(); }
-      if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || (onScreen('ready') && !S.posting)) render();
+      if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || onScreen('wish') || (onScreen('ready') && !S.posting)) render();
     },
   });
 

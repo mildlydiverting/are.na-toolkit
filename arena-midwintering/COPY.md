@@ -175,6 +175,7 @@ Follow-up prompts (same behaviour as Looking back, up to five):
 - Hint: Your wish will be posted with your glimmers.
 - Counter (appears near the limit): {n} of {limit}
 - Reassurance: Only this wish will be shared. Nothing else you’ve written goes on are.na.
+- Signed out, the hint is instead: Your wish won’t be posted. You can save it with your writing at the end. (No reassurance line.)
 
 ## 9. Ready to send
 

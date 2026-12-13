@@ -1063,10 +1063,10 @@
       h('div', { className: 'panel' }, [
         h('h2', null, 'Your wish'),
         h('p', { className: 'lede' }, COPY.wishQuestion),
-        h('p', { className: 'muted' }, COPY.wishHint),
+        h('p', { className: 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
         h('div', { className: 'stack' }, [wish, counter]),
-        h('p', { className: 'reassure' }, 'Only this wish will be shared. Nothing else you’ve written goes on are.na.'),
-      ]),
+        auth.getUser() ? h('p', { className: 'reassure' }, 'Only this wish will be shared. Nothing else you’ve written goes on are.na.') : null,
+      ].filter(Boolean)),
     ], action: continueAction() };
   }
 
@@ -1389,7 +1389,7 @@
       forgetSearch();
       forgetFallback();
       if (user) { S.signInError = ''; closeConnect(); }
-      if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || (onScreen('ready') && !S.posting)) render();
+      if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || onScreen('wish') || (onScreen('ready') && !S.posting)) render();
     },
   });
 
