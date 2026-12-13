@@ -6,7 +6,7 @@
 
 `arena-palette` is a browser tool that draws images from up to four are.na channels (or single blocks), lets you pick one, extracts a colour palette from it, and exports the result. It is part of `are.na-toolkit` (`~/Development/are.na-toolkit/`, public at <https://github.com/mildlydiverting/are.na-toolkit>).
 
-v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplicate-finder: **Source, Pick image, Base palette, Edit, Ramps, Export**. The layout follows the Arena Toolkit design system; none of v1's page layout survives. The live site (`docs/arena-palette.html`) is still v1.32 until v2.0 ships.
+v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplicate-finder: **Source, Pick image, Base palette, Edit, Ramps, Export**. The layout follows the Arena Toolkit design system; none of v1's page layout survives. v2.0 went live on 13 December 2026.
 
 ## State of the build
 
@@ -18,6 +18,8 @@ v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplica
 | 4 Edit | Built. The chosen image with a draggable circle per colour (mouse, touch or arrow keys; rules in `edit.js`, pixel reading in `sample.js`), beside (two thirds to one third) a list to lock, reorder (drag the six-dot handle, or arrow keys on it), remove, add or reset. Locking freezes a colour (no dragging or removing; reordering still works). Locked, changed and added colours survive re-extraction. The row you are on gets a stronger ring round its circle. No typed colour fields. |
 | 5 Ramps | Built. Always on. Settings (closed by default): tones per colour (3–11, default 7), lightest (0.95) and darkest (0.20) lightness, hue rotation (±30°). One ramp per base colour, the extracted colour marked "tone N of M". Click a tone to copy its hex. Hue drift is not in the UI yet. |
 | 6 Export | Built. A PNG preview beside the PNG style list (Bars, Dots, Dots on the image, Stars) and four ticks: Base colours, Semantic palette and Ramps (these apply to every download, all ticked by default) and Background (PNG only, the theme's page colour). A Download PNG button sits under the ticks. Then the source block with a copy-link icon, colour searches, and three download columns at the foot (PNG, SVG, hex, RGB, HSL, CSS, ASE, GPL, Procreate, Simple Colour Palette JSON, Copy all hex). ASE's base group is named "arena block {id}". |
+
+**Signing in and adding to are.na.** Palette has its own are.na app (client ID in `app.js`; redirect address is the live page, so sign-in only works there; elsewhere, connect a token). `shared/api/oauth.js` is the sign-in (copied from Midwintering, settings passed in) and `shared/widgets/auth-step.js` keeps the token under `arena_palette_token`. Export has "Add to are.na": pick one of your channels or paste one (shared channel finder; Source boxes use it too once connected), review, press Add (`post.js`: presign, upload the PNG, create the block). Work in progress is held in sessionStorage during the sign-in redirect.
 
 Saved in localStorage: sources, token (only while "Remember token" is ticked), extraction settings, and the theme (Neutral by default). v1's saved values are migrated once.
 

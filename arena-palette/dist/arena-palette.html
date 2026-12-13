@@ -16,16 +16,15 @@
 <meta name="twitter:description" content="Generate colour palettes from images pulled from your favourite are.na channels. Export as hex, .ase, CSS, GIMP or Procreate palettes, or fancy PNGs.">
 <meta name="twitter:image"       content="https://mildlydiverting.github.io/are.na-toolkit/arena-palette.jpg">
 <!--
-  arena-palette v2.0 (in progress)
+  arena-palette v2.0
   ──────────────────────────────────────────────────────────────────
   Changelog:
 
-    v2.0 (in progress) — Rebuilt as a six-step wizard (Source, Pick image, Base palette,
-                         Edit, Ramps, Export) on the toolkit design system. Plan:
-                         _notes/arena-palette-notes/arena-palette-v2-build-plan.md
-                         Built so far: Source, Pick image (refresh/lock), Base palette, Ramps (OKLCH,
-                         culori 4.0.2), Export with Base only / Base + ramps. To do: Edit step, PNG
-                         renderers for ramps, colour-search links, release.
+    v2.0 (2026-12-13) — Rebuilt as a six-step wizard (Source, Pick image, Base palette,
+                         Edit, Ramps, Export) on the toolkit design system. Drag circles on
+                         the image to pick colours; OKLCH ramps; PNG, SVG, text and palette
+                         file downloads; colour searches; sign in with are.na and add the
+                         palette to a channel.
 
     v1.31 (2026-05-27) — Fix colour name lookup in all export functions (#-prefix
                          mismatch). Move theme toggle to fixed top-right corner.
@@ -1556,6 +1555,43 @@
 
 </style>
 <style>
+.atk-finder { position: relative; }
+.atk-finder .atk-input { width: 100%; }
+.atk-finder__panel {
+  margin-top: var(--space-1);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm, 3px);
+  background: var(--surface-card);
+}
+.atk-finder__rows { max-height: 40vh; overflow-y: auto; display: flex; flex-direction: column; }
+.atk-finder__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-card);
+  cursor: pointer;
+}
+.atk-finder__row:hover, .atk-finder__row.is-active { background: var(--surface-sunken); }
+.atk-finder__row.is-active { outline: 2px solid var(--accent-focus); outline-offset: -2px; }
+.atk-finder__row.is-disabled { opacity: 0.5; cursor: not-allowed; }
+.atk-finder__row.is-disabled:hover { background: none; }
+.atk-finder__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.atk-finder__name { font: var(--text-ui); color: var(--text-primary); overflow-wrap: anywhere; }
+.atk-finder__meta { font: var(--text-body-sm); color: var(--text-muted); }
+.atk-finder__hint { margin: 0; padding: var(--space-3); color: var(--text-muted); font: var(--text-body-sm); }
+.atk-finder__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--border-card);
+}
+.atk-finder__status { margin: 0; color: var(--text-muted); font: var(--text-body-sm); }
+
+</style>
+<style>
 /* Tool-local layout only. Everything else comes from shared/ui. */
 * { box-sizing: border-box; }
 
@@ -1709,11 +1745,13 @@ body {
 .swatch-card__name { font: var(--text-ui-strong); }
 .swatch-card__meta { font-size: 12px; }
 
-.ramp-row { display: flex; flex-direction: column; gap: var(--space-1); }
-.ramp-row__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+/* One line per colour: label, then the ramp. Tones start square and narrow only once the row is full. */
+.ramp-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.ramp-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+.ramp-row__head { display: flex; flex-direction: column; min-width: 0; }
 .ramp-row__name { font: var(--text-ui-strong); color: var(--text-heading); }
-.ramp-strip { display: flex; height: 56px; overflow: hidden; }
-.ramp-step { flex: 1 1 0; min-width: 0; padding: 0; border: 0; cursor: pointer; position: relative; }
+.ramp-strip { display: flex; height: 52px; overflow: hidden; }
+.ramp-step { flex: 0 1 52px; min-width: 0; padding: 0; border: 0; cursor: pointer; position: relative; }
 .ramp-step.is-marker::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: currentColor; }
 .ramp-step:hover { outline: 2px solid var(--text-muted); outline-offset: -2px; }
 .ramp-step:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: -3px; }
@@ -1759,7 +1797,7 @@ body {
 .edit-row__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 
 .export-group { display: flex; flex-direction: column; gap: var(--space-2); }
-.export-group h3 { margin: 0; font: var(--text-ui-strong); color: var(--text-heading); }
+.step-pane h3 { margin: 0; font: var(--text-body-lg); font-weight: 700; color: var(--text-heading); }
 .export-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* The checked ground shows which parts of a PNG are transparent. */
 .png-preview {
@@ -1781,11 +1819,22 @@ body {
 }
 .download-link:hover { text-decoration: underline; }
 .icon-button:focus-visible, .download-link:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+.palette-header__end { display: flex; align-items: center; gap: var(--space-2); }
+.post-preview { overflow-wrap: anywhere; }
+.post-preview__columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); align-items: start; }
+.post-preview__image { display: block; width: 100%; height: auto; }
+.post-preview h4 { margin: 0 0 var(--space-2); font: var(--text-ui-strong); color: var(--text-heading); }
+.post-preview p { margin: 0 0 var(--space-2); }
+.post-preview code { font-family: var(--font-mono); }
+.source-row .atk-finder { flex: 1; min-width: 0; }
+.source-row:has(.atk-finder) { align-items: flex-start; }
 .export-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); align-items: start; }
 
 @media (max-width: 760px) {
   .export-layout { grid-template-columns: minmax(0, 1fr); }
+  .post-preview__columns { grid-template-columns: minmax(0, 1fr); }
   .edit-layout { grid-template-columns: minmax(0, 1fr); }
+  .ramp-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
   .sample-stage { position: relative; top: 0; }
   .palette-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .pick-chosen { grid-template-columns: minmax(0, 1fr); }
@@ -2987,6 +3036,583 @@ function createArenaClient({ token = null, fetchImpl = (...a) => globalThis.fetc
     // Takes the *connection* id (from a channel's contents, or createConnection), not a block id.
     // Removes the block from that channel only; the block itself stays. Resolves to null (204).
     deleteConnection: connectionId => request(`/connections/${encodeURIComponent(connectionId)}`, {}, { method: 'DELETE' }),
+  };
+}
+
+</script>
+<script>
+// oauth.js: "Sign in with are.na" (authorisation code with PKCE). No server, no client secret.
+// Taken from arena-midwintering/src/oauth.js, with the app's settings passed in, so each tool has its own are.na app.
+// (Midwintering can move onto this when it is next touched.)
+// Docs: https://www.are.na/developers/explore/authentication/post-token
+// `app` = { clientId, liveUrl, pendingKey, scope? }. liveUrl must be the registered redirect address exactly.
+
+const OAUTH_AUTHORISE_URL = 'https://www.are.na/oauth/authorize';
+const OAUTH_TOKEN_URL = 'https://api.are.na/v3/oauth/token';
+
+const oauthRedirectUri = (loc) => `${loc.origin}${loc.pathname}`;
+const isOAuthPage = (app, loc) => oauthRedirectUri(loc) === app.liveUrl;
+
+function oauthBase64Url(bytes) {
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+const oauthRandom = (cryptoImpl, bytes = 32) => oauthBase64Url(cryptoImpl.getRandomValues(new Uint8Array(bytes)));
+
+async function oauthChallenge(verifier, cryptoImpl) {
+  const digest = await cryptoImpl.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return oauthBase64Url(new Uint8Array(digest));
+}
+
+// Saves what the return trip needs, then returns the address to send the browser to.
+async function beginOAuth({ app, loc, cryptoImpl, session, saved = {} }) {
+  const verifier = oauthRandom(cryptoImpl);
+  const state = oauthRandom(cryptoImpl, 16);
+  session.setItem(app.pendingKey, JSON.stringify({ verifier, state, saved }));
+  const u = new URL(OAUTH_AUTHORISE_URL);
+  u.search = new URLSearchParams({
+    client_id: app.clientId,
+    redirect_uri: oauthRedirectUri(loc),
+    response_type: 'code',
+    scope: app.scope || 'write',
+    state,
+    code_challenge: await oauthChallenge(verifier, cryptoImpl),
+    code_challenge_method: 'S256',
+  }).toString();
+  return u.toString();
+}
+
+// What the address bar says about a sign-in coming back: nothing, a code, or a refusal.
+function parseOAuthCallback(search) {
+  const p = new URLSearchParams(search || '');
+  if (p.has('error')) return { kind: 'error', error: p.get('error') };
+  if (p.has('code') && p.has('state')) return { kind: 'code', code: p.get('code'), state: p.get('state') };
+  return { kind: 'none' };
+}
+
+// Reads and deletes what beginOAuth saved. null if there is nothing or it can't be read.
+function takeOAuthPending(app, session) {
+  let raw = null;
+  try { raw = session.getItem(app.pendingKey); session.removeItem(app.pendingKey); } catch { return null; }
+  if (!raw) return null;
+  try {
+    const p = JSON.parse(raw);
+    return p && typeof p.verifier === 'string' && typeof p.state === 'string' ? p : null;
+  } catch { return null; }
+}
+
+// Form-encoded, which browsers send without a CORS preflight. Resolves to the access token.
+async function exchangeOAuthCode({ app, fetchImpl, code, verifier, redirectUri }) {
+  const res = await fetchImpl(OAUTH_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', client_id: app.clientId, code, redirect_uri: redirectUri, code_verifier: verifier }).toString(),
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+  if (!res.ok || !data?.access_token) {
+    const err = new Error(data?.error_description || data?.error || `are.na error ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data.access_token;
+}
+
+</script>
+<script>
+// PAT connect widget: paste a token, test it against /me, remember it in localStorage.
+// The look is ArenaToolkit.AuthPanel (docs in shared/ui/AuthPanel/). Options for tools that change things:
+//  - requireWrite: the token is checked for write scope before it is accepted or saved.
+//  - writeMessage: a line shown above the form, e.g. "Editing needs a token with write access."
+//  - For a page that is read-only until asked: leave requireWrite off, call ensureWrite() (true / false /
+//    null for not connected), and if it is not true call setRequireWrite(true, message) and open the form.
+//  - panel: arena-merge's Connect layout: a labelled field, a "Remember on this computer"
+//    checkbox (unticked, the token lives in sessionStorage and goes with the tab), and an
+//    account chip once connected. loadDetail(user) can fetch the chip's second line.
+const AUTH_STORAGE_KEY = 'arena_toolkit_pat';
+const AUTH_TOKEN_URL = 'https://www.are.na/settings/personal-access-tokens';
+
+function readSavedToken(storage, key = AUTH_STORAGE_KEY) {
+  try { return storage.getItem(key) || null; } catch { return null; }
+}
+
+function saveToken(storage, token, key = AUTH_STORAGE_KEY) {
+  try { storage.setItem(key, token); } catch { /* private window or blocked storage: carry on unsaved */ }
+}
+
+function clearToken(storage, key = AUTH_STORAGE_KEY) {
+  try { storage.removeItem(key); } catch { /* nothing to clear */ }
+}
+
+function describeConnectError(err) {
+  if (err?.status === 401) return "are.na didn't recognise that token. Check it was copied whole.";
+  if (err?.status === 429) return 'are.na is asking us to slow down. Try again in a minute.';
+  if (err?.status) return `are.na said: ${err.message}`;
+  return "Couldn't reach are.na. Check your connection and try again.";
+}
+
+// DELETE /connections/0 never matches anything: 403 means a read-only token, 404 means write is allowed.
+// (The trick arena-merge and to-arena use; nothing is changed either way.)
+async function checkWriteAccess(client) {
+  try {
+    await client.deleteConnection(0);
+    return true;
+  } catch (err) {
+    if (err?.status === 403) return false;
+    if (err?.status === 404) return true;
+    throw err;
+  }
+}
+
+// Remembers whether the connected token can write, so a page can ask "can I edit?" without a request each time.
+// Call reset() when the token changes; mark(true) when a connect has already proved write access.
+function createWriteGate(client) {
+  let answer = null;
+  return {
+    mark(value) { answer = value; },
+    reset() { answer = null; },
+    // true / false from the cache or one probe. A failed probe (401, offline) throws and caches nothing.
+    async check() {
+      if (answer === null) answer = await checkWriteAccess(client);
+      return answer;
+    },
+  };
+}
+
+// client: from createArenaClient(). onChange(user | null) fires on connect and disconnect.
+// The look is ArenaToolkit.AuthPanel; this keeps the token, the checks and the storage.
+function createAuthStep({
+  client,
+  storage = globalThis.localStorage,
+  session = globalThis.sessionStorage,
+  storageKey = AUTH_STORAGE_KEY,
+  onChange = null,
+  requireWrite: initialRequireWrite = false,
+  writeMessage: initialWriteMessage = null,
+  panel = false,
+  loadDetail = null,
+} = {}) {
+  let requireWrite = initialRequireWrite;
+  let writeMessage = initialWriteMessage;
+  const writeGate = createWriteGate(client);
+  let user = null;
+  let detail = null;
+  let remember = true;
+
+  const element = window.ArenaToolkit.AuthPanel({
+    panel,
+    tokenUrl: AUTH_TOKEN_URL,
+    onConnect: (token) => connect(token),
+    onDisconnect: () => disconnect(),
+    onRememberChange: (value) => { remember = value; },
+  });
+
+  // status: null, or { tone: 'error' | 'info', label?, message }
+  function render(status = null) {
+    element.update({ user, detail, status, requireWrite, writeMessage, remember });
+  }
+
+  const failure = (label, message) => ({ tone: 'error', label, message });
+  const progress = (message) => ({ tone: 'info', message });
+
+  async function connect(rawToken) {
+    const token = String(rawToken || '').trim();
+    if (!token) {
+      render(failure('No token', 'Paste a token first.'));
+      return null;
+    }
+    render(progress('Checking token…'));
+    client.setToken(token);
+    writeGate.reset();
+    try {
+      user = await client.getCurrentUser();
+    } catch (err) {
+      client.setToken(null);
+      render(failure("Couldn't connect", describeConnectError(err)));
+      return null;
+    }
+    if (requireWrite) {
+      let writable = false;
+      try {
+        writable = await checkWriteAccess(client);
+      } catch (err) {
+        client.setToken(null);
+        user = null;
+        render(failure("Couldn't connect", describeConnectError(err)));
+        return null;
+      }
+      if (!writable) {
+        client.setToken(null);
+        user = null;
+        render(failure('Read-only token', "This token can't write. Create a new one with the write scope ticked."));
+        return null;
+      }
+      writeGate.mark(true);
+    }
+    // Remembered tokens go to localStorage; otherwise sessionStorage, which goes with the tab.
+    clearToken(storage, storageKey);
+    clearToken(session, storageKey);
+    saveToken(remember ? storage : session, token, storageKey);
+    detail = null;
+    if (loadDetail) {
+      render(progress('Loading your channels…'));
+      try { detail = await loadDetail(user); } catch { detail = null; }
+    }
+    render();
+    if (onChange) onChange(user);
+    return user;
+  }
+
+  // Re-connect with a saved token, if there is one. Returns the user or null.
+  async function restore() {
+    const inLocal = readSavedToken(storage, storageKey);
+    const saved = inLocal || readSavedToken(session, storageKey);
+    if (!saved) { render(); return null; }
+    remember = !!inLocal;
+    const result = await connect(saved);
+    if (!result) { clearToken(storage, storageKey); clearToken(session, storageKey); }
+    return result;
+  }
+
+  // Can the connected token write? true / false, or null when nobody is connected.
+  // Checked once per token (the DELETE /connections/0 probe); throws on 401 or a network error.
+  async function ensureWrite() {
+    if (!user) return null;
+    return writeGate.check();
+  }
+
+  // Switch to write mode, for a page that is read-only until the person asks to edit.
+  // message appears above the form. A connected token is dropped so the form can take a write token.
+  // setRequireWrite(false) puts the widget back to its read-only wording.
+  function setRequireWrite(enabled = true, message = null) {
+    requireWrite = !!enabled;
+    writeMessage = enabled ? message : null;
+    if (enabled && user) disconnect();
+    else render();
+  }
+
+  function disconnect() {
+    user = null;
+    detail = null;
+    writeGate.reset();
+    client.setToken(null);
+    clearToken(storage, storageKey);
+    clearToken(session, storageKey);
+    render();
+    if (onChange) onChange(null);
+  }
+
+  render();
+  return { element, connect, restore, disconnect, ensureWrite, setRequireWrite, getUser: () => user };
+}
+
+</script>
+<script>
+// Multi-select channel picker, lifted from arena-merge's single-select dialog.
+// Knows nothing about what the channels are for: give it channels and the ids already
+// chosen, get the new ids back through onConfirm. Built from ArenaToolkit components.
+
+// Case-insensitive match on title or slug. An empty query matches everything.
+function filterChannels(channels, query) {
+  const q = String(query || '').toLowerCase().trim();
+  if (!q) return channels;
+  return channels.filter(c => (c.title || '').toLowerCase().includes(q) || (c.slug || '').toLowerCase().includes(q));
+}
+
+// Returns a new array with id added or removed, keeping the order picked.
+function toggleId(ids, id) {
+  return ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+}
+
+// What a click on a row does: in multiple mode it toggles; in single mode it chooses just that one.
+function selectId(ids, id, multiple = true) {
+  return multiple ? toggleId(ids, id) : [id];
+}
+
+function blockCount(c) {
+  return c.counts?.contents ?? c.counts?.blocks ?? c.length ?? null;
+}
+
+// channels: [{ id, slug, title, visibility, counts }]; selected: [id]
+// onRefresh (optional): async () => fresh channels array. Adds a Refresh button that reloads the list and keeps the ticks.
+// disabledIds (optional): ids shown greyed out and unselectable.
+// multiple (default true): false makes it a pick-one list (radio buttons, no Clear); onConfirm still gets an array, of one id.
+// Returns { element, open(), close() }; the element is a Modal you append to document.body.
+function openChannelPicker({ channels, selected = [], title = 'Pick channels', confirmLabel = 'Use', multiple = true, disabledIds = [], onConfirm, onCancel = null, onRefresh = null }) {
+  const ATK = window.ArenaToolkit;
+  const disabledSet = new Set(disabledIds);
+  let chosen = multiple ? [...selected] : selected.slice(0, 1);
+  let query = '';
+
+  const filter = ATK.Input({ type: 'search', placeholder: 'Filter by name or slug' });
+  filter.setAttribute('aria-label', 'Filter channels');
+  filter.addEventListener('input', () => { query = filter.value; renderList(); });
+
+  const list = document.createElement('div');
+  Object.assign(list.style, { display: 'flex', flexDirection: 'column', maxHeight: '50vh', overflowY: 'auto' });
+
+  const confirm = ATK.Button({ variant: 'primary', children: confirmLabel, onClick: () => { done(); onConfirm(chosen); } });
+
+  function updateConfirm() {
+    confirm.textContent = multiple ? `${confirmLabel} ${chosen.length} channel${chosen.length === 1 ? '' : 's'}` : confirmLabel;
+    confirm.disabled = chosen.length === 0;
+  }
+
+  function renderList() {
+    const matches = filterChannels(channels, query);
+    if (!matches.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = query ? `No channels match "${query}".` : 'No channels to show.';
+      list.replaceChildren(empty);
+    } else {
+      list.replaceChildren(...matches.map(row));
+    }
+    updateConfirm();
+  }
+
+  // Uses ArenaToolkit.Checkbox / Radio (shared/ui bundle), so the ticks match the rest of the toolkit.
+  function row(c) {
+    const n = blockCount(c);
+    const common = {
+      label: c.title || c.slug,
+      description: `${n ?? '?'} block${n === 1 ? '' : 's'} · ${c.slug}`,
+      checked: chosen.includes(c.id),
+      disabled: disabledSet.has(c.id),
+    };
+    const control = multiple
+      ? ATK.Checkbox({ ...common, onChange: () => { chosen = selectId(chosen, c.id, multiple); updateConfirm(); } })
+      : ATK.Radio({ ...common, name: 'atk-channel-pick', value: c.id, onChange: () => { chosen = selectId(chosen, c.id, multiple); updateConfirm(); } });
+    control.style.flex = '1';
+    control.style.minWidth = '0';
+
+    const line = document.createElement('div');
+    Object.assign(line.style, {
+      display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
+      padding: 'var(--space-2) var(--space-1)', borderBottom: '1px solid var(--border-card)',
+    });
+    line.append(control);
+    if (c.visibility && c.visibility !== 'public') {
+      line.append(ATK.Badge({ variant: c.visibility === 'private' ? 'private' : 'default', children: c.visibility }));
+    }
+    return line;
+  }
+
+  const clear = ATK.Button({ variant: 'ghost', children: 'Clear', onClick: () => { chosen = []; renderList(); } });
+  const cancel = ATK.Button({ variant: 'secondary', children: 'Cancel', onClick: () => { done(); if (onCancel) onCancel(); } });
+
+  const status = document.createElement('p');
+  status.className = 'muted';
+  status.setAttribute('role', 'status');
+  status.hidden = true;
+
+  const refresh = onRefresh && ATK.Button({
+    variant: 'secondary', children: 'Refresh list',
+    onClick: async () => {
+      refresh.disabled = true;
+      refresh.textContent = 'Refreshing…';
+      status.hidden = true;
+      try {
+        channels = await onRefresh();
+        status.textContent = `${channels.length} channel${channels.length === 1 ? '' : 's'} loaded.`;
+        renderList();
+      } catch (err) {
+        status.textContent = `Couldn't refresh the list: ${err?.message || err}`;
+      }
+      status.hidden = false;
+      refresh.disabled = false;
+      refresh.textContent = 'Refresh list';
+    },
+  });
+
+  const top = document.createElement('div');
+  Object.assign(top.style, { display: 'flex', gap: 'var(--space-2)', alignItems: 'center' });
+  Object.assign(filter.style, { flex: '1', minWidth: '0' });
+  top.append(...[filter, refresh].filter(Boolean));
+
+  const body = document.createElement('div');
+  Object.assign(body.style, { display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' });
+  body.append(top, status, list);
+
+  const footer = document.createElement('div');
+  Object.assign(footer.style, { display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)', width: '100%' });
+  const right = document.createElement('div');
+  Object.assign(right.style, { display: 'flex', gap: 'var(--space-2)' });
+  right.append(cancel, confirm);
+  footer.append(multiple ? clear : document.createElement('span'), right);
+
+  const modal = ATK.Modal({ title, children: body, footer, onClose: () => { if (onCancel) onCancel(); } });
+  function done() { modal.remove(); }
+
+  renderList();
+  document.body.append(modal);
+  setTimeout(() => filter.focus(), 50);
+  return { element: modal, close: done };
+}
+
+</script>
+<script>
+// Inline channel finder: a text box that opens your channels as a list right under it.
+// Click in and the list opens; type to filter it; paste a slug or are.na URL and press Enter (or paste) to load that instead.
+// Knows nothing about what the channel is for. Needs filterChannels from channel-picker.js and ArenaToolkit.Badge.
+
+// A pasted URL (or are.na path) is a reference to load, not a search to run.
+function looksLikeChannelRef(text) {
+  return /^https?:\/\//i.test(String(text || '').trim()) || /are\.na\//i.test(String(text || ''));
+}
+
+// Move the highlighted row by dir (+1 / -1), wrapping, skipping rows that cannot be chosen. -1 means none highlighted.
+function nextActive(current, enabled, dir) {
+  const n = enabled.length;
+  if (!n || !enabled.some(Boolean)) return -1;
+  let i = current;
+  for (let step = 0; step < n; step++) {
+    i = i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n;
+    if (enabled[i]) return i;
+  }
+  return -1;
+}
+
+// channels: [{ id, slug, title, visibility, counts }]
+// onPick(channel): a row was chosen. onSubmit(text): Enter or paste on something that is not a list match (a slug or URL).
+// disabled(channel): returns a reason string to grey the row out and make it unselectable, or '' / null to allow it.
+// showAllOnOpen: a box that opens already filled lists everything until you type, instead of filtering on its contents.
+// onRefresh(): async, returns a fresh channels array. staleAfterMs: refresh quietly on focus when the list is older than this.
+// Returns { element, input, setChannels(list), setValue(text), focus() }.
+function createChannelFinder({
+  channels = [], label = 'Channel', placeholder = 'Find one of your channels, or paste a slug or URL',
+  onPick, onSubmit = null, disabled = () => '', onRefresh = null, staleAfterMs = 5 * 60 * 1000, showAllOnOpen = false,
+} = {}) {
+  const ATK = window.ArenaToolkit;
+  const h = ATK._el;
+  let list = channels;
+  let loadedAt = Date.now();
+  let open = false;
+  let active = -1;
+  let shown = []; // channels currently listed
+  let typed = false; // has the person typed since the list opened?
+  const uid = 'atk-finder-' + Math.random().toString(36).slice(2, 8);
+
+  const input = ATK.Input({ placeholder, spellcheck: false, autocomplete: 'off' });
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-label', label);
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  input.setAttribute('aria-controls', uid);
+
+  const rows = h('div', { className: 'atk-finder__rows', role: 'listbox', id: uid, 'aria-label': `${label} suggestions` });
+  const status = h('p', { className: 'atk-finder__status', role: 'status' });
+  const refreshBtn = onRefresh ? ATK.Button({ variant: 'ghost', size: 'sm', children: 'Refresh', onClick: () => refresh() }) : null;
+  const foot = h('div', { className: 'atk-finder__foot' }, [status, refreshBtn].filter(Boolean));
+  const panel = h('div', { className: 'atk-finder__panel', hidden: true }, [rows, foot]);
+  const root = h('div', { className: 'atk-finder' }, [input, panel]);
+
+  const count = (c) => c.counts?.contents ?? c.counts?.blocks ?? c.length ?? null;
+
+  function render() {
+    const query = showAllOnOpen && !typed ? '' : input.value;
+    const ref = looksLikeChannelRef(query);
+    shown = ref ? [] : filterChannels(list, query);
+    const enabled = shown.map(c => !disabled(c));
+    if (active >= shown.length || (active >= 0 && !enabled[active])) active = -1;
+    if (ref) {
+      rows.replaceChildren(h('p', { className: 'atk-finder__hint' }, 'Press Enter to load this channel.'));
+    } else if (!shown.length) {
+      rows.replaceChildren(h('p', { className: 'atk-finder__hint' }, input.value.trim() ? `No channel of yours matches “${input.value.trim()}”. Press Enter to try it as a slug.` : 'No channels to show.'));
+    } else {
+      rows.replaceChildren(...shown.map((c, i) => {
+        const why = disabled(c);
+        const n = count(c);
+        const row = h('div', {
+          className: 'atk-finder__row' + (i === active ? ' is-active' : '') + (why ? ' is-disabled' : ''),
+          role: 'option', id: `${uid}-${i}`, 'aria-selected': i === active ? 'true' : 'false', 'aria-disabled': why ? 'true' : null,
+        }, [
+          h('span', { className: 'atk-finder__text' }, [
+            h('span', { className: 'atk-finder__name' }, c.title || c.slug),
+            h('span', { className: 'atk-finder__meta' }, why || `${n ?? '?'} block${n === 1 ? '' : 's'} · ${c.slug}`),
+          ]),
+          c.visibility && c.visibility !== 'public' ? ATK.Badge({ variant: c.visibility === 'private' ? 'private' : 'default', children: c.visibility }) : null,
+        ].filter(Boolean));
+        // mousedown, not click: the input's blur would close the list before a click lands.
+        row.addEventListener('mousedown', (e) => { e.preventDefault(); if (!why) choose(c); });
+        return row;
+      }));
+    }
+    input.setAttribute('aria-activedescendant', active >= 0 ? `${uid}-${active}` : '');
+    status.textContent = `${list.length} channel${list.length === 1 ? '' : 's'}`;
+  }
+
+  function show() {
+    if (open) return;
+    open = true;
+    typed = false;
+    panel.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    render();
+    if (onRefresh && Date.now() - loadedAt > staleAfterMs) refresh(true);
+  }
+  function hide() {
+    open = false;
+    panel.hidden = true;
+    active = -1;
+    input.setAttribute('aria-expanded', 'false');
+  }
+  function choose(c) {
+    input.value = c.slug;
+    hide();
+    onPick(c);
+  }
+  async function refresh(quiet = false) {
+    if (!onRefresh) return;
+    if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = 'Refreshing…'; }
+    try {
+      list = await onRefresh();
+      loadedAt = Date.now();
+      if (open) render();
+      status.textContent = `${list.length} channel${list.length === 1 ? '' : 's'} loaded`;
+    } catch (err) {
+      if (!quiet) status.textContent = `Couldn't refresh: ${err?.message || err}`;
+    }
+    if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = 'Refresh'; }
+  }
+
+  input.addEventListener('focus', show);
+  input.addEventListener('click', show);
+  input.addEventListener('input', () => { active = -1; show(); typed = true; render(); });
+  input.addEventListener('paste', () => {
+    // Read the pasted value after the browser has put it in the box.
+    setTimeout(() => { if (looksLikeChannelRef(input.value) && onSubmit) { hide(); onSubmit(input.value); } }, 0);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      show();
+      active = nextActive(active, shown.map(c => !disabled(c)), e.key === 'ArrowDown' ? 1 : -1);
+      render();
+      rows.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (active >= 0 && shown[active]) choose(shown[active]);
+      else if (input.value.trim() && onSubmit) { hide(); onSubmit(input.value); }
+    } else if (e.key === 'Escape' && open) {
+      e.preventDefault();
+      hide();
+    }
+  });
+  root.addEventListener('focusout', (e) => { if (!root.contains(e.relatedTarget)) hide(); });
+  // The Refresh button is inside the root, so focus moving to it keeps the list open.
+
+  return {
+    element: root,
+    input,
+    setChannels(next) { list = next; loadedAt = Date.now(); if (open) render(); },
+    setValue(text) { input.value = text || ''; },
+    focus() { input.focus(); },
   };
 }
 
@@ -4969,6 +5595,71 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
 
 </script>
 <script>
+// post.js: "Add to are.na": the block's words, then presign → PUT the PNG → create the block.
+// No DOM; the are.na client and fetch are passed in. Same calls as arena-midwintering/src/post.js.
+
+const plainLabel = (s) => String(s || '').replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
+
+function paletteTitle(image) {
+  const name = plainLabel(image.title) || `block ${image.id}`;
+  return Array.from(`Palette from ${name}`).slice(0, 80).join('');
+}
+
+// Credit first, then the colours as "`#hex` name". The ticks stop markdown reading "#" as a heading; the two
+// spaces at the end of a line are markdown's line break, so each colour stays on its own line.
+function paletteDescription(image, palette) {
+  const label = plainLabel(image.title) || `block ${image.id}`;
+  const colours = palette.map(c => [`\`${c.hex}\``, c.name].filter(Boolean).join(' ')).join('  \n');
+  return `Colours from [${label}](${image.blockUrl})\n\n${colours}`;
+}
+
+const paletteAltText = (image, palette) =>
+  `A colour palette of ${palette.length} colours taken from ${plainLabel(image.title) || `block ${image.id}`}`;
+
+// `link` reopens the source image in the tool.
+function paletteBlockBody({ url, channel, image, palette, link }) {
+  return {
+    value: url,
+    channels: [{ id: channel }],
+    title: paletteTitle(image),
+    description: paletteDescription(image, palette),
+    alt_text: paletteAltText(image, palette),
+    original_source_url: link,
+    original_source_title: 'Are.na Palette',
+  };
+}
+
+class PalettePostError extends Error {
+  constructor(message, cause) { super(message); this.name = 'PalettePostError'; this.status = cause?.status; }
+}
+
+// Uploads `blob`, then makes the block in `channel` (an id). Resolves to the new block.
+async function postPalette({ client, fetchImpl, blob, filename, channel, fields }) {
+  let slot;
+  try {
+    const out = await client.request('/uploads/presign', {}, { method: 'POST', body: { files: [{ filename, content_type: 'image/png' }] } });
+    slot = out?.files?.[0];
+    if (!slot?.upload_url) throw new Error('no upload address came back');
+  } catch (err) {
+    throw new PalettePostError(`are.na wouldn’t take the file (${err.message}).`, err);
+  }
+  try {
+    // Straight to storage: send exactly the signed type, and no are.na token.
+    const res = await fetchImpl(slot.upload_url, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: blob, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(`upload failed (${res.status})`);
+  } catch (err) {
+    throw new PalettePostError('The picture didn’t upload. Your browser may have blocked it, or the connection dropped.', err);
+  }
+  try {
+    const url = slot.upload_url.split('?')[0];
+    return await client.request('/blocks', {}, { method: 'POST', body: paletteBlockBody({ ...fields, url, channel }) });
+  } catch (err) {
+    throw new PalettePostError(err.status === 403 ? 'You can’t add to that channel.' : `are.na wouldn’t make the block (${err.message}).`, err);
+  }
+}
+
+</script>
+<script>
 // app.js: six-step wizard for arena-palette v2.0. Steps 1 (Source), 2 (Pick image, with per-slot refresh and lock), 3 (Base palette), 4 (Edit), 5 (Ramps) and 6 (Export) are built.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
@@ -5018,7 +5709,7 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
   let keptSources = null;
 
   function persist() {
-    savePaletteStorage(localStorage, { sources: keptSources || S.sources.map(s => s.input), token: S.token, rememberToken: S.rememberToken, extract: S.extract });
+    savePaletteStorage(localStorage, { sources: keptSources || S.sources.map(s => s.input), token: S.token, rememberToken: true, extract: S.extract });
   }
 
   let fetching = false;   // Source step: a fetch is in flight
@@ -5026,6 +5717,108 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
   let imageLoading = false, imageError = null;               // Pick step: loading the chosen image
   let refreshingAll = false;                                 // Pick step: Refresh all is running
   let autoForward = false;                                   // a lone block source skips straight past Pick
+  // Signing in: this tool's own are.na app. The client ID is public by design (PKCE has no secret).
+  const ARENA_APP = {
+    clientId: 'eFO2s27ODmn3O4tc_vvWPWzhbUc2BzemsQWVHzRR_hU',
+    liveUrl: 'https://mildlydiverting.github.io/are.na-toolkit/arena-palette.html',
+    pendingKey: 'arena_palette_signin',
+  };
+  const TOKEN_KEY = 'arena_palette_token';   // this tool's own key; the toolkit's shared one is left alone
+  // Add to are.na: the channel typed in, then the review of exactly what will be posted.
+  const post = { input: '', channel: null, stage: 'form', error: null, url: null, channels: null };   // channels: yours, loaded once
+  let connectModal = null;
+  const account = ATK.AccountMenu({ onConnect: () => openConnect(), onDisconnect: () => auth.disconnect() });
+  const auth = createAuthStep({
+    client,
+    storageKey: TOKEN_KEY,
+    panel: true,
+    onChange: (user) => {
+      account.setUser(user);
+      post.stage = 'form';
+      post.channels = null;
+      if (user) {
+        closeConnect();
+        S.sources.forEach(src => { src.error = null; });   // a source that failed may work now
+      }
+      render();
+    },
+  });
+
+  function signInControls() {
+    return isOAuthPage(ARENA_APP, location)
+      ? h('div', null, ATK.Button({ variant: 'primary', children: 'Sign in with are.na', onClick: signIn }))
+      : h('p', { className: 'muted' }, '“Sign in with are.na” works on the published page. Here, connect a token instead.');
+  }
+
+  function openConnect() {
+    if (connectModal) return;
+    connectModal = ATK.Modal({
+      title: 'Connect to are.na',
+      children: [h('div', { className: 'stack' }, [signInControls(), auth.element])],
+      onClose: () => { connectModal = null; render(); },   // hands the sign-in panel back to the Source step
+    });
+    document.body.append(connectModal);
+  }
+
+  function closeConnect() {
+    connectModal?.remove();
+    connectModal = null;
+  }
+
+  // Signing in leaves the page, so the work so far waits in sessionStorage until are.na sends you back.
+  async function signIn() {
+    try {
+      const saved = {
+        step: S.step, sources: S.sources.map(s => s.input), channel: S.image?.block.channel || '', blockId: S.image?.block.id || null,
+        palette: S.palette.map(({ hex, name, proportion, locked, source, point }) => ({ hex, name, proportion, locked, source, point })),
+        semantic: S.semantic, ramps: { ...S.ramps, result: null }, export: S.export, postInput: post.input,
+      };
+      location.assign(await beginOAuth({ app: ARENA_APP, loc: location, cryptoImpl: crypto, session: sessionStorage, saved }));
+    } catch (err) {
+      console.error('arena-palette: sign-in failed to start', err);
+      ATK.Toast.show({ message: 'Couldn’t start signing in. Try again, or connect a token instead.', variant: 'warning', duration: 6000 });
+    }
+  }
+
+  async function restoreWork(saved) {
+    if (saved.sources?.length) S.sources = saved.sources.map(input => emptySource(input));
+    post.input = saved.postInput || '';
+    if (!saved.blockId || !saved.palette?.length) return render();
+    try {
+      const block = imageFromBlock(await fetchBlock(client, saved.blockId), saved.channel);
+      const img = await imageCache.get(block.original);
+      const source = { kind: 'block', id: saved.blockId };
+      S.grid = [{ block, locked: true, kind: 'block', source, busy: false }];
+      S.image = { index: 0, block, img };
+      Object.assign(S, { palette: saved.palette, semantic: saved.semantic || [], export: { ...S.export, ...saved.export } });
+      Object.assign(S.ramps, saved.ramps);
+      S.furthest = saved.step;
+      S.step = saved.step;
+    } catch (err) {
+      console.error('arena-palette: couldn’t restore after sign-in', err);
+      ATK.Toast.show({ message: 'You’re back, but the palette couldn’t be restored. Fetch the image again.', variant: 'warning', duration: 8000 });
+    }
+    render();
+  }
+
+  async function finishSignIn(callback) {
+    const pending = takeOAuthPending(ARENA_APP, sessionStorage);
+    try { history.replaceState(null, '', location.pathname); } catch (err) { /* a sandboxed frame may refuse */ }
+    let failure = null;
+    if (callback.kind === 'error') failure = 'Sign-in was cancelled. You can try again whenever you like.';
+    else if (!pending || callback.state !== pending.state) failure = 'That sign-in didn’t match this page, so it was ignored. Please try again.';
+    else {
+      try {
+        const token = await exchangeOAuthCode({ app: ARENA_APP, fetchImpl: (...args) => fetch(...args), code: callback.code, verifier: pending.verifier, redirectUri: oauthRedirectUri(location) });
+        if (!(await auth.connect(token))) failure = 'are.na gave a token that didn’t work.';
+      } catch (err) {
+        failure = err.status ? `are.na said: ${err.message}` : 'Couldn’t reach are.na to finish signing in.';
+      }
+    }
+    if (failure) ATK.Toast.show({ message: failure, variant: 'warning', duration: 8000 });
+    await restoreWork(pending?.saved || {});
+  }
+
   let settingsOpen = false;                                  // Base palette step: likewise the extraction settings
   let tokenOpen = false;                                     // Source step: the token panel stays as it was left
 
@@ -5090,7 +5883,6 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
       S.sources[0].error = 'Add a channel or block to fetch.';
       return render();
     }
-    client.setToken(S.token.trim());
     persist();
     fetching = true;
     // New sources mean a new grid, and anything built from the old one is stale.
@@ -5130,17 +5922,22 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
 
   function stepSource() {
     const rows = S.sources.map((src, i) => {
-      const input = ATK.Input({
-        value: src.input,
-        placeholder: 'Channel slug, channel link or block link',
-        onInput: (e) => {
-          Object.assign(src, { input: e.target.value, slug: null, id: null, meta: null, error: null });
-          keptSources = null;
-          persist();
-          refreshActions();
-        },
-      });
-      input.setAttribute('aria-label', `Source ${i + 1}`);
+      const setSource = (text) => {
+        Object.assign(src, { input: text, slug: null, id: null, meta: null, error: null });
+        keptSources = null;
+        persist();
+        refreshActions();
+      };
+      const label = `Source ${i + 1}`, placeholder = 'Channel slug, channel link or block link';
+      // Connected: the box lists your channels too. Enter on anything else fetches it.
+      const finder = auth.getUser() ? yourChannelFinder({
+        label, value: src.input, placeholder: 'Find one of your channels, or paste a channel or block link',
+        onText: setSource,
+        onPick: (c) => setSource(c.slug),
+        onSubmit: (text) => { if (text !== src.input) setSource(text); },
+      }) : null;
+      const input = finder ? finder.input : ATK.Input({ value: src.input, placeholder, onInput: (e) => setSource(e.target.value) });
+      input.setAttribute('aria-label', label);
       input.setAttribute('autocomplete', 'off');
       input.setAttribute('spellcheck', 'false');
       // Tidy a pasted channel link down to its slug.
@@ -5155,7 +5952,7 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
         onClick: () => { S.sources.splice(i, 1); keptSources = null; persist(); render(); },
       });
       remove.setAttribute('aria-label', `Remove source ${i + 1}`);
-      return h('div', { className: 'source-row' }, [input, remove]);
+      return h('div', { className: 'source-row' }, [finder ? finder.element : input, remove]);
     });
 
     const add = S.sources.length < STORE_MAX_SOURCES
@@ -5173,21 +5970,6 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
       })
       : null;
     add?.classList.add('source-add');
-
-    const token = ATK.Input({
-      type: 'password',
-      value: S.token,
-      placeholder: 'Leave blank for public channels',
-      onInput: (e) => {
-        S.token = e.target.value;
-        // A new token may fix a source that failed, so offer Fetch again.
-        S.sources.forEach(src => { src.error = null; });
-        persist();
-        refreshActions();
-      },
-    });
-    token.setAttribute('aria-label', 'are.na access token');
-    token.setAttribute('autocomplete', 'off');
 
     const actions = h('div', { className: 'stack' });
     function refreshActions() {
@@ -5209,12 +5991,10 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
       h('h2', null, 'Source'),
       h('p', { className: 'muted' }, 'Paste up to four channels or image blocks to draw from. Channel slugs, channel links and block links all work.'),
       h('details', { className: 'settings', open: tokenOpen || null, ontoggle: (e) => { tokenOpen = e.target.open; } }, [
-        h('summary', null, 'are.na access token (for private channels)'),
-        h('div', { className: 'stack' }, [
-          h('p', { className: 'muted' }, 'Optional. Only needed for private channels; read access is enough. It is kept in this browser only while “Remember token” is ticked.'),
-          token,
-          ATK.Checkbox({ label: 'Remember token in this browser', checked: S.rememberToken, onChange: (checked) => { S.rememberToken = checked; persist(); } }),
-        ]),
+        h('summary', null, 'Sign in with are.na (for private channels)'),
+        h('div', { className: 'stack' }, auth.getUser()
+          ? [auth.element]
+          : [h('p', { className: 'muted' }, 'Optional. Only needed for private channels, or to add your palette to are.na.'), signInControls(), auth.element]),
       ]),
       h('div', { className: 'stack' }, [...rows, add].filter(Boolean)),
       actions,
@@ -5612,7 +6392,7 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
     computeRamps();
     return [
       h('p', { className: 'muted' }, 'Dot marks the colour taken from the image. Click any tone to copy its hex.'),
-      ...S.palette.map((c, i) => rampRow(c, S.ramps.result[i])),
+      h('div', { className: 'ramp-list' }, S.palette.map((c, i) => rampRow(c, S.ramps.result[i]))),
     ];
   }
 
@@ -5904,6 +6684,124 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
     }
   }
 
+  /* Add to are.na */
+  async function reviewPost() {
+    const parsed = parseSourceInput(post.input);
+    post.error = null;
+    if (parsed.kind !== 'channel') { post.error = 'Paste a channel link or slug.'; return render(); }
+    if (nothingChosen()) { post.error = 'Tick at least one set of colours to include.'; return render(); }
+    try {
+      if (await auth.ensureWrite() === false) {
+        post.error = 'This token can’t write. Sign in, or connect a token with the write scope ticked.';
+        return render();
+      }
+      const ch = await client.getChannel(parsed.slug);
+      post.channel = { id: ch.id, title: ch.title || parsed.slug };
+      post.stage = 'review';
+    } catch (err) {
+      post.error = err.status === 404 ? 'Couldn’t find that channel.' : `Couldn’t check that channel. ${err.message}`;
+    }
+    render();
+  }
+
+  const postFields = () => ({ image: S.image.block, palette: S.palette, link: `${ARENA_APP.liveUrl}?source=${S.image.block.id}` });
+
+  async function addToArena() {
+    post.stage = 'posting';
+    render();
+    try {
+      const canvas = document.createElement('canvas');
+      await renderPng(canvas, S.export.png, pngState());
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('no picture'))), 'image/png'));
+      const block = await postPalette({
+        client, fetchImpl: (...args) => fetch(...args), blob, channel: post.channel.id, fields: postFields(),
+        filename: `${exportSlug(S.image.block)}-${pngStyle(S.export.png).suffix}.png`,
+      });
+      post.url = `https://www.are.na/block/${block.id}`;
+      post.stage = 'done';
+    } catch (err) {
+      console.error('arena-palette: adding to are.na failed', err);
+      post.error = err instanceof PalettePostError ? err.message : 'Something went wrong. Nothing was added.';
+      post.stage = 'review';
+    }
+    render();
+  }
+
+  // Your channels, fetched the first time they are needed.
+  function myChannels() {
+    post.channels ||= client.getUserContents(auth.getUser().id, { type: 'Channel' })
+      .then(list => list.filter(c => c && c.state !== 'deleted'))
+      .catch((err) => { post.channels = null; throw err; });
+    return post.channels;
+  }
+
+  // A box that lists your channels as you type, and still takes anything pasted in.
+  function yourChannelFinder({ label, placeholder, value, onText, onPick, onSubmit }) {
+    const finder = createChannelFinder({
+      label, placeholder, onPick, onSubmit, showAllOnOpen: true,
+      onRefresh: () => { post.channels = null; return myChannels(); },
+    });
+    finder.setValue(value);
+    finder.input.addEventListener('input', () => onText(finder.input.value));
+    myChannels().then(list => finder.setChannels(list))
+      .catch(() => ATK.Toast.show({ message: 'Couldn’t list your channels. Paste a link instead.', variant: 'warning', duration: 6000 }));
+    return finder;
+  }
+
+  // Add to are.na: pick one of yours from the list, or paste any channel you can add to.
+  const channelChooser = () => yourChannelFinder({
+    label: 'Channel to add to',
+    value: post.input,
+    onText: (text) => { post.input = text; },
+    onPick: (c) => { post.input = c.slug; reviewPost(); },
+    onSubmit: (text) => { post.input = text; reviewPost(); },
+  }).element;
+
+  // What will be added: the picture on the left, its title and description on the right.
+  function postPreview(fields) {
+    const canvas = h('canvas', { className: 'post-preview__image', role: 'img', 'aria-label': 'The picture that will be added' });
+    renderPng(canvas, S.export.png, pngState()).catch(err => console.error('arena-palette: preview failed', err));
+    const image = fields.image;
+    return ATK.Card({ children: h('div', { className: 'post-preview__columns' }, [
+      canvas,
+      h('div', null, [
+        h('h4', null, paletteTitle(image)),
+        h('p', null, ['Colours from ', extLink(image.blockUrl, image.title || `block ${image.id}`)]),
+        h('p', null, fields.palette.flatMap(c => [h('code', null, c.hex), c.name ? ` ${c.name}` : '', h('br')])),
+      ]),
+    ]) });
+  }
+
+  function addToArenaPanel() {
+    const heading = h('h3', null, 'Add to are.na');
+    const error = post.error ? ATK.StatusMessage({ tone: 'error', children: post.error }) : null;
+    const wrap = (...kids) => h('div', { className: 'export-group' }, [heading, ...kids.filter(Boolean)]);
+    if (!auth.getUser()) {
+      return wrap(h('p', { className: 'muted' }, 'Sign in to add this picture to one of your channels.'), signInControls(),
+        isOAuthPage(ARENA_APP, location) ? null : h('div', null, ATK.Button({ variant: 'secondary', children: 'Connect a token', onClick: openConnect })));
+    }
+    if (post.stage === 'posting') return wrap(ATK.StatusMessage({ tone: 'info', children: 'Adding to are.na…' }));
+    if (post.stage === 'done') {
+      return wrap(ATK.StatusMessage({ tone: 'success', children: `Added to ${post.channel.title}.` }),
+        h('p', null, extLink(post.url, 'See your block on are.na')),
+        h('div', null, ATK.Button({ variant: 'ghost', children: 'Add another', onClick: () => { post.stage = 'form'; render(); } })));
+    }
+    if (post.stage === 'review') {
+      const fields = postFields();
+      return wrap(
+        h('p', { className: 'muted' }, 'Nothing is added until you press Add.'),
+        h('p', null, ['Channel: ', h('strong', null, post.channel.title)]),
+        h('div', { className: 'post-preview' }, postPreview(fields)),
+        h('p', { className: 'muted' }, 'Anyone who can see the channel will see it.'),
+        error,
+        h('div', { className: 'export-buttons' }, [
+          ATK.Button({ variant: 'ghost', children: '← Change', onClick: () => { post.stage = 'form'; post.error = null; render(); } }),
+          ATK.Button({ variant: 'primary', children: 'Add', onClick: addToArena }),
+        ]));
+    }
+    return wrap(channelChooser(), error, h('div', null, ATK.Button({ variant: 'secondary', children: 'Review →', onClick: reviewPost })));
+  }
+
   // Small line icons, drawn here because the design system has none.
   const ICON_PATHS = {
     remove:   'M4 4l8 8M12 4l-8 8',
@@ -5998,9 +6896,10 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
       preview.node,
       h('p', { className: 'from-image' }, [
         h('span', null, 'From image'),
-        extLink(S.image.block.blockUrl, `are.na/block/${S.image.block.id} →`, `View this image on are.na (opens in new tab)`),
+        extLink(S.image.block.blockUrl, `are.na/block/${S.image.block.id} ↗`, `View this image on are.na (opens in new tab)`),
         h('button', { type: 'button', className: 'icon-button', title: 'Copy a link to this palette’s image', 'aria-label': 'Copy a link to this palette’s image', onclick: () => copyHex(shareLink, 'Link copied') }, lineIcon('copy')),
       ]),
+      addToArenaPanel(),
       h('div', { className: 'export-group' }, [
         h('h3', null, 'Search with these colours'),
         h('p', { className: 'muted' }, 'Find images in similar colours, using up to five of the base colours. Links open in a new tab.'),
@@ -6054,7 +6953,7 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
         h('li', { 'aria-current': 'page' }, 'Are.na Palette'),
       ]));
     // Neutral is palette-only for now, so it is passed in rather than added to ThemeChooser's defaults (plan §5).
-    els.header.append(crumbs, ATK.ThemeChooser({
+    els.header.append(crumbs, h('div', { className: 'palette-header__end' }, [account, ATK.ThemeChooser({
       storageKey: STORE_V2_THEME_KEY,
       themes: [
         { id: 'light', label: 'Light' },
@@ -6063,7 +6962,7 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
         { id: 'dawn', label: 'Dawn' },
         { id: 'neutral', label: 'Neutral' },
       ],
-    }));
+    })]));
   }
 
   /* ── Start ────────────────────────────────────────────────── */
@@ -6079,18 +6978,27 @@ function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
 
   mountHeader();
 
-  // ?source= takes anything a Source box does. A block goes straight to its palette, a channel to Pick image.
-  const linked = new URLSearchParams(location.search).get('source')?.trim();
-  if (linked) {
-    keptSources = saved.state.sources;
-    S.sources = [emptySource(linked)];
-    fetchSources().then(() => { if (S.step === 0 && hasResolved()) continueFromSource(); });
-  } else {
+  // Connect with what is already saved. A token saved before sign-in existed moves across once.
+  async function start() {
+    const callback = parseOAuthCallback(location.search);
+    const linked = new URLSearchParams(location.search).get('source')?.trim();
     render();
+    if (callback.kind !== 'none') return finishSignIn(callback);
+    let user = await auth.restore();
+    if (!user && S.token) user = await auth.connect(S.token);
+    if (user) { S.token = ''; persist(); }
+    // ?source= takes anything a Source box does. A block goes straight to its palette, a channel to Pick image.
+    if (linked) {
+      keptSources = saved.state.sources;
+      S.sources = [emptySource(linked)];
+      await fetchSources();
+      if (S.step === 0 && hasResolved()) continueFromSource();
+    }
   }
+  start();
 })();
 
 </script>
-  <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Palette only reads from are.na: public channels, or private ones with a read token. Nothing is written back.' }));</script>
+  <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Palette reads public channels, and private ones once you connect. It only writes to are.na when you press Add on the Export step.' }));</script>
 </body>
 </html>

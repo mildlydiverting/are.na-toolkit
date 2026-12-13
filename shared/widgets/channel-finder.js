@@ -22,11 +22,12 @@ export function nextActive(current, enabled, dir) {
 // channels: [{ id, slug, title, visibility, counts }]
 // onPick(channel): a row was chosen. onSubmit(text): Enter or paste on something that is not a list match (a slug or URL).
 // disabled(channel): returns a reason string to grey the row out and make it unselectable, or '' / null to allow it.
+// showAllOnOpen: a box that opens already filled lists everything until you type, instead of filtering on its contents.
 // onRefresh(): async, returns a fresh channels array. staleAfterMs: refresh quietly on focus when the list is older than this.
 // Returns { element, input, setChannels(list), setValue(text), focus() }.
 export function createChannelFinder({
   channels = [], label = 'Channel', placeholder = 'Find one of your channels, or paste a slug or URL',
-  onPick, onSubmit = null, disabled = () => '', onRefresh = null, staleAfterMs = 5 * 60 * 1000,
+  onPick, onSubmit = null, disabled = () => '', onRefresh = null, staleAfterMs = 5 * 60 * 1000, showAllOnOpen = false,
 } = {}) {
   const ATK = window.ArenaToolkit;
   const h = ATK._el;
@@ -35,6 +36,7 @@ export function createChannelFinder({
   let open = false;
   let active = -1;
   let shown = []; // channels currently listed
+  let typed = false; // has the person typed since the list opened?
   const uid = 'atk-finder-' + Math.random().toString(36).slice(2, 8);
 
   const input = ATK.Input({ placeholder, spellcheck: false, autocomplete: 'off' });
@@ -54,8 +56,9 @@ export function createChannelFinder({
   const count = (c) => c.counts?.contents ?? c.counts?.blocks ?? c.length ?? null;
 
   function render() {
-    const ref = looksLikeChannelRef(input.value);
-    shown = ref ? [] : filterChannels(list, input.value);
+    const query = showAllOnOpen && !typed ? '' : input.value;
+    const ref = looksLikeChannelRef(query);
+    shown = ref ? [] : filterChannels(list, query);
     const enabled = shown.map(c => !disabled(c));
     if (active >= shown.length || (active >= 0 && !enabled[active])) active = -1;
     if (ref) {
@@ -88,6 +91,7 @@ export function createChannelFinder({
   function show() {
     if (open) return;
     open = true;
+    typed = false;
     panel.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     render();
@@ -120,7 +124,7 @@ export function createChannelFinder({
 
   input.addEventListener('focus', show);
   input.addEventListener('click', show);
-  input.addEventListener('input', () => { active = -1; show(); render(); });
+  input.addEventListener('input', () => { active = -1; show(); typed = true; render(); });
   input.addEventListener('paste', () => {
     // Read the pasted value after the browser has put it in the box.
     setTimeout(() => { if (looksLikeChannelRef(input.value) && onSubmit) { hide(); onSubmit(input.value); } }, 0);
