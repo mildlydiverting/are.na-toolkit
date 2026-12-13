@@ -10,9 +10,11 @@
 //
 // This is a .js file, not .json, only because the build can inline .js files and not .json ones.
 // It is still just a list of links.
+// 
+//  'https://www.are.na/ryan-yan/2026-new-year-s-resolutions',
+//  'https://www.are.na/travess-smalley/2026-in-review',
 
 export const FALLBACK_CHANNELS = [
-  'https://www.are.na/travess-smalley/2026-in-review',
   'https://www.are.na/yenny-shim/sedimentary-aesthetic',
   'https://www.are.na/adolfo-alvarez-dumont/archaelogy',
   'https://www.are.na/marcie-lacerte/vintage-chinese-ephemera',
@@ -23,7 +25,6 @@ export const FALLBACK_CHANNELS = [
   'https://www.are.na/hugh-man/landscape-j2v8_fzaw50',
   'https://www.are.na/morgan-sutherland/sublime',
   'https://www.are.na/kat-su/the-sublime--2',
-  'https://www.are.na/ryan-yan/2026-new-year-s-resolutions',
   'https://www.are.na/oskar-radon/design-2026-bv-ytnsvax8',
   'https://www.are.na/spencer-dwight/graphic-design-2026-86sj7vd7hui',
   'https://www.are.na/brixton/beauts',

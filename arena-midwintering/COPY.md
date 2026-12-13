@@ -14,12 +14,14 @@ Edit anything here, then tell me and I'll put it into the tool. Editing this fil
 - Lede: A small ritual for the turning year, made from your are.na.
 - Intro: It takes about ten minutes. Find somewhere quiet, and a moment when you won’t be interrupted.
 - Privacy line: What you write looking back goes to an AI service to find three words, and isn’t saved. Only the wish you choose to share is posted.
+- Main button (published page): Sign in with are.na
+- Second button beside it (the main one on a local preview): Use an access token
+- Local preview only: “Sign in with are.na” works on the published page.
+- Small link underneath: Continue without are.na
 - Signed-in message: Signed in as {name}
-- Main button (signed out, live page): Sign in with are.na
-- Main button (signed out, local preview): Use an access token
-- Main button (signed in): Continue
-- Extra button: Use an access token
-- Link to skip signing in: Carry on without signing in
+- Button once signed in, or continuing without: Begin
+- If signing in fails, title: Couldn’t sign in
+- If it can't start: Couldn’t start signing in. Try again, or connect a token instead.
 
 ## 2. Arriving
 
@@ -40,7 +42,7 @@ Status line underneath (changes as it works):
 - Not signed in: Sign in on the first screen to see your own year here.
 - Error: We couldn’t gather your images just now. You can carry on without them.
 
-Button: Begin
+Button (footer): Next →
 
 ## 3. Looking back
 
@@ -216,6 +218,23 @@ GIF download box:
 - Progress: Drawing frames, {done} of {total}
 - Button: Cancel
 
+## Messages: where they appear
+
+Progress shows as a small box at the foot of the screen, and goes when the step is done:
+
+- Gathering your year…
+- Finding your words…
+- Looking for images…
+- Loading image…
+- Taking colours…
+- Fetching images…
+
+Errors sit in the page beside what they’re about. Their titles and buttons:
+
+- No words yet (button: Try again)
+- No images (buttons: Try again, or Change your words when nothing matched)
+- Couldn’t sign in
+
 ## 11. Signing in (pop-up)
 
 - Title: Connect to are.na
@@ -227,7 +246,7 @@ GIF download box:
 
 Welcome, Arriving, Looking back, Your words, Your image, Stars, Coming year, Your wish, Ready to send, Sent
 
-Buttons: Back, Continue, Begin
+Footer links: ← Back, Next →. Welcome’s button: Begin.
 
 ---
 

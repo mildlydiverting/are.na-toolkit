@@ -21,10 +21,12 @@ function fakeClient(channels) {
 const channel = (n, extra = {}) => ({ meta: { counts: { contents: n }, visibility: 'public', title: 'T', ...extra }, blocks: Array.from({ length: n }, (_, i) => block(i + 1)) });
 
 describe('channels.js', () => {
-  it('holds the 19 channels, all of them channel links', () => {
+  // The list is Kim's to change, so check its shape and not its length.
+  it('is all channel links, none twice', () => {
     const { slugs, invalid } = channelSlugs(FALLBACK_CHANNELS);
     expect(invalid).toEqual([]);
-    expect(slugs).toHaveLength(19);
+    expect(slugs.length).toBeGreaterThan(0);
+    expect(slugs).toHaveLength(FALLBACK_CHANNELS.length);
   });
 });
 

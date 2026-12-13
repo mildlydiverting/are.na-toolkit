@@ -6,6 +6,7 @@
   --mw-title-small: 700 34px/40px var(--font-sans);
   --mw-lede: 400 20px/30px var(--font-sans);
   --mw-dot-target: 24px;              /* the clickable area round each stepper dot */
+  --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
 
   --mw-screen-fade: 0.9s;
 

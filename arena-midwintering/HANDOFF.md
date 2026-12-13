@@ -16,6 +16,8 @@ Branch **`midwintering-flow`** (off `main`). Kim commits and pushes; on 9 Dec th
 
 **Review batches (from 12 Dec):** work follows `REVIEW-2026-12-11.md` in five batches. Batch 1 done: `channels.js` (the 19 fallback channels; `?check=channels` on the built page tests them), `src/fallback.js`, signed-out people get six random images and "Show me others". Worker CORS: `wrangler.toml` now lists port 8001 too, but **not deployed**.
 
+Batch 2 done (13 Dec): Welcome choices give way to Begin, footer text links, progress toasts (`syncToasts` in `app.js`), errors in the flow. Posting progress is still the old Progress screen (batch 5). Kim removed two text-heavy channels from `channels.js`.
+
 **All wording is listed in `COPY.md`** for Kim to edit; Claude then applies the edits to the code (the document doesn't drive the tool yet).
 
 ## For Kim to check (choices made without asking)

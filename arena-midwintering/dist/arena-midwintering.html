@@ -28,6 +28,8 @@
                             you can finish without sending.
     Review batch 1 (12 Dec 2026) — People who aren't signed in get random images from the public channels
                             in channels.js, read-only.
+    Review batch 2 (13 Dec 2026) — Welcome’s sign-in choices give way to Begin; Back and Next are text
+                            links beside the dots; progress is a toast; errors stay beside what they’re about.
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
@@ -1494,6 +1496,7 @@
   --mw-title-small: 700 34px/40px var(--font-sans);
   --mw-lede: 400 20px/30px var(--font-sans);
   --mw-dot-target: 24px;              /* the clickable area round each stepper dot */
+  --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
 
   --mw-screen-fade: 0.9s;
 
@@ -1623,19 +1626,29 @@ body {
 .step-pane > p { margin: 0; }
 .step-pane .lede { max-width: 34em; font: var(--mw-lede); }
 
-/* Bottom bar: Back left, dots in the middle, the main button right. It has its own row, so nothing covers it. */
+/* Bottom bar: Back, the dots and the way on, together in the middle. It has its own row, so nothing covers it.
+   The outer columns are equal, so the dots stay centred when one side is empty. */
 .flow-bar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--mw-bar-gap);
   padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border-card);
 }
-.flow-bar__back { justify-self: start; }
-.flow-bar__next { justify-self: end; }
+.flow-bar__back { justify-self: end; }
+.flow-bar__next { justify-self: start; }
 .flow-bar [hidden] { display: none; }
 .flow-bar__steps { display: flex; flex-direction: column; align-items: center; }
+/* Back and Next as plain text links. */
+.flow-bar .flow-link { background: none; border-color: transparent; box-shadow: none; color: var(--text-heading); padding-inline: var(--space-1); text-decoration: underline; text-underline-offset: 0.2em; }
+.flow-bar .flow-link:disabled { color: var(--text-muted); text-decoration: none; }
+.flow-bar__back .flow-link:disabled { visibility: hidden; }
+
+/* Toasts: at the foot, above the bottom bar. */
+.atk-toast-stack { bottom: calc(var(--mw-bar-height, 0px) + var(--space-2)); }
+.flow-error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+
 .flow-dots__name { margin: 0; font: var(--text-ui); color: var(--text-muted); }
 
 /* The shared Stepper, laid on its side as dots (labels are in each dot's title and aria-label). */
@@ -1717,12 +1730,13 @@ body {
 
 @media (max-width: 760px) {
   .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-  .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; }
+  .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
   .step-pane h1 { font: var(--mw-title-small); }
 }
 
 /* Welcome */
-.welcome-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.welcome-anon { font: var(--text-ui); }
 
 /* Arriving. The words sit on the plain page colour, above the images, so they stay readable. */
 .arrive__scatter { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -5869,9 +5883,11 @@ async function searchWordImages(client, words, {
 //
 // This is a .js file, not .json, only because the build can inline .js files and not .json ones.
 // It is still just a list of links.
+// 
+//  'https://www.are.na/ryan-yan/2026-new-year-s-resolutions',
+//  'https://www.are.na/travess-smalley/2026-in-review',
 
 const FALLBACK_CHANNELS = [
-  'https://www.are.na/travess-smalley/2026-in-review',
   'https://www.are.na/yenny-shim/sedimentary-aesthetic',
   'https://www.are.na/adolfo-alvarez-dumont/archaelogy',
   'https://www.are.na/marcie-lacerte/vintage-chinese-ephemera',
@@ -5882,7 +5898,6 @@ const FALLBACK_CHANNELS = [
   'https://www.are.na/hugh-man/landscape-j2v8_fzaw50',
   'https://www.are.na/morgan-sutherland/sublime',
   'https://www.are.na/kat-su/the-sublime--2',
-  'https://www.are.na/ryan-yan/2026-new-year-s-resolutions',
   'https://www.are.na/oskar-radon/design-2026-bv-ytnsvax8',
   'https://www.are.na/spencer-dwight/graphic-design-2026-86sj7vd7hui',
   'https://www.are.na/brixton/beauts',
@@ -6063,6 +6078,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     wordsFrom:   '',      // the writing the words were made from, so it is only sent once
     search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
     fallback:    { status: 'idle', images: [] },   // random images for people who aren't signed in
+    route:       null,    // 'anon' once someone has chosen to continue without signing in
+    signInError: '',      // why signing in failed, shown beside the sign-in buttons
     ownOpen:     false,   // Your image: the "block or channel of your own" section is open
     starsSeen:   false,   // the breaths on Stars have been sat through
     visiting:    false,   // arrived by a bookmark link: just the glimmers, no ritual
@@ -6138,6 +6155,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   // Back and the main button are made once and only relabelled, so keyboard focus stays put between screens.
   let primaryAction = null;
   const backButton = ATK.Button({ variant: 'ghost', children: '← Back', onClick: goBack });
+  backButton.classList.add('flow-link');
   const primaryButton = ATK.Button({ variant: 'primary', children: 'Continue', onClick: () => primaryAction?.() });
   const dots = h('nav', { className: 'flow-dots', 'aria-label': 'Steps' });
   const screenName = h('p', { className: 'flow-dots__name' });
@@ -6150,15 +6168,50 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     );
   }
 
-  // The main button for this screen: { label, disabled, onClick }, or null for none.
+  // The main button for this screen: { label, disabled, onClick, plain }, or null for none. plain: a text link.
   function setPrimary(action) {
     primaryAction = action?.onClick || null;
     primaryButton.hidden = !action;
     primaryButton.textContent = action?.label || '';
     primaryButton.disabled = !!action?.disabled;
+    primaryButton.classList.toggle('flow-link', !!action?.plain);
   }
 
-  const continueAction = (label = 'Continue') => ({ label, disabled: !nextScreen(S.screen, flowState()), onClick: advance });
+  const continueAction = () => ({ label: 'Next →', plain: true, disabled: !nextScreen(S.screen, flowState()), onClick: advance });
+
+  /* ── Messages ─────────────────────────────────────────────── */
+  // Progress is a toast that stays until the step finishes. Worked out from the state, so call it after any change.
+  const progressToasts = new Map();   // key → { message, handle }
+  function syncToasts() {
+    const want = new Map();
+    if (onScreen('arriving') && S.year.status === 'loading') want.set('year', 'Gathering your year…');
+    if (onScreen('words') && wordsStatus.busy) want.set('words', 'Finding your words…');
+    if (onScreen('image')) {
+      if (S.search.status === 'loading' || S.fallback.status === 'loading') want.set('search', 'Looking for images…');
+      if (imageStatus) want.set('image', imageStatus);
+      if (gridLoading) want.set('grid', 'Fetching images…');
+    }
+    for (const [key, shown] of progressToasts) {
+      if (want.get(key) !== shown.message) { shown.handle.dismiss(); progressToasts.delete(key); }
+    }
+    for (const [key, message] of want) {
+      if (!progressToasts.has(key)) progressToasts.set(key, { message, handle: ATK.Toast.show({ message, variant: 'info', duration: 0 }) });
+    }
+  }
+
+  // An error the person has to act on sits in the page, by the buttons it is about, until they try again or move on.
+  function inlineError(message) {
+    els.pane.querySelector('.flow-error')?.remove();
+    const node = ATK.StatusMessage({ tone: 'error', children: ` ${message}` });
+    node.classList.add('flow-error');
+    const tools = [...els.pane.querySelectorAll('.glimmers-tools, .stars-tools')].pop();
+    if (tools) tools.after(node); else els.pane.append(node);
+  }
+
+  const errorWithRetry = (label, message, button, onClick) => h('div', { className: 'flow-error' }, [
+    ATK.StatusMessage({ tone: 'error', label, children: ` ${message}` }),
+    ATK.Button({ variant: 'secondary', children: button, onClick }),
+  ]);
 
   function renderBar(action) {
     const state = flowState();
@@ -6209,17 +6262,24 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       h('p', null, 'It takes about ten minutes. Find somewhere quiet, and a moment when you won’t be interrupted.'),
       h('p', { className: 'muted' }, 'What you write looking back goes to an AI service to find three words, and isn’t saved. Only the wish you choose to share is posted.'),
     ];
-    if (user) {
-      content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
-      return { content, action: continueAction() };
+    // The way on sits where the person is working: sign-in choices first, then Begin in their place.
+    if (user) content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
+    if (user || S.route) {
+      content.push(h('div', { className: 'welcome-actions' }, ATK.Button({ variant: 'primary', children: 'Begin', onClick: advance })));
+      return { content, action: null };
     }
-    const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Carry on without signing in' });
-    onwards.addEventListener('click', (e) => { e.preventDefault(); advance(); });
-    content.push(h('div', { className: 'welcome-more' }, [
-      live ? ATK.Button({ variant: 'secondary', children: 'Use an access token', onClick: openConnect }) : null,
-      onwards,
+    const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Continue without are.na' });
+    onwards.classList.add('welcome-anon');
+    // Show Arriving as open, then go: advance() needs the choice made first.
+    onwards.addEventListener('click', (e) => { e.preventDefault(); S.route = 'anon'; render(); els.pane.querySelector('.welcome-actions button')?.focus(); });
+    content.push(h('div', { className: 'welcome-actions' }, [
+      live ? ATK.Button({ variant: 'primary', children: 'Sign in with are.na', onClick: signIn }) : null,
+      ATK.Button({ variant: live ? 'secondary' : 'primary', children: 'Use an access token', onClick: openConnect }),
     ].filter(Boolean)));
-    return { content, action: { label: live ? 'Sign in with are.na' : 'Use an access token', onClick: live ? signIn : openConnect } };
+    if (!live) content.push(h('p', { className: 'muted' }, '“Sign in with are.na” works on the published page.'));
+    if (S.signInError) content.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
+    content.push(h('p', null, onwards));
+    return { content, action: null };
   }
 
   /* ── Arriving: the year gathers behind three lines ────────── */
@@ -6232,8 +6292,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     if (!arriving) return;
     const status = auth.getUser() ? S.year.status : 'signed-out';
     arriving.setImages(S.year.images);
-    arriving.setStatus(yearStatus({ ...S.year, status }));
-    setPrimary({ ...continueAction('Begin'), disabled: !yearDone() });
+    arriving.setStatus(status === 'loading' ? '' : yearStatus({ ...S.year, status }));   // progress is a toast
+    setPrimary({ ...continueAction(), disabled: !yearDone() });
+    syncToasts();
   }
 
   // Updates the screen in place, so the lines and images aren't restarted by a redraw.
@@ -6274,7 +6335,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       'Let’s look at what this year gave you.',
     ] });
     loadYear();
-    return { content: [arriving.element], action: continueAction('Begin') };
+    return { content: [arriving.element], action: continueAction() };
   }
 
   /* ── Writing: private, held in memory only ────────────────── */
@@ -6324,7 +6385,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     } catch (err) {
       if (gen !== wordsGen) return;
       console.warn('arena-midwintering: words failed', err.kind || err);
-      wordsStatus = { busy: false, message: `${err.message} You can type three words of your own.` };
+      wordsStatus = { busy: false, failed: true, message: `${err.message} You can type three words of your own.` };
     }
     wordsView?.();
   }
@@ -6343,6 +6404,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     const gen = ++fallbackGen;
     const seen = new Set(S.fallback.images.map(b => b.id));   // not the same ones again
     S.fallback = { status: 'loading', images: [] };
+    syncToasts();
     const { slugs } = channelSlugs(FALLBACK_CHANNELS);
     try {
       const images = await fetchFallbackImages(client, slugs, FALLBACK_COUNT, {
@@ -6379,6 +6441,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     if (key === S.search.key && S.search.status !== 'error') return;
     const gen = ++searchGen;
     S.search = { status: 'loading', key, images: [], message: '' };
+    syncToasts();
     try {
       const { images } = await searchWordImages(client, words);
       if (gen !== searchGen) return;
@@ -6402,9 +6465,13 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       return input;
     });
     const status = h('p', { className: 'muted words__status', role: 'status' });
+    const failure = h('div', null);
     wordsView = () => {
       inputs.forEach((input, i) => { input.value = S.words[i]; input.disabled = wordsStatus.busy; });
-      status.textContent = wordsStatus.message;
+      status.textContent = wordsStatus.busy || wordsStatus.failed ? '' : wordsStatus.message;
+      failure.replaceChildren(...(wordsStatus.failed && !wordsStatus.busy
+        ? [errorWithRetry('No words yet', wordsStatus.message, 'Try again', () => { S.wordsFrom = ''; requestWords(); wordsView?.(); })] : []));
+      syncToasts();
     };
     wordsView();
     cleanups.push(() => { wordsView = null; });
@@ -6413,6 +6480,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       h('p', { className: 'lede words__lede' }, 'Three words for your year.'),
       h('div', { className: 'words' }, inputs),
       status,
+      failure,
       h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right. Change any that don’t.'),
     ], action: continueAction() };
   }
@@ -6593,7 +6661,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       entry.block = block;
     } catch (err) {
       if (gen !== gridGen) return;
-      ATK.Toast.show({ message: `Couldn’t refresh that image: ${err.message}`, variant: 'warning', duration: 6000 });
+      imageError = `Couldn’t refresh that image: ${err.message}`;
     } finally {
       if (gen === gridGen) { entry.busy = false; if (onScreen('image')) render(); }
     }
@@ -6612,7 +6680,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       blocks.forEach((block, n) => { dropSelectionIf(S.grid[n]); S.grid[n].block = block; });
     } catch (err) {
       if (gen !== gridGen) return;
-      ATK.Toast.show({ message: `Couldn’t refresh the images: ${err.message}`, variant: 'warning', duration: 6000 });
+      imageError = `Couldn’t refresh the images: ${err.message}`;
     } finally {
       if (gen === gridGen) { refreshingAll = false; S.grid.forEach(e => { e.busy = false; }); if (onScreen('image')) render(); }
     }
@@ -6672,10 +6740,17 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     });
     const anyPicked = pool.some(isChosen);
 
-    const searchNote = !signedIn ? (S.fallback.status === 'loading' ? 'Looking for images…' : S.fallback.status === 'error' ? 'Couldn’t reach the public channels just now. You can paste a block or channel of your own below.' : 'A random handful from public channels on are.na.')
-      : S.search.status === 'loading' ? 'Looking for images…'
+    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'A random handful from public channels on are.na.' : '')
       : S.search.status === 'idle' ? 'Add words on the last screen to see images here.'
-      : S.search.message;
+      : '';
+    let searchError = null;
+    if (!signedIn && S.fallback.status === 'error') {
+      searchError = errorWithRetry('No images', 'Couldn’t reach the public channels just now. You can also paste a block or channel of your own below.', 'Try again', () => { S.fallback.status = 'idle'; startFallback(); });
+    } else if (signedIn && S.search.status === 'error') {
+      searchError = errorWithRetry('No images', S.search.message, 'Try again', () => { startSearch(); });
+    } else if (signedIn && S.search.status === 'done' && !S.search.images.length) {
+      searchError = errorWithRetry('No images', S.search.message, 'Change your words', () => go('words'));
+    }
     if (auth.getUser() && S.search.status === 'idle') startSearch();
 
     const own = h('details', { className: 'own-image' }, [
@@ -6687,7 +6762,6 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
         S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
         gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
         gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
-        gridLoading ? ATK.StatusMessage({ tone: 'info', children: 'Fetching images…' }) : null,
         refreshRow,
         tiles.length ? h('div', { className: 'pick-grid', role: 'group', 'aria-label': 'Images to choose from' }, tiles) : null,
       ].filter(Boolean)),
@@ -6700,9 +6774,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
       h('p', { className: 'lede words__lede' }, 'What chimes with you in this moment?'),
       searchNote ? h('p', { className: 'muted words__lede', role: 'status' }, searchNote) : null,
+      searchError,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
       !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
-      imageStatus ? ATK.StatusMessage({ tone: 'info', children: imageStatus }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
       S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'view on are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
       own,
@@ -6747,7 +6821,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       await navigator.clipboard.writeText(link);
       ATK.Toast.show({ message: 'Link copied.', variant: 'success', duration: 3000 });
     } catch (err) {
-      ATK.Toast.show({ message: 'Couldn’t copy it. The link is in your address bar.', variant: 'warning', duration: 6000 });
+      inlineError('Couldn’t copy it. The link is in your address bar.');
     }
   }
 
@@ -6766,7 +6840,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (err) {
       console.error('arena-midwintering: PNG export failed', err);
-      ATK.Toast.show({ message: 'Couldn’t make the image. Try again.', variant: 'warning', duration: 6000 });
+      inlineError('Couldn’t make the image. Try again.');
     }
   }
 
@@ -6831,7 +6905,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
         close();
       } catch (err) {
         console.error('arena-midwintering: GIF export failed', err);
-        ATK.Toast.show({ message: 'Couldn’t make the GIF. The PNG still works.', variant: 'warning', duration: 6000 });
+        inlineError('Couldn’t make the GIF. The PNG still works.');
         close();
       } finally {
         running = false;
@@ -7023,6 +7097,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
         out.push(h('p', { className: 'muted' }, ['Signing in reloads the page. Your wish and glimmers come back; your other writing doesn’t. ',
           ATK.Button({ variant: 'secondary', size: 'sm', children: 'Save what you wrote', onClick: saveWriting })]));
       }
+      if (S.signInError) out.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
       out.push(ATK.StatusMessage({ tone: 'info', children: live ? 'Sign in with are.na to post. Your wish stays here while you do.' : 'Connect a token with write access to post. “Sign in with are.na” works on the published page.' }));
       return { content: out, action: { label: live ? 'Sign in with are.na' : 'Connect a token', onClick: () => (live ? signIn() : openConnect()) } };
     }
@@ -7086,7 +7161,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       const file = await makeFile(S.format, {});
       if (file) saveBlob(file.blob, file.filename);
     } catch (err) {
-      ATK.Toast.show({ message: 'Couldn’t make the file. Try again.', variant: 'warning', duration: 6000 });
+      inlineError('Couldn’t make the file. Try again.');
     }
   }
 
@@ -7095,7 +7170,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       await navigator.clipboard.writeText(cleanText(S.wish, LIMITS.wish));
       ATK.Toast.show({ message: 'Wish copied.', variant: 'success', duration: 3000 });
     } catch (err) {
-      ATK.Toast.show({ message: 'Couldn’t copy it. Select the text and copy it by hand.', variant: 'warning', duration: 6000 });
+      inlineError('Couldn’t copy it. Select the text and copy it by hand.');
     }
   }
 
@@ -7136,6 +7211,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   /* ── Signing in with are.na ───────────────────────────────── */
   // The redirect leaves the page, so the glimmers link and the wish wait in sessionStorage for the length of the trip.
   async function signIn() {
+    S.signInError = '';
     try {
       const glimmersMade = S.image && S.colours.length;   // signing in from the header can happen before there are any
       const saved = {
@@ -7145,7 +7221,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       location.assign(await beginSignIn({ loc: location, cryptoImpl: crypto, session: sessionStorage, saved }));
     } catch (err) {
       console.error('arena-midwintering: sign-in failed to start', err);
-      ATK.Toast.show({ message: 'Couldn’t start signing in. Try again, or connect a token instead.', variant: 'warning', duration: 6000 });
+      S.signInError = 'Couldn’t start signing in. Try again, or connect a token instead.';
+      closeConnect();
+      if (onScreen('welcome') || onScreen('ready')) render(); else inlineError(S.signInError);
     }
   }
 
@@ -7169,9 +7247,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
         if (!(await auth.connect(token))) failure = { message: 'are.na gave a token that didn’t work.' };
       } catch (err) { failure = err; }
     }
-    if (failure) ATK.Toast.show({ message: describeSignInError(failure), variant: 'warning', duration: 8000 });
+    if (failure) S.signInError = describeSignInError(failure);
     const next = screenAfterSignIn(restored, !failure);
-    if (next !== S.screen) show(next);
+    if (next !== S.screen || failure) show(next);
   }
 
   /* ── Render ───────────────────────────────────────────────── */
@@ -7193,6 +7271,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     const { content, action } = SCREEN_VIEWS[S.screen]();
     els.pane.replaceChildren(...content);
     renderBar(action);
+    syncToasts();
     showYear();
     crumbHere.textContent = SCREENS[screenIndex(S.screen)].label;
     // Fade in only when the screen changes, not when it redraws. CSS turns the fade off for reduced motion.
@@ -7219,7 +7298,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       forgetYear();
       forgetSearch();
       forgetFallback();
-      if (user) closeConnect();
+      if (user) { S.signInError = ''; closeConnect(); }
       if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || (onScreen('ready') && !S.posting)) render();
     },
   });
@@ -7301,6 +7380,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   const initial = callback.kind === 'none' ? parseState(location.search) : { kind: 'empty' };   // read before the first render rewrites the address
   mountHeader();
   mountBar();
+  // Toasts sit just above the bottom bar, whatever its height (it wraps on a phone).
+  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--mw-bar-height', `${els.bar.offsetHeight}px`)).observe(els.bar);
   render();
   auth.restore();
 
