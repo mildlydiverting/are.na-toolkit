@@ -1694,6 +1694,11 @@ body {
 .export-group { display: flex; flex-direction: column; gap: var(--space-2); }
 .export-group h3 { margin: 0; font: var(--text-ui-strong); color: var(--text-heading); }
 .export-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* The checked ground shows which parts of a PNG are transparent. */
+.png-preview {
+  display: block; width: 100%; max-width: 420px; aspect-ratio: 1; height: auto;
+  background: repeating-conic-gradient(#fff 0 25%, #e4e4e4 0 50%) 0 0 / 16px 16px;
+}
 
 @media (max-width: 760px) {
   .palette-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
@@ -4538,35 +4543,32 @@ function triggerCanvasDownload(canvas, filename) {
   });
 }
 
-async function exportPngBars(state) {
+// The PNG styles offered on the Export step. `suffix` ends the file name.
+const PNG_STYLES = [
+  { value: 'bars',    label: 'Bars',                       suffix: 'bars' },
+  { value: 'dots',    label: 'Dots',                       suffix: 'dots' },
+  { value: 'dots-bg', label: 'Dots with image background', suffix: 'dots-bg' },
+  { value: 'stars',   label: 'Stars',                      suffix: 'stars' },
+];
+
+const pngStyle = (value) => PNG_STYLES.find(s => s.value === value) || PNG_STYLES[0];
+
+// Draws one style onto a 1200 px square canvas, for both the preview and the download.
+async function renderPng(canvas, style, state) {
   const data = buildRendererData(state);
-  if (!data) return;
-  const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1200;
+  if (!data) return false;
+  canvas.width = 1200; canvas.height = 1200;
   await document.fonts.ready;
-  await renderBars(c, data);
-  triggerCanvasDownload(c, `${exportSlug(state.image)}-bars.png`);
+  if (style === 'stars') renderStars(canvas, data);
+  else if (style === 'dots' || style === 'dots-bg') await renderDots(canvas, data, style === 'dots-bg');
+  else await renderBars(canvas, data);
+  return true;
 }
 
-async function exportPngDots(state, withBackground) {
-  const data = buildRendererData(state);
-  if (!data) return;
+async function exportPng(style, state) {
   const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1200;
-  await document.fonts.ready;
-  await renderDots(c, data, withBackground);
-  const suffix = withBackground ? 'dots-bg' : 'dots';
-  triggerCanvasDownload(c, `${exportSlug(state.image)}-${suffix}.png`);
-}
-
-async function exportPngStars(state) {
-  const data = buildRendererData(state);
-  if (!data) return;
-  const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1200;
-  await document.fonts.ready;
-  renderStars(c, data);
-  triggerCanvasDownload(c, `${exportSlug(state.image)}-stars.png`);
+  if (!await renderPng(c, style, state)) return;
+  triggerCanvasDownload(c, `${exportSlug(state.image)}-${pngStyle(style).suffix}.png`);
 }
 
 </script>
@@ -4598,7 +4600,7 @@ async function exportPngStars(state) {
     palette:  [],                       // [{ hex, name, proportion, locked, source }]; name undefined = not looked up yet, '' = no name
     semantic: [],                       // [{ role, hex, name, proportion }], read-only in v2.0
     ramps:    { enabled: false, tones: 7, lMax: 0.95, lMin: 0.20, hueRotate: 0, drift: { tint: 0, shade: 0 }, result: null },
-    export:   { scope: 'base', semantic: true },
+    export:   { scope: 'base', semantic: true, png: 'bars' },
     step:     0,
     furthest: 0,
   };
@@ -5306,11 +5308,45 @@ async function exportPngStars(state) {
     ], S.export.scope, (v) => { S.export.scope = v; render(); });
   }
 
+  // Drawn off screen, then copied across, so a slow earlier draw can't overwrite a newer choice.
+  let pngDraw = 0;
+  async function drawPngPreview(target) {
+    const draw = ++pngDraw;
+    const style = pngStyle(S.export.png);
+    const c = document.createElement('canvas');
+    try {
+      if (!await renderPng(c, style.value, pngState()) || draw !== pngDraw) return;
+      target.width = c.width; target.height = c.height;
+      target.getContext('2d').drawImage(c, 0, 0);
+      target.setAttribute('aria-label', `Preview of the ${style.label} PNG`);
+    } catch (err) {
+      console.error('arena-palette: PNG preview failed', err);
+      ATK.Toast.show({ message: 'Couldn’t draw the PNG preview.', variant: 'error', duration: 8000 });
+    }
+  }
+
+  function pngGroup() {
+    const preview = h('canvas', { className: 'png-preview', role: 'img' });
+    const draw = () => drawPngPreview(preview);
+    const node = h('div', { className: 'export-group' }, [
+      h('h3', null, 'PNG'),
+      h('p', { className: 'muted' }, 'A reference card, a grid of dots, or a scatter of are.na stars sized by how much of the image each colour covers. Dots and stars have transparent backgrounds.'),
+      selectField('Style', PNG_STYLES.map(({ value, label }) => ({ value, label })), S.export.png, (v) => { S.export.png = v; draw(); }),
+      preview,
+      h('div', { className: 'export-buttons' }, [
+        ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => runExport('PNG', () => exportPng(S.export.png, pngState())) }),
+      ]),
+    ]);
+    draw();
+    return { node, draw };
+  }
+
   function stepExport() {
     const hasPalette = S.palette.length > 0 && S.image;
     if (!hasPalette) {
       return [h('h2', null, 'Export'), ATK.StatusMessage({ tone: 'info', children: 'Extract a palette first.' }), nav({ back: true })];
     }
+    const png = pngGroup();
     return [
       h('h2', null, 'Export'),
       h('p', { className: 'muted' }, 'Download the palette in the format you need. Files are named after the channel and block.'),
@@ -5318,7 +5354,7 @@ async function exportPngStars(state) {
         label: 'Include the semantic palette',
         description: 'Adds the six semantic colours to every file below, including the PNGs.',
         checked: S.export.semantic,
-        onChange: (checked) => { S.export.semantic = checked; },
+        onChange: (checked) => { S.export.semantic = checked; png.draw(); },
       }),
       scopeControl(),
       exportGroup('Text', exportRamps() ? 'Each file lists the colours, then their tints and shades.' : 'Each file lists the colours.', [
@@ -5338,12 +5374,7 @@ async function exportPngStars(state) {
         }],
         ['Simple Colour Palette (JSON)', () => exportScp(exportCtx())],
       ]),
-      exportGroup('PNG', 'A reference card, a grid of dots, or a scatter of are.na stars sized by how much of the image each colour covers. Dots and stars have transparent backgrounds.', [
-        ['Bars', () => exportPngBars(pngState())],
-        ['Dots', () => exportPngDots(pngState(), false)],
-        ['Dots with image background', () => exportPngDots(pngState(), true)],
-        ['Stars', () => exportPngStars(pngState())],
-      ]),
+      png.node,
       h('div', { className: 'export-group' }, [
         h('h3', null, 'Copy'),
         h('div', { className: 'export-buttons' }, [

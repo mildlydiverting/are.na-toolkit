@@ -162,6 +162,11 @@ body {
 .export-group { display: flex; flex-direction: column; gap: var(--space-2); }
 .export-group h3 { margin: 0; font: var(--text-ui-strong); color: var(--text-heading); }
 .export-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* The checked ground shows which parts of a PNG are transparent. */
+.png-preview {
+  display: block; width: 100%; max-width: 420px; aspect-ratio: 1; height: auto;
+  background: repeating-conic-gradient(#fff 0 25%, #e4e4e4 0 50%) 0 0 / 16px 16px;
+}
 
 @media (max-width: 760px) {
   .palette-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }

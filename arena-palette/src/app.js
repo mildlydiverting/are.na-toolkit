@@ -25,7 +25,7 @@
     palette:  [],                       // [{ hex, name, proportion, locked, source }]; name undefined = not looked up yet, '' = no name
     semantic: [],                       // [{ role, hex, name, proportion }], read-only in v2.0
     ramps:    { enabled: false, tones: 7, lMax: 0.95, lMin: 0.20, hueRotate: 0, drift: { tint: 0, shade: 0 }, result: null },
-    export:   { scope: 'base', semantic: true },
+    export:   { scope: 'base', semantic: true, png: 'bars' },
     step:     0,
     furthest: 0,
   };
@@ -733,11 +733,45 @@
     ], S.export.scope, (v) => { S.export.scope = v; render(); });
   }
 
+  // Drawn off screen, then copied across, so a slow earlier draw can't overwrite a newer choice.
+  let pngDraw = 0;
+  async function drawPngPreview(target) {
+    const draw = ++pngDraw;
+    const style = pngStyle(S.export.png);
+    const c = document.createElement('canvas');
+    try {
+      if (!await renderPng(c, style.value, pngState()) || draw !== pngDraw) return;
+      target.width = c.width; target.height = c.height;
+      target.getContext('2d').drawImage(c, 0, 0);
+      target.setAttribute('aria-label', `Preview of the ${style.label} PNG`);
+    } catch (err) {
+      console.error('arena-palette: PNG preview failed', err);
+      ATK.Toast.show({ message: 'Couldn’t draw the PNG preview.', variant: 'error', duration: 8000 });
+    }
+  }
+
+  function pngGroup() {
+    const preview = h('canvas', { className: 'png-preview', role: 'img' });
+    const draw = () => drawPngPreview(preview);
+    const node = h('div', { className: 'export-group' }, [
+      h('h3', null, 'PNG'),
+      h('p', { className: 'muted' }, 'A reference card, a grid of dots, or a scatter of are.na stars sized by how much of the image each colour covers. Dots and stars have transparent backgrounds.'),
+      selectField('Style', PNG_STYLES.map(({ value, label }) => ({ value, label })), S.export.png, (v) => { S.export.png = v; draw(); }),
+      preview,
+      h('div', { className: 'export-buttons' }, [
+        ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => runExport('PNG', () => exportPng(S.export.png, pngState())) }),
+      ]),
+    ]);
+    draw();
+    return { node, draw };
+  }
+
   function stepExport() {
     const hasPalette = S.palette.length > 0 && S.image;
     if (!hasPalette) {
       return [h('h2', null, 'Export'), ATK.StatusMessage({ tone: 'info', children: 'Extract a palette first.' }), nav({ back: true })];
     }
+    const png = pngGroup();
     return [
       h('h2', null, 'Export'),
       h('p', { className: 'muted' }, 'Download the palette in the format you need. Files are named after the channel and block.'),
@@ -745,7 +779,7 @@
         label: 'Include the semantic palette',
         description: 'Adds the six semantic colours to every file below, including the PNGs.',
         checked: S.export.semantic,
-        onChange: (checked) => { S.export.semantic = checked; },
+        onChange: (checked) => { S.export.semantic = checked; png.draw(); },
       }),
       scopeControl(),
       exportGroup('Text', exportRamps() ? 'Each file lists the colours, then their tints and shades.' : 'Each file lists the colours.', [
@@ -765,12 +799,7 @@
         }],
         ['Simple Colour Palette (JSON)', () => exportScp(exportCtx())],
       ]),
-      exportGroup('PNG', 'A reference card, a grid of dots, or a scatter of are.na stars sized by how much of the image each colour covers. Dots and stars have transparent backgrounds.', [
-        ['Bars', () => exportPngBars(pngState())],
-        ['Dots', () => exportPngDots(pngState(), false)],
-        ['Dots with image background', () => exportPngDots(pngState(), true)],
-        ['Stars', () => exportPngStars(pngState())],
-      ]),
+      png.node,
       h('div', { className: 'export-group' }, [
         h('h3', null, 'Copy'),
         h('div', { className: 'export-buttons' }, [

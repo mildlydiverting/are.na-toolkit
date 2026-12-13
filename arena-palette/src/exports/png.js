@@ -356,33 +356,30 @@ export function triggerCanvasDownload(canvas, filename) {
   });
 }
 
-export async function exportPngBars(state) {
+// The PNG styles offered on the Export step. `suffix` ends the file name.
+export const PNG_STYLES = [
+  { value: 'bars',    label: 'Bars',                       suffix: 'bars' },
+  { value: 'dots',    label: 'Dots',                       suffix: 'dots' },
+  { value: 'dots-bg', label: 'Dots with image background', suffix: 'dots-bg' },
+  { value: 'stars',   label: 'Stars',                      suffix: 'stars' },
+];
+
+export const pngStyle = (value) => PNG_STYLES.find(s => s.value === value) || PNG_STYLES[0];
+
+// Draws one style onto a 1200 px square canvas, for both the preview and the download.
+export async function renderPng(canvas, style, state) {
   const data = buildRendererData(state);
-  if (!data) return;
-  const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1200;
+  if (!data) return false;
+  canvas.width = 1200; canvas.height = 1200;
   await document.fonts.ready;
-  await renderBars(c, data);
-  triggerCanvasDownload(c, `${exportSlug(state.image)}-bars.png`);
+  if (style === 'stars') renderStars(canvas, data);
+  else if (style === 'dots' || style === 'dots-bg') await renderDots(canvas, data, style === 'dots-bg');
+  else await renderBars(canvas, data);
+  return true;
 }
 
-export async function exportPngDots(state, withBackground) {
-  const data = buildRendererData(state);
-  if (!data) return;
+export async function exportPng(style, state) {
   const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1200;
-  await document.fonts.ready;
-  await renderDots(c, data, withBackground);
-  const suffix = withBackground ? 'dots-bg' : 'dots';
-  triggerCanvasDownload(c, `${exportSlug(state.image)}-${suffix}.png`);
-}
-
-export async function exportPngStars(state) {
-  const data = buildRendererData(state);
-  if (!data) return;
-  const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1200;
-  await document.fonts.ready;
-  renderStars(c, data);
-  triggerCanvasDownload(c, `${exportSlug(state.image)}-stars.png`);
+  if (!await renderPng(c, style, state)) return;
+  triggerCanvasDownload(c, `${exportSlug(state.image)}-${pngStyle(style).suffix}.png`);
 }

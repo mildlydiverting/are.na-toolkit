@@ -6,7 +6,7 @@
 
 `arena-palette` is a browser tool that draws images from up to four are.na channels (or single blocks), lets you pick one, extracts a colour palette from it, and exports the result. It is part of `are.na-toolkit` (`~/Development/are.na-toolkit/`, public at <https://github.com/mildlydiverting/are.na-toolkit>).
 
-v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplicate-finder: **Source, Pick image, Base palette, Edit, Ramps, Export**. The layout follows the Arena Toolkit design system; none of v1's page layout survives. The live site (`docs/arena-palette.html`) is still v1.31 until v2.0 ships.
+v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplicate-finder: **Source, Pick image, Base palette, Edit, Ramps, Export**. The layout follows the Arena Toolkit design system; none of v1's page layout survives. The live site (`docs/arena-palette.html`) is still v1.32 until v2.0 ships.
 
 ## State of the build
 
@@ -17,7 +17,7 @@ v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplica
 | 3 Base palette | Built. Extraction settings, proportion bars for both the base and the semantic palette, base swatches with colour names, read-only semantic palette. Click a swatch to copy its hex. |
 | 4 Edit | Placeholder. Phase 4. |
 | 5 Ramps | Built. "Generate tints and shades" tickbox (off by default), tones per colour (3–11, default 7), lightest (0.95) and darkest (0.20) lightness, hue rotation (±30°). One ramp per base colour, the extracted colour marked "tone N of M". Click a tone to copy its hex. Hue drift is not in the UI yet. |
-| 6 Export | Built with v1's formats (hex, RGB, HSL, CSS, ASE, GPL, Procreate, Simple Colour Palette JSON, four PNGs (Bars, Dots, Dots with image background, Stars), Copy all hex) and an "Include the semantic palette" tickbox. A "What to include" choice (Base colours only / Base colours and ramps) appears once ramps are on; it feeds every format, PNGs included. ASE's base group is named "arena block {id}". |
+| 6 Export | Built with v1's formats (hex, RGB, HSL, CSS, ASE, GPL, Procreate, Simple Colour Palette JSON, PNG with an on-screen preview and a style choice (Bars, Dots, Dots with image background, Stars), Copy all hex) and an "Include the semantic palette" tickbox. A "What to include" choice (Base colours only / Base colours and ramps) appears once ramps are on; it feeds every format, PNGs included. ASE's base group is named "arena block {id}". |
 
 Saved in localStorage: sources, token (only while "Remember token" is ticked), extraction settings, and the theme (Neutral by default). v1's saved values are migrated once. Nothing about the palette itself is saved.
 
@@ -42,7 +42,7 @@ Top-level names must be unique across all files, because the include resolver in
 
 ## What's left (see the plan, section 10)
 
-- **Phase 4:** PNG preview on the Export step; colour-search links (`search-links.js`); the **Edit step** (swatch editing, add, remove, reorder, lock, reset to extracted). Locked colours must survive "Extract again".
+- **Phase 4:** colour-search links (`search-links.js`); the **Edit step** (swatch editing, add, remove, reorder, lock, reset to extracted). Locked colours must survive "Extract again".
 - **Hue drift:** try it on three real images from Kim's channels; keep the control or cut it and note why in NOTES.md.
 - **Colour names for ramp tones:** not looked up (ramp tones show hex only).
 - **Ramp settings are not saved** between sessions (the plan has them in `arena-palette-settings-v2`).
