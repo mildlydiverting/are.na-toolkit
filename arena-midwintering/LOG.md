@@ -141,3 +141,5 @@ Moved without changing logic; each module's tests went with it.
 ### Review batch 5 (13 Dec)
 
 - New block title and description; block-style preview; GIF first; upload progress; signed-out download screen; Sent tidied. Checked with a stubbed sign-in and stubbed posting: nothing was written to are.na. The presign endpoint in the OpenAPI spec gives no file size limit.
+
+- 13 Dec: Shuffle and Full screen moved from the sky into the footer bar (their own row under 760px).

@@ -93,6 +93,12 @@ body {
 .flow-bar__next { justify-self: start; }
 .flow-bar__back, .flow-bar__next { position: relative; top: calc(-1 * var(--mw-bar-lift)); }
 .flow-bar [hidden] { display: none; }
+.flow-bar { position: relative; }
+.flow-bar__tools { position: absolute; right: var(--space-3); top: 50%; translate: 0 -50%; display: flex; gap: var(--space-2); }
+.flow-bar__tools:empty { display: none; }
+@media (max-width: 760px) {
+  .flow-bar__tools { position: static; translate: none; grid-column: 1 / -1; justify-self: center; }
+}
 .flow-bar__steps { display: flex; flex-direction: column; align-items: center; }
 /* Back and Next as plain text links. */
 .flow-bar .flow-link { background: none; border-color: transparent; box-shadow: none; color: var(--text-heading); padding-inline: var(--space-1); text-decoration: underline; text-underline-offset: 0.2em; }
@@ -310,11 +316,9 @@ body {
 .glimmers-frame.stars-sky { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-frame.stars-sky:fullscreen { width: 100vw; height: 100vh; }
 .stars-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
-.stars-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--surface-page); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
 .stars-credit:hover, .stars-credit:focus-visible { text-decoration: underline; }
 .stars-credit svg { width: 26px; height: 16px; fill: currentColor; }
-.stars-tools .atk-btn { background: var(--surface-page); }
 /* One block in the middle of the sky, above the foot row. It appears with the first breath. */
 .ritual { position: absolute; top: 0; left: 0; right: 0; bottom: var(--mw-foot-room); display: grid; place-items: center; padding: var(--space-3); text-align: center; pointer-events: none; }
 .ritual__block { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(34em, 100%); color: var(--text-heading); opacity: 0; transition: opacity var(--mw-words-fade) ease; }

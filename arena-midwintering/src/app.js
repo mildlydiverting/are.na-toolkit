@@ -105,6 +105,7 @@
   backButton.classList.add('flow-link');
   const primaryButton = ATK.Button({ variant: 'primary', children: 'Continue', onClick: () => primaryAction?.() });
   const dots = h('nav', { className: 'flow-dots', 'aria-label': 'Steps' });
+  const barTools = h('div', { className: 'flow-bar__tools' });   // a screen's own controls, if it has any
   const screenName = h('p', { className: 'flow-dots__name' });
 
   function mountBar() {
@@ -112,6 +113,7 @@
       h('div', { className: 'flow-bar__back' }, backButton),
       h('div', { className: 'flow-bar__steps' }, [dots, screenName]),
       h('div', { className: 'flow-bar__next' }, primaryButton),
+      barTools,
     );
   }
 
@@ -152,7 +154,7 @@
     els.pane.querySelector('.flow-error')?.remove();
     const node = ATK.StatusMessage({ tone: 'error', children: ` ${message}` });
     node.classList.add('flow-error');
-    const tools = [...els.pane.querySelectorAll('.glimmers-tools, .stars-tools')].pop();
+    const tools = [...els.pane.querySelectorAll('.glimmers-tools')].pop();
     if (tools) tools.after(node); else els.pane.append(node);
   }
 
@@ -989,9 +991,10 @@
     const content = [
       h('h2', { className: 'visually-hidden' }, 'Your glimmers'),
       player.element,
-      h('div', { className: 'stars-foot' }, [glimmersLink, h('div', { className: 'stars-tools' }, [shuffleButton, fsButton].filter(Boolean))].filter(Boolean)),
+      h('div', { className: 'stars-foot' }, [glimmersLink].filter(Boolean)),
     ];
-    if (S.visiting) return { content, action: continueAction() };
+    const tools = [shuffleButton, fsButton].filter(Boolean);
+    if (S.visiting) return { content, tools, action: continueAction() };
 
     const ritual = keep(createStarsRitual({
       words: S.words.map(w => w.trim()).filter(Boolean),
@@ -1000,7 +1003,7 @@
       onDone: () => { S.starsSeen = true; if (onScreen('stars')) setPrimary(continueAction()); },
     }));
     content.push(ritual.element);
-    return { content, action: S.starsSeen ? continueAction() : null };
+    return { content, tools, action: S.starsSeen ? continueAction() : null };
   }
 
   /* ── Your wish, Ready to send, Sent ───────────────────────── */
@@ -1341,8 +1344,9 @@
     cleanups = [];
     arriving?.destroy();
     arriving = null;
-    const { content, action } = SCREEN_VIEWS[S.screen]();
+    const { content, action, tools = [] } = SCREEN_VIEWS[S.screen]();
     els.pane.replaceChildren(...content);
+    barTools.replaceChildren(...tools);
     renderBar(action);
     syncToasts();
     showYear();
