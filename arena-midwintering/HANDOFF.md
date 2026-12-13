@@ -36,6 +36,11 @@ Batch 5 done (13 Dec): Ready to send is a block-style preview, GIF default, XHR 
 6. All new copy is first draft: nudges (`writing.js`), reassurance lines, Stars prompts, privacy lines.
 7. Stars background is a soft glow (D14, chosen 13 Dec). Blur and plain are still built: change `backdrop` in `app.js`. Saved files stay plain.
 
+## Where things stand (13 Dec)
+
+- Search stays unfiltered (Kim, 13 Dec). Kim will flag it in the About text and tell are.na.
+- Kim will review all copy in `COPY.md`, then some design tweaks. The real run-through comes later.
+
 ## Checked and not checked
 
 Checked in the browser (desktop and 375 px) with a **faked sign-in, search and post**; the word Worker and public are.na reads were real. **Not checked:** real sign-in round trip, real search, real post, GIF/PNG download after the move to Sent, full screen on a real phone.
