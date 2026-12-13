@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { NUDGES, wordCount, nudgeFor, phrasesFrom, hasWriting, writingDocument } from './writing.js';
+import { NUDGES, wordCount, promptsShown, MAX_PROMPTS, phrasesFrom, hasWriting, writingDocument } from './writing.js';
 
-describe('nudgeFor', () => {
-  it('moves on with the writing and with pauses, and goes round', () => {
-    expect(nudgeFor(NUDGES.back, 0)).toBe(NUDGES.back[0]);
-    expect(nudgeFor(NUDGES.back, 15)).toBe(NUDGES.back[1]);
-    expect(nudgeFor(NUDGES.back, 0, 2)).toBe(NUDGES.back[2]);
-    expect(nudgeFor(NUDGES.back, 15 * NUDGES.back.length)).toBe(NUDGES.back[0]);
+describe('promptsShown', () => {
+  it('starts with the first and gathers them in order', () => {
+    expect(promptsShown(NUDGES.back, 0)).toEqual([NUDGES.back[0]]);
+    expect(promptsShown(NUDGES.back, 3)).toEqual(NUDGES.back.slice(0, 3));
+  });
+  it('stops at five', () => {
+    expect(MAX_PROMPTS).toBe(5);
+    expect(promptsShown(NUDGES.ahead, 99)).toHaveLength(5);
   });
 });
 

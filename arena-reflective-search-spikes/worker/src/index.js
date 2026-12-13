@@ -29,6 +29,9 @@ export default {
     if (text.length < MIN_TEXT_LENGTH) return json({ error: 'Write a little more before asking for words.' }, 400, cors.headers);
     if (text.length > MAX_TEXT_LENGTH) return json({ error: 'That reflection is too long.' }, 413, cors.headers);
 
+    // How many words to offer: three unless asked for more.
+    const count = Number.isInteger(body?.count) ? Math.min(Math.max(body.count, 3), 10) : 3;
+
     if (env.RATE_LIMITER) {
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
       const limit = await env.RATE_LIMITER.limit({ key: ip });
@@ -36,7 +39,7 @@ export default {
     }
 
     try {
-      const terms = await extractTerms(text, env);
+      const terms = await extractTerms(text, env, count);
       return json({ terms }, 200, cors.headers);
     } catch (error) {
       console.error('reflective extraction failed:', error.message);

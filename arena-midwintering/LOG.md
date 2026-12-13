@@ -123,3 +123,7 @@ Moved without changing logic; each module's tests went with it.
 ### Review batch 2 (13 Dec)
 
 - Welcome: sign-in buttons and Continue without are.na, replaced by Begin; no footer Next there. Back and Next are text links grouped with the dots. Progress toasts above the footer; action errors in the flow with retry. Channel test no longer counts entries. Checked in the browser (stubbed sign-in). `docs/` untouched.
+
+### Review batch 3 (13 Dec)
+
+- Back and Next now level with the foot of the dots. Scattered medium (2x) images behind Looking back; the thumbnail strip is gone (its likely blank slot: the same picture reloaded fired no load event, so it stayed faded). Prompts accumulate to five on 10s pause or Return. Worker takes a `count` (not deployed); tool asks for ten, shows three, offers the rest. Images drop in, then the question. No "one, two, three" placeholders exist in the current code. Checked signed out with a faked word service.

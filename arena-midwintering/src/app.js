@@ -16,10 +16,12 @@
     image:       null,    // { index, block, img } once chosen (img is the loaded element)
     colours:     [],      // [{ hex, proportion, role? }] ≤ 16, taken from the chosen image
     seed:        Math.floor(Math.random() * 1e9),
+    prompts:     { back: 1, ahead: 1 },   // how many follow-up prompts each writing screen has shown
     back:        '',      // Looking back: private, memory only (sent once to the word service)
     ahead:       '',      // Coming year: private, never leaves the browser
     saved:       false,   // the writing has been downloaded since it last changed
     words:       ['', '', ''],   // three words, from the writing or typed
+    offered:     [],             // every word the service suggested; the ones not in a box are on offer
     wordsFrom:   '',      // the writing the words were made from, so it is only sent once
     search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
     fallback:    { status: 'idle', images: [] },   // random images for people who aren't signed in
@@ -234,6 +236,7 @@
   const yearDone = () => S.year.status !== 'loading';
 
   function showYear() {
+    backScatter?.setImages(S.year.images);
     if (!arriving) return;
     const status = auth.getUser() ? S.year.status : 'signed-out';
     arriving.setImages(S.year.images);
@@ -287,11 +290,26 @@
   let cleanups = [];   // timers and players belonging to the screen on show; render() runs them
   const keep = (view) => { cleanups.push(() => view.destroy()); return view; };
 
+  // Their own images scattered behind the writing; signed out, the random ones from the public channels.
+  let backScatter = null;
+  const backImages = () => auth.getUser() ? shuffled(S.year.images)
+    : S.fallback.images.map(b => ({ src: b.medium || b.url, src2x: b.medium2x }));
+  function addScatter() {
+    const view = createScatter();
+    view.element.classList.add('arrive__scatter--behind');
+    view.setImages(backImages());
+    els.main.prepend(view.element);
+    backScatter = view;
+    cleanups.push(() => { view.destroy(); backScatter = null; });
+  }
+
   function screenLookingBack() {
     loadYear();
+    addScatter();
+    if (!auth.getUser() && S.fallback.status === 'idle') queueMicrotask(startFallback);
     const box = keep(createFreewrite({
       value: S.back, label: 'What has brought you joy this year?', placeholder: 'Write freely. Nobody is marking this.',
-      nudges: NUDGES.back, onInput: (v) => { S.back = v; S.saved = false; },
+      prompts: NUDGES.back, shown: S.prompts.back, onShown: (n) => { S.prompts.back = n; }, onInput: (v) => { S.back = v; S.saved = false; },
     }));
     return { content: [
       h('div', { className: 'panel' }, [
@@ -300,8 +318,7 @@
         box.element,
         h('p', { className: 'muted' }, 'When you carry on, this writing is sent to an AI service to find three words in it. It isn’t saved.'),
       ]),
-      S.year.images.length ? keep(createStrip(shuffled(S.year.images))).element : null,
-    ].filter(Boolean), action: continueAction() };
+    ], action: continueAction() };
   }
 
   const shuffled = (list) => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
@@ -323,7 +340,8 @@
     try {
       const words = await requestSteeringWords(text);
       if (gen !== wordsGen) return;
-      S.words = words;
+      S.offered = words;
+      S.words = words.slice(0, 3);
       S.wordsFrom = text;
       wordsStatus = { busy: false, message: '' };
       startSearch();
@@ -356,7 +374,7 @@
         metas: fallbackMetas,
         exclude: seen,
         isCancelled: () => gen !== fallbackGen,
-        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; if (onScreen('image')) render(); } },
+        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; backScatter?.setImages(backImages()); } },
       });
       if (gen !== fallbackGen) return;
       S.fallback = { status: 'done', images };
@@ -400,13 +418,39 @@
 
   function screenWords() {
     requestWords();
+    // The other suggestions appear while one of the boxes is in use; picking one puts it in that box.
+    let active = null;
+    const offers = h('div', { className: 'word-offers', role: 'group', 'aria-label': 'Other words' });
+    offers.addEventListener('focusout', (e) => { if (!inputs.includes(e.relatedTarget) && !offers.contains(e.relatedTarget)) { active = null; offer(); } });
+    const suggestions = h('datalist', { id: 'word-list' });
+    function offer() {
+      const spare = unusedWords(S.offered, S.words);
+      suggestions.replaceChildren(...spare.map(w => h('option', { value: w })));
+      offers.hidden = active === null || !spare.length;
+      offers.replaceChildren(...spare.map((word) => {
+        const button = ATK.Button({ variant: 'secondary', size: 'sm', children: word, onClick: () => {
+          if (active === null) return;
+          S.words[active] = word;
+          inputs[active].value = word;
+          inputs[active].focus();
+          startSearch();
+          offer();
+        } });
+        button.addEventListener('mousedown', (e) => e.preventDefault());   // keep the box focused while clicking
+        return button;
+      }));
+    }
     const inputs = S.words.map((word, i) => {
       const input = ATK.Input({ value: word, onInput: (e) => { S.words[i] = e.target.value; } });
       input.classList.add('word');
       input.style.setProperty('--word', i);
       input.setAttribute('aria-label', `Word ${i + 1}`);
       input.setAttribute('autocomplete', 'off');
-      input.addEventListener('change', startSearch);
+      input.setAttribute('list', 'word-list');   // typing completes from the words on offer
+      input.addEventListener('change', () => { startSearch(); offer(); });
+      input.addEventListener('focus', () => { active = i; offer(); });
+      // Put the offers away once focus has left the boxes and the offers themselves.
+      input.addEventListener('focusout', (e) => { if (!inputs.includes(e.relatedTarget) && !offers.contains(e.relatedTarget)) { active = null; offer(); } });
       return input;
     });
     const status = h('p', { className: 'muted words__status', role: 'status' });
@@ -416,6 +460,7 @@
       status.textContent = wordsStatus.busy || wordsStatus.failed ? '' : wordsStatus.message;
       failure.replaceChildren(...(wordsStatus.failed && !wordsStatus.busy
         ? [errorWithRetry('No words yet', wordsStatus.message, 'Try again', () => { S.wordsFrom = ''; requestWords(); wordsView?.(); })] : []));
+      offer();
       syncToasts();
     };
     wordsView();
@@ -424,9 +469,11 @@
     return { content: [
       h('p', { className: 'lede words__lede' }, 'Three words for your year.'),
       h('div', { className: 'words' }, inputs),
+      offers,
+      suggestions,
       status,
       failure,
-      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right. Change any that don’t.'),
+      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right. Change any that don’t. Carry them forward as a reminder of what matters to you.'),
     ], action: continueAction() };
   }
 
@@ -442,7 +489,7 @@
     addAmbient();
     const box = keep(createFreewrite({
       value: S.ahead, label: 'What will good change look like?', placeholder: 'This is just for you. It won’t be posted.',
-      nudges: NUDGES.ahead, onInput: (v) => { S.ahead = v; S.saved = false; },
+      prompts: NUDGES.ahead, shown: S.prompts.ahead, onShown: (n) => { S.prompts.ahead = n; }, onInput: (v) => { S.ahead = v; S.saved = false; },
     }));
     return { content: [
       h('div', { className: 'panel' }, [
@@ -667,19 +714,21 @@
       : null;
 
     // The words float up, and the images fade in, the first time each set of results is seen.
-    const fresh = S.search.status === 'done' && shownSearch !== S.search.key;
-    if (fresh) shownSearch = S.search.key;
+    const set = auth.getUser() ? (S.search.status === 'done' ? S.search.key : '') : (S.fallback.status === 'done' ? S.fallback.images.map(b => b.id).join() : '');
+    const fresh = !!set && shownSearch !== set;
+    if (fresh) shownSearch = set;
 
     const words = S.words.map(w => w.trim()).filter(Boolean);
     const signedIn = !!auth.getUser();
     if (!signedIn && S.fallback.status === 'idle') queueMicrotask(startFallback);
-    const pool = signedIn ? S.search.images : S.fallback.images;
+    const pool = signedIn ? S.search.images : S.fallback.status === 'loading' ? [] : S.fallback.images;
     const found = pool.map((b, i) => {
       const picked = isChosen(b);
       const tile = h('button', {
         type: 'button', className: `image-tile${picked ? ' is-picked' : ''}`, 'aria-pressed': String(picked),
         'aria-label': b.title || `Image ${i + 1}`, onclick: () => selectImage(b, false),
       }, h('img', { src: safeUrl(b.url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }));
+      if (safeUrl(b.medium) && safeUrl(b.medium2x)) tile.firstChild.srcset = `${safeUrl(b.medium)} 1x, ${safeUrl(b.medium2x)} 2x`;
       tile.style.setProperty('--tile', i);
       return tile;
     });
@@ -715,9 +764,12 @@
     own.open = S.ownOpen || !!S.source || !!S.sourceError || S.search.status === 'error' || (!signedIn && S.fallback.status === 'error');
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
+    const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'What chimes with you in this moment?');
+    prompt.style.setProperty('--tiles', found.length);
+
     const content = [
       words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
-      h('p', { className: 'lede words__lede' }, 'What chimes with you in this moment?'),
+      prompt,
       searchNote ? h('p', { className: 'muted words__lede', role: 'status' }, searchNote) : null,
       searchError,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,

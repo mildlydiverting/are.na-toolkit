@@ -3,6 +3,7 @@
 
 export const NUDGES = Object.freeze({
   back: [
+    'Pay attention to the images around you. What are they bringing to mind?',
     'Who were you with?',
     'Where were you?',
     'How did it feel?',
@@ -22,14 +23,11 @@ export const NUDGES = Object.freeze({
   ],
 });
 
-export const WORDS_PER_NUDGE = 15;
+// Follow-up prompts gather under the writing, one for each pause or Return, up to this many.
+export const MAX_PROMPTS = 5;
+export const promptsShown = (list, count) => list.slice(0, Math.min(Math.max(1, count), MAX_PROMPTS, list.length));
 
 export const wordCount = (text) => String(text ?? '').trim().split(/\s+/).filter(Boolean).length;
-
-// The nudge moves on as the writing grows; `bumps` moves it on when someone has paused for a while.
-export function nudgeFor(list, words, bumps = 0) {
-  return list[(Math.floor(words / WORDS_PER_NUDGE) + bumps) % list.length];
-}
 
 // Short fragments of someone's own writing, for floating past on the Stars screen.
 export function phrasesFrom(text, max = 6) {

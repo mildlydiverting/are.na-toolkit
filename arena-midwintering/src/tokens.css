@@ -6,6 +6,7 @@
   --mw-title-small: 700 34px/40px var(--font-sans);
   --mw-lede: 400 20px/30px var(--font-sans);
   --mw-dot-target: 24px;              /* the clickable area round each stepper dot */
+  --mw-bar-lift: 6.5px;               /* raises Back and Next so the foot of their text sits level with the foot of the dots */
   --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
 
   --mw-screen-fade: 0.9s;
@@ -16,18 +17,22 @@
   --mw-line-fade: 1.5s;
 
   /* Arriving: images fading up at random places */
-  --mw-tile-min: 64px;
-  --mw-tile-max: 180px;
+  --mw-tile-min: 110px;
+  --mw-tile-max: 260px;
   --mw-tile-time-min: 7s;
   --mw-tile-time-max: 14s;
   --mw-tile-delay-max: 6s;
   --mw-tile-peak: 0.55;               /* how solid an image gets */
 
   /* Writing screens */
-  --mw-nudge-pause: 20s;              /* a pause this long brings the next nudge */
-  --mw-strip-every: 4s;               /* how often one image in the strip changes */
-  --mw-strip-fade: 2.4s;
-  --mw-strip-tile: 96px;
+  --mw-body: 400 20px/34px var(--font-sans);        /* what they type */
+  --mw-body-leading: 1.7;
+  --mw-question: 400 24px/36px var(--font-sans);
+  --mw-prompt: 400 22px/32px var(--font-sans);      /* the newest follow-up prompt */
+  --mw-prompt-earlier: 400 17px/26px var(--font-sans);
+  --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
+  --mw-section-fade: 1.4s;
+  --mw-section-gap: 0.9s;             /* between one section arriving and the next */
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
 
   /* Your words and Your image */
@@ -38,6 +43,9 @@
   --mw-float: 1.8s;                   /* the words rising to the top */
   --mw-image-tile: 120px;
   --mw-image-fade: 1.4s;
+  --mw-image-stagger: 120ms;          /* between one image dropping in and the next */
+  --mw-image-drop: 32px;
+  --mw-offers-height: 80px;           /* room kept for the offered words, so nothing jumps */
   --mw-image-dim: 0.3;                /* the unchosen images */
 
   /* Stars */

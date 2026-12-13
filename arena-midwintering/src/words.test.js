@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MIDWINTERING_CONFIG } from './config.js';
-import { REFLECTION, WORDS_COPY, WordsError, cleanReflection, reflectionProblem, parseWordsResponse, requestSteeringWords } from './words.js';
+import { REFLECTION, WORDS_COPY, WordsError, cleanReflection, reflectionProblem, parseWordsResponse, requestSteeringWords, unusedWords } from './words.js';
 
 const ENOUGH = 'This year I found a quiet kind of light in the mornings.';
 
@@ -44,7 +44,7 @@ describe('parseWordsResponse', () => {
     expect(parseWordsResponse(200, { terms: [' Light', 'quiet ', 'year’s'] })).toEqual(['light', 'quiet', 'year’s']);
   });
   it('refuses the wrong number, phrases, repeats and non-strings', () => {
-    for (const terms of [['a', 'b'], ['a', 'b', 'c', 'd'], ['new year', 'b', 'c'], ['a', 'a', 'b'], ['a', 2, 'c'], ['', 'b', 'c']]) {
+    for (const terms of [['a', 'b'], ['a','b','c','d','e','f','g','h','i','j','k'], ['new year', 'b', 'c'], ['a', 'a', 'b'], ['a', 2, 'c'], ['', 'b', 'c']]) {
       expect(() => parseWordsResponse(200, { terms })).toThrow(WORDS_COPY.unexpected);
     }
     expect(() => parseWordsResponse(200, null)).toThrow(WORDS_COPY.unexpected);
@@ -76,7 +76,7 @@ describe('requestSteeringWords', () => {
     const [{ url, init }] = fetchImpl.calls;
     expect(url).toBe(MIDWINTERING_CONFIG.wordsEndpoint);
     expect(init.method).toBe('POST');
-    expect(JSON.parse(init.body)).toEqual({ text: ENOUGH });
+    expect(JSON.parse(init.body)).toEqual({ text: ENOUGH, count: 10 });
     expect(init.credentials).toBe('omit');
     expect(init.headers.Authorization).toBeUndefined();
   });
@@ -101,5 +101,13 @@ describe('requestSteeringWords', () => {
   it('copes with a body that isn’t JSON', async () => {
     const err = await catchError(requestSteeringWords(ENOUGH, { fetchImpl: fakeFetch({ status: 502, badJson: true }) }));
     expect(err.kind).toBe('unavailable');
+  });
+});
+
+describe('ten words on offer', () => {
+  it('takes up to ten, and leaves out the ones already in a box', () => {
+    const terms = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+    expect(parseWordsResponse(200, { terms })).toEqual(terms);
+    expect(unusedWords(terms, ['one', ' Four ', 'sea'])).toEqual(['two', 'three', 'five', 'six', 'seven', 'eight', 'nine', 'ten']);
   });
 });

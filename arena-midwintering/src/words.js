@@ -6,7 +6,7 @@
 import { MIDWINTERING_CONFIG } from './config.js';
 
 // Same limits as the Worker, so we don't send what it would refuse.
-export const REFLECTION = Object.freeze({ min: 30, max: 4000, count: 3, maxMessage: 200 });
+export const REFLECTION = Object.freeze({ min: 30, max: 4000, count: 3, offered: 10, maxMessage: 200 });
 
 export const WORDS_COPY = Object.freeze({
   tooShort: 'Write a little more, and the words will have something to work with.',
@@ -50,11 +50,12 @@ function workerMessage(body) {
   return typeof m === 'string' && m.trim() && m.length <= REFLECTION.maxMessage ? m.trim() : null;
 }
 
-// HTTP status and parsed body (or null) → three words, or a WordsError.
+// HTTP status and parsed body (or null) → three to ten words (the first three are shown), or a WordsError.
+// A Worker that hasn't been redeployed still answers with three.
 export function parseWordsResponse(status, body) {
   if (status >= 200 && status < 300) {
     const terms = body?.terms;
-    if (!Array.isArray(terms) || terms.length !== REFLECTION.count) throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
+    if (!Array.isArray(terms) || terms.length < REFLECTION.count || terms.length > REFLECTION.offered) throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
     const words = terms.map(t => (typeof t === 'string' ? t.trim().toLowerCase() : ''));
     if (words.some(w => !STEERING_WORD.test(w)) || new Set(words).size !== words.length) {
       throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
@@ -84,7 +85,7 @@ export async function requestSteeringWords(text, {
     res = await fetchImpl(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ text: cleanReflection(text) }),
+      body: JSON.stringify({ text: cleanReflection(text), count: REFLECTION.offered }),
       signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -97,4 +98,10 @@ export async function requestSteeringWords(text, {
   let body = null;
   try { body = await res.json(); } catch { body = null; }
   return parseWordsResponse(res.status, body);
+}
+
+// The offered words that aren't in one of the three boxes.
+export function unusedWords(offered, chosen) {
+  const taken = new Set(chosen.map(w => String(w).trim().toLowerCase()));
+  return offered.filter(w => !taken.has(w));
 }

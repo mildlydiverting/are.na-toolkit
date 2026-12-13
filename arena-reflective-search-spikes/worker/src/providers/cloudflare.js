@@ -23,16 +23,16 @@ function describeResponse(value) {
   return 'object {' + details.join(', ') + '}';
 }
 
-export async function extractWithCloudflare(text, env) {
+export async function extractWithCloudflare(text, env, fetchImpl, count = 3) {
   if (!env.AI || typeof env.AI.run !== 'function') {
     throw new Error('The Cloudflare Workers AI binding is not configured.');
   }
 
   const model = env.CLOUDFLARE_MODEL || DEFAULT_MODEL;
   const result = await env.AI.run(model, {
-    messages: buildMessages(text),
+    messages: buildMessages(text, count),
     temperature: 0.35,
-    max_completion_tokens: 120,
+    max_completion_tokens: 220,
     response_format: { type: 'json_object' },
     // This is a short extraction task; don't spend the output budget on reasoning.
     chat_template_kwargs: { enable_thinking: false }
@@ -50,5 +50,5 @@ export async function extractWithCloudflare(text, env) {
     throw new Error('Cloudflare Workers AI returned no recognised text response. Response shape: ' + shape);
   }
 
-  return parseTerms(content, 'Cloudflare');
+  return parseTerms(content, 'Cloudflare', count);
 }

@@ -49,6 +49,8 @@ export function imageFromBlock(block, channel = '') {
   return {
     url:         block.image.small?.src || block.image.src,
     original:    block.image.src,
+    medium:      block.image.medium?.src,      // bigger, for screens that show images large
+    medium2x:    block.image.medium?.src_2x,   // and its version for high-DPI screens
     title:       block.title || '',
     description: block.description?.plain || block.description?.markdown || (typeof block.description === 'string' ? block.description : '') || '',
     channel,

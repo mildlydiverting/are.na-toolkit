@@ -15,8 +15,9 @@ export function yearAgo(now = new Date()) {
 
 // The shape the scatter needs, from an image block; null for anything without a picture.
 export function yearImage(block) {
-  const src = block?.image?.small?.src || block?.image?.src;
-  return src ? { id: block.id, src, title: block.title || '' } : null;
+  const image = block?.image;
+  const src = image?.medium?.src || image?.small?.src || image?.src;
+  return src ? { id: block.id, src, src2x: image.medium?.src_2x, title: block.title || '' } : null;
 }
 
 // Up to `n` page numbers spread evenly from 1 to `last`, both ends included.

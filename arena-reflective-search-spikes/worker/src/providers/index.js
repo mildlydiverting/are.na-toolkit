@@ -6,18 +6,18 @@ const PROVIDERS = {
   cloudflare: extractWithCloudflare
 };
 
-async function runProvider(name, text, env) {
+async function runProvider(name, text, env, count) {
   const run = PROVIDERS[name];
   if (!run) throw new Error('Unsupported AI provider: ' + name);
-  return run(text, env);
+  return run(text, env, undefined, count);
 }
 
-export async function extractTerms(text, env) {
+export async function extractTerms(text, env, count = 3) {
   const primary = env.AI_PROVIDER || 'mistral';
   const fallback = env.FALLBACK_PROVIDER || '';
 
   try {
-    const terms = await runProvider(primary, text, env);
+    const terms = await runProvider(primary, text, env, count);
     console.log('reflective extraction provider:', primary);
     return terms;
   } catch (primaryError) {
@@ -25,7 +25,7 @@ export async function extractTerms(text, env) {
 
     console.warn('Primary AI provider failed; trying fallback:', primary, primaryError.message);
     try {
-      const terms = await runProvider(fallback, text, env);
+      const terms = await runProvider(fallback, text, env, count);
       console.log('reflective extraction provider:', fallback, '(fallback)');
       return terms;
     } catch (fallbackError) {

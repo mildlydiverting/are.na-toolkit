@@ -20,8 +20,9 @@ describe('yearAgo', () => {
 });
 
 describe('yearImage', () => {
-  it('takes the small picture, and skips blocks without one', () => {
-    expect(yearImage({ id: 1, title: 'Snow', image: { src: 'big', small: { src: 'small' } } })).toEqual({ id: 1, src: 'small', title: 'Snow' });
+  it('takes the medium picture with its sharp version, and skips blocks without one', () => {
+    expect(yearImage({ id: 1, title: 'Snow', image: { src: 'big', small: { src: 'small' }, medium: { src: 'medium', src_2x: 'medium2' } } })).toEqual({ id: 1, src: 'medium', src2x: 'medium2', title: 'Snow' });
+    expect(yearImage({ id: 3, image: { src: 'big' } }).src).toBe('big');
     expect(yearImage({ id: 2 })).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 // Parse and validate the shared provider contract.
 // Invalid output throws so the provider registry can try its configured fallback.
-export function parseTerms(content, provider = 'AI provider') {
+export function parseTerms(content, provider = 'AI provider', count = 3) {
   let parsed;
 
   if (content && typeof content === 'object' && !Array.isArray(content)) {
@@ -19,7 +19,7 @@ export function parseTerms(content, provider = 'AI provider') {
   }
 
   const terms = parsed?.terms;
-  if (!Array.isArray(terms) || terms.length !== 3) {
+  if (!Array.isArray(terms) || (count === 3 && terms.length !== 3)) {
     throw new Error(provider + ' did not return exactly three terms.');
   }
 
@@ -31,6 +31,14 @@ export function parseTerms(content, provider = 'AI provider') {
   // Spaces, hyphens, numbers and punctuation are rejected rather than silently
   // turning phrases into misleading search terms.
   const singleWord = /^[\p{L}]+(?:['’][\p{L}]+)?$/u;
+
+  // Asked for more than three: models rarely get ten out of ten right, so keep the good ones.
+  if (count > 3) {
+    const good = [...new Set(cleaned.filter(term => singleWord.test(term)))].slice(0, count);
+    if (good.length < 3) throw new Error(provider + ' returned fewer than three usable words.');
+    return good;
+  }
+
   if (cleaned.some(term => !singleWord.test(term))) {
     throw new Error(provider + ' returned a phrase or an invalid word; three individual words are required.');
   }

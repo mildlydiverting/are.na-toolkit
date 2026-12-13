@@ -52,8 +52,9 @@ Button (footer): Next →
 - Placeholder: Write freely. Nobody is marking this.
 - Note under the box: When you carry on, this writing is sent to an AI service to find three words in it. It isn’t saved.
 
-Gentle prompts that appear under the box as someone writes (they change every so often):
+Follow-up prompts gather under the box, one after each 10-second pause or press of Return, up to five:
 
+1. Pay attention to the images around you. What are they bringing to mind?
 1. Who were you with?
 2. Where were you?
 3. How did it feel?
@@ -65,7 +66,8 @@ Gentle prompts that appear under the box as someone writes (they change every so
 
 - Lede: Three words for your year.
 - Word boxes (for screen readers): Word 1, Word 2, Word 3
-- Note: Keep the ones that feel right. Change any that don’t.
+- Note: Keep the ones that feel right. Change any that don’t. Carry them forward as a reminder of what matters to you.
+- Ten words are suggested; three fill the boxes and the other seven appear when a box is clicked (screen readers: Other words).
 - Working: Finding your words…
 - Writing too short: Write a little more, and the words will have something to work with.
 - Writing too long: That’s more than 4,000 characters. Try a shorter piece.
@@ -147,7 +149,7 @@ What floats over the stars, in order:
 - Placeholder: This is just for you. It won’t be posted.
 - Note under the box: This never leaves your browser. You can save it at the end.
 
-Gentle prompts:
+Follow-up prompts (same behaviour as Looking back, up to five):
 
 1. What would be good change for you?
 2. And for the people you love?

@@ -30,6 +30,8 @@
                             in channels.js, read-only.
     Review batch 2 (13 Dec 2026) — Welcome’s sign-in choices give way to Begin; Back and Next are text
                             links beside the dots; progress is a toast; errors stay beside what they’re about.
+    Review batch 3 (13 Dec 2026) — Larger scattered images behind Looking back; follow-up prompts gather;
+                            ten words with three shown; images drop in before the question.
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
@@ -1496,6 +1498,7 @@
   --mw-title-small: 700 34px/40px var(--font-sans);
   --mw-lede: 400 20px/30px var(--font-sans);
   --mw-dot-target: 24px;              /* the clickable area round each stepper dot */
+  --mw-bar-lift: 6.5px;               /* raises Back and Next so the foot of their text sits level with the foot of the dots */
   --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
 
   --mw-screen-fade: 0.9s;
@@ -1506,18 +1509,22 @@
   --mw-line-fade: 1.5s;
 
   /* Arriving: images fading up at random places */
-  --mw-tile-min: 64px;
-  --mw-tile-max: 180px;
+  --mw-tile-min: 110px;
+  --mw-tile-max: 260px;
   --mw-tile-time-min: 7s;
   --mw-tile-time-max: 14s;
   --mw-tile-delay-max: 6s;
   --mw-tile-peak: 0.55;               /* how solid an image gets */
 
   /* Writing screens */
-  --mw-nudge-pause: 20s;              /* a pause this long brings the next nudge */
-  --mw-strip-every: 4s;               /* how often one image in the strip changes */
-  --mw-strip-fade: 2.4s;
-  --mw-strip-tile: 96px;
+  --mw-body: 400 20px/34px var(--font-sans);        /* what they type */
+  --mw-body-leading: 1.7;
+  --mw-question: 400 24px/36px var(--font-sans);
+  --mw-prompt: 400 22px/32px var(--font-sans);      /* the newest follow-up prompt */
+  --mw-prompt-earlier: 400 17px/26px var(--font-sans);
+  --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
+  --mw-section-fade: 1.4s;
+  --mw-section-gap: 0.9s;             /* between one section arriving and the next */
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
 
   /* Your words and Your image */
@@ -1528,6 +1535,9 @@
   --mw-float: 1.8s;                   /* the words rising to the top */
   --mw-image-tile: 120px;
   --mw-image-fade: 1.4s;
+  --mw-image-stagger: 120ms;          /* between one image dropping in and the next */
+  --mw-image-drop: 32px;
+  --mw-offers-height: 80px;           /* room kept for the offered words, so nothing jumps */
   --mw-image-dim: 0.3;                /* the unchosen images */
 
   /* Stars */
@@ -1638,6 +1648,7 @@ body {
 }
 .flow-bar__back { justify-self: end; }
 .flow-bar__next { justify-self: start; }
+.flow-bar__back, .flow-bar__next { position: relative; top: calc(-1 * var(--mw-bar-lift)); }
 .flow-bar [hidden] { display: none; }
 .flow-bar__steps { display: flex; flex-direction: column; align-items: center; }
 /* Back and Next as plain text links. */
@@ -1731,6 +1742,7 @@ body {
 @media (max-width: 760px) {
   .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+  .flow-bar__back, .flow-bar__next { top: 0; }   /* the dots have their own row here */
   .step-pane h1 { font: var(--mw-title-small); }
 }
 
@@ -1777,11 +1789,22 @@ body {
 .panel { position: relative; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--surface-page); }
 .panel > h2, .panel > p { margin: 0; }
 .freewrite { display: flex; flex-direction: column; gap: var(--space-2); }
-.freewrite__box { width: 100%; font: var(--mw-lede); resize: vertical; }
-.freewrite__nudge { margin: 0; min-height: 1.5em; font-style: italic; }
-.strip { display: flex; justify-content: center; gap: var(--space-2); overflow: hidden; }
-.strip__tile { flex: 0 1 var(--mw-strip-tile); min-width: 0; height: var(--mw-strip-tile); object-fit: contain; transition: opacity var(--mw-strip-fade) ease; }
-.strip__tile.is-out { opacity: 0; }
+.freewrite__box { width: 100%; font: var(--mw-body); resize: vertical; }
+/* Follow-up prompts gather under the box: the newest largest, the earlier ones quieter above it. */
+.freewrite__prompts { display: flex; flex-direction: column; gap: var(--space-1); min-height: 1.5em; margin: 0; padding: 0; list-style: none; }
+.freewrite__prompt { font: var(--mw-prompt-earlier); color: var(--text-secondary); animation: screen-fade var(--mw-line-fade) ease backwards; }
+.freewrite__prompt:last-child { font: var(--mw-prompt); color: var(--text-heading); }
+
+/* The writing screens' sections arrive one after another. */
+.panel > * { animation: screen-fade var(--mw-section-fade) ease backwards; }
+.panel > :nth-child(2) { animation-delay: var(--mw-section-gap); }
+.panel > :nth-child(3) { animation-delay: calc(var(--mw-section-gap) * 2); }
+.panel > :nth-child(4) { animation-delay: calc(var(--mw-section-gap) * 3); }
+.step-pane .panel > .lede { font: var(--mw-question); }
+.panel > p { line-height: var(--mw-body-leading); }
+/* The scatter behind Looking back: the panel sits over it on plain page colour. */
+.arrive__scatter--behind { position: absolute; }
+@media (prefers-reduced-motion: reduce) { .panel > *, .freewrite__prompt { animation: none; } }
 .ambient { position: absolute; inset: 0; opacity: var(--mw-ambient); pointer-events: none; }
 .ambient .glimmers-frame { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; outline: 0; }
 
@@ -1821,12 +1844,18 @@ body {
 .image-tile.is-picked { outline: 3px solid var(--accent-focus); outline-offset: 2px; }
 .image-tile:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 2px; }
 .image-grid.has-pick .image-tile:not(.is-picked) { opacity: var(--mw-image-dim); }
-.image-grid.is-arriving .image-tile { animation: screen-fade var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tile) * 60ms); }
+.image-grid.is-arriving .image-tile { animation: drop-in var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tile) * var(--mw-image-stagger)); }
+@keyframes drop-in { from { opacity: 0; transform: translateY(calc(-1 * var(--mw-image-drop))); } }
+/* The question comes last, once the images have landed. */
+.image-prompt.is-arriving { animation: screen-fade var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tiles) * var(--mw-image-stagger) + var(--mw-image-fade)); }
+/* Words on offer, when one of the three boxes is in use. */
+.word-offers { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: var(--mw-offers-height); }
+.word-offers[hidden] { display: flex; visibility: hidden; }
 .own-image summary { cursor: pointer; color: var(--text-muted); }
 .own-image__body { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-3); }
 .own-image__body p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .words .atk-input.word, .chosen-words.is-arriving, .image-grid.is-arriving .image-tile { animation: none; }
+  .words .atk-input.word, .chosen-words.is-arriving, .image-grid.is-arriving .image-tile, .image-prompt.is-arriving { animation: none; }
 }
 
 /* Stars: the sky fills the screen; words float over it, each on a patch of plain page colour. */
@@ -4082,6 +4111,8 @@ function imageFromBlock(block, channel = '') {
   return {
     url:         block.image.small?.src || block.image.src,
     original:    block.image.src,
+    medium:      block.image.medium?.src,      // bigger, for screens that show images large
+    medium2x:    block.image.medium?.src_2x,   // and its version for high-DPI screens
     title:       block.title || '',
     description: block.description?.plain || block.description?.markdown || (typeof block.description === 'string' ? block.description : '') || '',
     channel,
@@ -5311,8 +5342,9 @@ function yearAgo(now = new Date()) {
 
 // The shape the scatter needs, from an image block; null for anything without a picture.
 function yearImage(block) {
-  const src = block?.image?.small?.src || block?.image?.src;
-  return src ? { id: block.id, src, title: block.title || '' } : null;
+  const image = block?.image;
+  const src = image?.medium?.src || image?.small?.src || image?.src;
+  return src ? { id: block.id, src, src2x: image.medium?.src_2x, title: block.title || '' } : null;
 }
 
 // Up to `n` page numbers spread evenly from 1 to `last`, both ends included.
@@ -5376,19 +5408,60 @@ function yearStatus({ status, images = [], count = 0, capped = false }) {
 
 </script>
 <script>
-// arriving.js: the Arriving screen's DOM: three lines that fade in, a status line, and the person's images
-// fading up at random places. All looks and timings are in styles.css and tokens.css; this only hands CSS
-// random numbers from 0 to 1 (--r-x, --r-y, --r-size, --r-time, --r-delay).
+// arriving.js: the Arriving screen's DOM, and the scatter of the person's images that it shares with Looking
+// back. All looks and timings are in styles.css and tokens.css; this only hands CSS random numbers from 0 to 1
+// (--r-x, --r-y, --r-size, --r-time, --r-delay).
 //
-//   createArriving({ lines }) → { element, setImages(list), setStatus(text), destroy() }
+//   createScatter()            → { element, setImages(list), destroy() }   list: [{ src, src2x? }]
+//   createArriving({ lines })  → { element, setImages(list), setStatus(text), destroy() }
 const SCATTER_SLOTS = 12;
+
+function createScatter() {
+  const element = document.createElement('div');
+  element.className = 'arrive__scatter';
+  element.setAttribute('aria-hidden', 'true');   // decoration
+
+  let images = [];
+  let next = 0;
+
+  // A new picture and a new place, set while the tile is invisible.
+  function place(tile) {
+    const image = images[next++ % images.length];
+    tile.srcset = image.src2x ? `${image.src} 1x, ${image.src2x} 2x` : '';
+    tile.src = image.src;
+    for (const name of ['--r-x', '--r-y', '--r-size']) tile.style.setProperty(name, Math.random().toFixed(3));
+  }
+
+  function addTile() {
+    const tile = document.createElement('img');
+    tile.className = 'arrive__tile';
+    tile.alt = '';
+    tile.referrerPolicy = 'no-referrer';
+    tile.style.setProperty('--r-time', Math.random().toFixed(3));
+    tile.style.setProperty('--r-delay', Math.random().toFixed(3));
+    tile.addEventListener('animationiteration', () => place(tile));
+    // A picture that won't load leaves a blank slot, so try another (not for ever).
+    let misses = 0;
+    tile.addEventListener('error', () => { if (misses++ < 3) place(tile); else tile.remove(); });
+    place(tile);
+    element.append(tile);
+  }
+
+  return {
+    element,
+    // The list grows as pages arrive; tiles are added until there are enough, then simply draw from it.
+    setImages(list) {
+      images = list;
+      while (images.length && element.children.length < Math.min(SCATTER_SLOTS, images.length)) addTile();
+    },
+    destroy() { element.remove(); },
+  };
+}
 
 function createArriving({ lines }) {
   const element = document.createElement('div');
   element.className = 'arrive';
-  const scatter = document.createElement('div');
-  scatter.className = 'arrive__scatter';
-  scatter.setAttribute('aria-hidden', 'true');   // decoration; the status line carries the news
+  const scatter = createScatter();
   const words = document.createElement('div');
   words.className = 'arrive__words';
   lines.forEach((line, i) => {
@@ -5402,38 +5475,12 @@ function createArriving({ lines }) {
   status.className = 'muted arrive__line';
   status.style.setProperty('--line', lines.length);
   words.append(status);
-  element.append(scatter, words);
-
-  let images = [];
-  let next = 0;
-
-  // A new picture and a new place, set while the tile is invisible.
-  function place(tile) {
-    const image = images[next++ % images.length];
-    tile.src = image.src;
-    for (const name of ['--r-x', '--r-y', '--r-size']) tile.style.setProperty(name, Math.random().toFixed(3));
-  }
-
-  function addTile() {
-    const tile = document.createElement('img');
-    tile.className = 'arrive__tile';
-    tile.alt = '';
-    tile.referrerPolicy = 'no-referrer';
-    tile.style.setProperty('--r-time', Math.random().toFixed(3));
-    tile.style.setProperty('--r-delay', Math.random().toFixed(3));
-    tile.addEventListener('animationiteration', () => place(tile));
-    place(tile);
-    scatter.append(tile);
-  }
+  element.append(scatter.element, words);
 
   return {
     element,
     setStatus(text) { status.textContent = text; },
-    // The list grows as pages arrive; tiles are added until there are enough, then simply draw from it.
-    setImages(list) {
-      images = list;
-      while (images.length && scatter.children.length < Math.min(SCATTER_SLOTS, images.length)) addTile();
-    },
+    setImages(list) { scatter.setImages(list); },
     destroy() { element.remove(); },
   };
 }
@@ -5445,6 +5492,7 @@ function createArriving({ lines }) {
 
 const NUDGES = Object.freeze({
   back: [
+    'Pay attention to the images around you. What are they bringing to mind?',
     'Who were you with?',
     'Where were you?',
     'How did it feel?',
@@ -5464,14 +5512,11 @@ const NUDGES = Object.freeze({
   ],
 });
 
-const WORDS_PER_NUDGE = 15;
+// Follow-up prompts gather under the writing, one for each pause or Return, up to this many.
+const MAX_PROMPTS = 5;
+const promptsShown = (list, count) => list.slice(0, Math.min(Math.max(1, count), MAX_PROMPTS, list.length));
 
 const wordCount = (text) => String(text ?? '').trim().split(/\s+/).filter(Boolean).length;
-
-// The nudge moves on as the writing grows; `bumps` moves it on when someone has paused for a while.
-function nudgeFor(list, words, bumps = 0) {
-  return list[(Math.floor(words / WORDS_PER_NUDGE) + bumps) % list.length];
-}
 
 // Short fragments of someone's own writing, for floating past on the Stars screen.
 function phrasesFrom(text, max = 6) {
@@ -5499,13 +5544,10 @@ function writingDocument({ back = '', words = [], ahead = '', wish = '', date = 
 
 </script>
 <script>
-// freewrite.js: DOM for the writing screens: a quiet text box with changing nudges, and a strip of the
-// person's images slowly changing underneath. Looks are in styles.css; timings come from tokens.css.
+// freewrite.js: DOM for the writing screens: a quiet text box with follow-up prompts gathering under it.
+// Looks are in styles.css; timings come from tokens.css.
 //
-//   createFreewrite({ value, label, placeholder, nudges, onInput }) → { element, destroy() }
-//   createStrip(images) → { element, destroy() }
-
-const STRIP_SLOTS = 6;
+//   createFreewrite({ value, label, placeholder, prompts, shown, onInput, onShown }) → { element, destroy() }
 
 // A time token such as "12s" or "800ms", in milliseconds.
 function tokenMs(name, fallback = 1000) {
@@ -5515,66 +5557,48 @@ function tokenMs(name, fallback = 1000) {
   return raw.endsWith('ms') ? n : n * 1000;
 }
 
-function createFreewrite({ value = '', label, placeholder = '', nudges, onInput }) {
+// shown: how many prompts they have had already, so coming back keeps them.
+function createFreewrite({ value = '', label, placeholder = '', prompts, shown = 1, onInput, onShown = () => {} }) {
   const element = document.createElement('div');
   element.className = 'freewrite';
-  const box = window.ArenaToolkit.Textarea({ rows: 8, value, onInput: (e) => { onInput(e.target.value); wait(); show(); } });
+  const box = window.ArenaToolkit.Textarea({ rows: 6, value, onInput: (e) => { onInput(e.target.value); wait(); } });
   box.classList.add('freewrite__box');
   box.setAttribute('aria-label', label);
   box.placeholder = placeholder;
-  const nudge = document.createElement('p');
-  nudge.className = 'muted freewrite__nudge';
-  element.append(box, nudge);
+  const list = document.createElement('ul');
+  list.className = 'freewrite__prompts';
+  list.setAttribute('aria-live', 'polite');   // each new prompt is read once, without interrupting
+  element.append(box, list);
 
-  let bumps = 0;
-  let timer = 0;
-  function show() {
-    const text = nudgeFor(nudges, wordCount(box.value), bumps);
-    if (nudge.textContent !== text) nudge.textContent = text;
+  let count = 0;
+  function showUpTo(n) {
+    const texts = promptsShown(prompts, n);
+    for (const text of texts.slice(count)) {
+      const item = document.createElement('li');
+      item.className = 'freewrite__prompt';
+      item.textContent = text;
+      list.append(item);
+    }
+    if (texts.length > count) { count = texts.length; onShown(count); }
   }
-  // A pause in the writing brings the next nudge.
+
+  // One more after a pause (and only one until they type again), or on Return.
+  let timer = 0;
+  let last = 0;
+  function next() {
+    if (count >= MAX_PROMPTS || Date.now() - last < 1000) return;
+    last = Date.now();
+    showUpTo(count + 1);
+  }
   function wait() {
     clearTimeout(timer);
-    timer = setTimeout(() => { bumps++; show(); wait(); }, tokenMs('--mw-nudge-pause', 20000));
+    timer = setTimeout(next, tokenMs('--mw-nudge-pause', 10000));
   }
-  show();
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && box.value.trim()) next(); });
+  showUpTo(shown);
   wait();
 
   return { element, destroy() { clearTimeout(timer); } };
-}
-
-function createStrip(images) {
-  const element = document.createElement('div');
-  element.className = 'strip';
-  element.setAttribute('aria-hidden', 'true');
-  let next = 0;
-  const take = () => images[next++ % images.length];
-  const tiles = images.slice(0, STRIP_SLOTS).map(() => {
-    const img = document.createElement('img');
-    img.className = 'strip__tile';
-    img.alt = '';
-    img.referrerPolicy = 'no-referrer';
-    img.src = take().src;
-    element.append(img);
-    return img;
-  });
-
-  // One tile at a time fades out, changes, and fades back. Nothing moves for reduced motion.
-  let timer = 0;
-  let swap = 0;
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (!still && images.length > tiles.length) {
-    timer = setInterval(() => {
-      const tile = tiles[Math.floor(Math.random() * tiles.length)];
-      tile.classList.add('is-out');
-      swap = setTimeout(() => {
-        tile.addEventListener('load', () => tile.classList.remove('is-out'), { once: true });
-        tile.src = take().src;
-      }, tokenMs('--mw-strip-fade', 2400));
-    }, tokenMs('--mw-strip-every', 4000));
-  }
-
-  return { element, destroy() { clearInterval(timer); clearTimeout(swap); } };
 }
 
 </script>
@@ -5598,7 +5622,7 @@ const MIDWINTERING_CONFIG = Object.freeze({
 // Parsing and checks are pure; requestSteeringWords takes fetch as an argument so Node can test it.
 
 // Same limits as the Worker, so we don't send what it would refuse.
-const REFLECTION = Object.freeze({ min: 30, max: 4000, count: 3, maxMessage: 200 });
+const REFLECTION = Object.freeze({ min: 30, max: 4000, count: 3, offered: 10, maxMessage: 200 });
 
 const WORDS_COPY = Object.freeze({
   tooShort: 'Write a little more, and the words will have something to work with.',
@@ -5642,11 +5666,12 @@ function workerMessage(body) {
   return typeof m === 'string' && m.trim() && m.length <= REFLECTION.maxMessage ? m.trim() : null;
 }
 
-// HTTP status and parsed body (or null) → three words, or a WordsError.
+// HTTP status and parsed body (or null) → three to ten words (the first three are shown), or a WordsError.
+// A Worker that hasn't been redeployed still answers with three.
 function parseWordsResponse(status, body) {
   if (status >= 200 && status < 300) {
     const terms = body?.terms;
-    if (!Array.isArray(terms) || terms.length !== REFLECTION.count) throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
+    if (!Array.isArray(terms) || terms.length < REFLECTION.count || terms.length > REFLECTION.offered) throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
     const words = terms.map(t => (typeof t === 'string' ? t.trim().toLowerCase() : ''));
     if (words.some(w => !STEERING_WORD.test(w)) || new Set(words).size !== words.length) {
       throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
@@ -5676,7 +5701,7 @@ async function requestSteeringWords(text, {
     res = await fetchImpl(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ text: cleanReflection(text) }),
+      body: JSON.stringify({ text: cleanReflection(text), count: REFLECTION.offered }),
       signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -5689,6 +5714,12 @@ async function requestSteeringWords(text, {
   let body = null;
   try { body = await res.json(); } catch { body = null; }
   return parseWordsResponse(res.status, body);
+}
+
+// The offered words that aren't in one of the three boxes.
+function unusedWords(offered, chosen) {
+  const taken = new Set(chosen.map(w => String(w).trim().toLowerCase()));
+  return offered.filter(w => !taken.has(w));
 }
 
 </script>
@@ -6071,10 +6102,12 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     image:       null,    // { index, block, img } once chosen (img is the loaded element)
     colours:     [],      // [{ hex, proportion, role? }] ≤ 16, taken from the chosen image
     seed:        Math.floor(Math.random() * 1e9),
+    prompts:     { back: 1, ahead: 1 },   // how many follow-up prompts each writing screen has shown
     back:        '',      // Looking back: private, memory only (sent once to the word service)
     ahead:       '',      // Coming year: private, never leaves the browser
     saved:       false,   // the writing has been downloaded since it last changed
     words:       ['', '', ''],   // three words, from the writing or typed
+    offered:     [],             // every word the service suggested; the ones not in a box are on offer
     wordsFrom:   '',      // the writing the words were made from, so it is only sent once
     search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
     fallback:    { status: 'idle', images: [] },   // random images for people who aren't signed in
@@ -6289,6 +6322,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   const yearDone = () => S.year.status !== 'loading';
 
   function showYear() {
+    backScatter?.setImages(S.year.images);
     if (!arriving) return;
     const status = auth.getUser() ? S.year.status : 'signed-out';
     arriving.setImages(S.year.images);
@@ -6342,11 +6376,26 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   let cleanups = [];   // timers and players belonging to the screen on show; render() runs them
   const keep = (view) => { cleanups.push(() => view.destroy()); return view; };
 
+  // Their own images scattered behind the writing; signed out, the random ones from the public channels.
+  let backScatter = null;
+  const backImages = () => auth.getUser() ? shuffled(S.year.images)
+    : S.fallback.images.map(b => ({ src: b.medium || b.url, src2x: b.medium2x }));
+  function addScatter() {
+    const view = createScatter();
+    view.element.classList.add('arrive__scatter--behind');
+    view.setImages(backImages());
+    els.main.prepend(view.element);
+    backScatter = view;
+    cleanups.push(() => { view.destroy(); backScatter = null; });
+  }
+
   function screenLookingBack() {
     loadYear();
+    addScatter();
+    if (!auth.getUser() && S.fallback.status === 'idle') queueMicrotask(startFallback);
     const box = keep(createFreewrite({
       value: S.back, label: 'What has brought you joy this year?', placeholder: 'Write freely. Nobody is marking this.',
-      nudges: NUDGES.back, onInput: (v) => { S.back = v; S.saved = false; },
+      prompts: NUDGES.back, shown: S.prompts.back, onShown: (n) => { S.prompts.back = n; }, onInput: (v) => { S.back = v; S.saved = false; },
     }));
     return { content: [
       h('div', { className: 'panel' }, [
@@ -6355,8 +6404,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
         box.element,
         h('p', { className: 'muted' }, 'When you carry on, this writing is sent to an AI service to find three words in it. It isn’t saved.'),
       ]),
-      S.year.images.length ? keep(createStrip(shuffled(S.year.images))).element : null,
-    ].filter(Boolean), action: continueAction() };
+    ], action: continueAction() };
   }
 
   const shuffled = (list) => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
@@ -6378,7 +6426,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     try {
       const words = await requestSteeringWords(text);
       if (gen !== wordsGen) return;
-      S.words = words;
+      S.offered = words;
+      S.words = words.slice(0, 3);
       S.wordsFrom = text;
       wordsStatus = { busy: false, message: '' };
       startSearch();
@@ -6411,7 +6460,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
         metas: fallbackMetas,
         exclude: seen,
         isCancelled: () => gen !== fallbackGen,
-        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; if (onScreen('image')) render(); } },
+        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; backScatter?.setImages(backImages()); } },
       });
       if (gen !== fallbackGen) return;
       S.fallback = { status: 'done', images };
@@ -6455,13 +6504,39 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
 
   function screenWords() {
     requestWords();
+    // The other suggestions appear while one of the boxes is in use; picking one puts it in that box.
+    let active = null;
+    const offers = h('div', { className: 'word-offers', role: 'group', 'aria-label': 'Other words' });
+    offers.addEventListener('focusout', (e) => { if (!inputs.includes(e.relatedTarget) && !offers.contains(e.relatedTarget)) { active = null; offer(); } });
+    const suggestions = h('datalist', { id: 'word-list' });
+    function offer() {
+      const spare = unusedWords(S.offered, S.words);
+      suggestions.replaceChildren(...spare.map(w => h('option', { value: w })));
+      offers.hidden = active === null || !spare.length;
+      offers.replaceChildren(...spare.map((word) => {
+        const button = ATK.Button({ variant: 'secondary', size: 'sm', children: word, onClick: () => {
+          if (active === null) return;
+          S.words[active] = word;
+          inputs[active].value = word;
+          inputs[active].focus();
+          startSearch();
+          offer();
+        } });
+        button.addEventListener('mousedown', (e) => e.preventDefault());   // keep the box focused while clicking
+        return button;
+      }));
+    }
     const inputs = S.words.map((word, i) => {
       const input = ATK.Input({ value: word, onInput: (e) => { S.words[i] = e.target.value; } });
       input.classList.add('word');
       input.style.setProperty('--word', i);
       input.setAttribute('aria-label', `Word ${i + 1}`);
       input.setAttribute('autocomplete', 'off');
-      input.addEventListener('change', startSearch);
+      input.setAttribute('list', 'word-list');   // typing completes from the words on offer
+      input.addEventListener('change', () => { startSearch(); offer(); });
+      input.addEventListener('focus', () => { active = i; offer(); });
+      // Put the offers away once focus has left the boxes and the offers themselves.
+      input.addEventListener('focusout', (e) => { if (!inputs.includes(e.relatedTarget) && !offers.contains(e.relatedTarget)) { active = null; offer(); } });
       return input;
     });
     const status = h('p', { className: 'muted words__status', role: 'status' });
@@ -6471,6 +6546,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       status.textContent = wordsStatus.busy || wordsStatus.failed ? '' : wordsStatus.message;
       failure.replaceChildren(...(wordsStatus.failed && !wordsStatus.busy
         ? [errorWithRetry('No words yet', wordsStatus.message, 'Try again', () => { S.wordsFrom = ''; requestWords(); wordsView?.(); })] : []));
+      offer();
       syncToasts();
     };
     wordsView();
@@ -6479,9 +6555,11 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     return { content: [
       h('p', { className: 'lede words__lede' }, 'Three words for your year.'),
       h('div', { className: 'words' }, inputs),
+      offers,
+      suggestions,
       status,
       failure,
-      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right. Change any that don’t.'),
+      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right. Change any that don’t. Carry them forward as a reminder of what matters to you.'),
     ], action: continueAction() };
   }
 
@@ -6497,7 +6575,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     addAmbient();
     const box = keep(createFreewrite({
       value: S.ahead, label: 'What will good change look like?', placeholder: 'This is just for you. It won’t be posted.',
-      nudges: NUDGES.ahead, onInput: (v) => { S.ahead = v; S.saved = false; },
+      prompts: NUDGES.ahead, shown: S.prompts.ahead, onShown: (n) => { S.prompts.ahead = n; }, onInput: (v) => { S.ahead = v; S.saved = false; },
     }));
     return { content: [
       h('div', { className: 'panel' }, [
@@ -6722,19 +6800,21 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       : null;
 
     // The words float up, and the images fade in, the first time each set of results is seen.
-    const fresh = S.search.status === 'done' && shownSearch !== S.search.key;
-    if (fresh) shownSearch = S.search.key;
+    const set = auth.getUser() ? (S.search.status === 'done' ? S.search.key : '') : (S.fallback.status === 'done' ? S.fallback.images.map(b => b.id).join() : '');
+    const fresh = !!set && shownSearch !== set;
+    if (fresh) shownSearch = set;
 
     const words = S.words.map(w => w.trim()).filter(Boolean);
     const signedIn = !!auth.getUser();
     if (!signedIn && S.fallback.status === 'idle') queueMicrotask(startFallback);
-    const pool = signedIn ? S.search.images : S.fallback.images;
+    const pool = signedIn ? S.search.images : S.fallback.status === 'loading' ? [] : S.fallback.images;
     const found = pool.map((b, i) => {
       const picked = isChosen(b);
       const tile = h('button', {
         type: 'button', className: `image-tile${picked ? ' is-picked' : ''}`, 'aria-pressed': String(picked),
         'aria-label': b.title || `Image ${i + 1}`, onclick: () => selectImage(b, false),
       }, h('img', { src: safeUrl(b.url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }));
+      if (safeUrl(b.medium) && safeUrl(b.medium2x)) tile.firstChild.srcset = `${safeUrl(b.medium)} 1x, ${safeUrl(b.medium2x)} 2x`;
       tile.style.setProperty('--tile', i);
       return tile;
     });
@@ -6770,9 +6850,12 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     own.open = S.ownOpen || !!S.source || !!S.sourceError || S.search.status === 'error' || (!signedIn && S.fallback.status === 'error');
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
+    const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'What chimes with you in this moment?');
+    prompt.style.setProperty('--tiles', found.length);
+
     const content = [
       words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
-      h('p', { className: 'lede words__lede' }, 'What chimes with you in this moment?'),
+      prompt,
       searchNote ? h('p', { className: 'muted words__lede', role: 'status' }, searchNote) : null,
       searchError,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,

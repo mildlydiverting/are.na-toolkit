@@ -18,6 +18,8 @@ Branch **`midwintering-flow`** (off `main`). Kim commits and pushes; on 9 Dec th
 
 Batch 2 done (13 Dec): Welcome choices give way to Begin, footer text links, progress toasts (`syncToasts` in `app.js`), errors in the flow. Posting progress is still the old Progress screen (batch 5). Kim removed two text-heavy channels from `channels.js`.
 
+Batch 3 done (13 Dec): larger scattered images behind Looking back (signed out: the fallback handful), accumulating prompts, ten words with three shown, images drop in before the question. **The Worker needs redeploying for ten words** (`count` in the request; default stays 3, so the text-to-words spike is unaffected). Question order and the image prompt wording are still open (D7).
+
 **All wording is listed in `COPY.md`** for Kim to edit; Claude then applies the edits to the code (the document doesn't drive the tool yet).
 
 ## For Kim to check (choices made without asking)
