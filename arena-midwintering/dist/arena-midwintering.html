@@ -1879,9 +1879,12 @@ body {
 .stars-tools .atk-btn { background: var(--surface-page); }
 /* One block in the middle of the sky, above the foot row. It appears with the first breath. */
 .ritual { position: absolute; top: 0; left: 0; right: 0; bottom: var(--mw-foot-room); display: grid; place-items: center; padding: var(--space-3); text-align: center; pointer-events: none; }
-.ritual__block { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(34em, 100%); padding: var(--space-4) var(--space-3); background: color-mix(in srgb, var(--surface-page) 86%, transparent); color: var(--text-heading); opacity: 0; transition: opacity var(--mw-words-fade) ease; }
+.ritual__block { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(34em, 100%); color: var(--text-heading); opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__block.is-on { opacity: 1; }
 .ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-question); }
+/* The backing sits behind each line of text only, so the sky shows everywhere else. */
+.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); background: color-mix(in srgb, var(--surface-page) 86%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ritual__block span:empty { padding: 0; }
 .ritual__words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
 .ritual__words span { opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__words span.is-on { opacity: 1; }
@@ -6118,14 +6121,18 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     wordLine.append(span);
     return span;
   });
+  // The text of these sits in a span, so the backing hugs the words and not the whole width.
+  const inner = (p) => p.appendChild(document.createElement('span'));
   const phrase = line('ritual__phrase');
   phrase.setAttribute('aria-hidden', 'true');   // their own writing, drifting by
+  const phraseText = inner(phrase);
   const breath = line('ritual__breath');
+  const breathText = inner(breath);
 
   const timers = new Set();
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const say = (text) => { breath.textContent = text; block.classList.add('is-on'); };
+  const say = (text) => { breathText.textContent = text; block.classList.add('is-on'); };
 
   function finish() {
     phrase.classList.remove('is-on');
@@ -6136,7 +6143,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   // Each phrase drifts in and out once.
   function showPhrases(at) {
     if (at >= phrases.length) return finish();
-    phrase.textContent = phrases[at];
+    phraseText.textContent = phrases[at];
     phrase.classList.add('is-on');
     later(() => {
       phrase.classList.remove('is-on');
@@ -6151,7 +6158,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   }
 
   function breathe(left) {
-    if (!left) { breath.textContent = ''; return showWords(0); }
+    if (!left) { breathText.textContent = ''; return showWords(0); }
     say('Breathe in…');
     later(() => {
       say('…and out.');

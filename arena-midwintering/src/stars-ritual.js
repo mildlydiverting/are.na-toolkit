@@ -27,14 +27,18 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
     wordLine.append(span);
     return span;
   });
+  // The text of these sits in a span, so the backing hugs the words and not the whole width.
+  const inner = (p) => p.appendChild(document.createElement('span'));
   const phrase = line('ritual__phrase');
   phrase.setAttribute('aria-hidden', 'true');   // their own writing, drifting by
+  const phraseText = inner(phrase);
   const breath = line('ritual__breath');
+  const breathText = inner(breath);
 
   const timers = new Set();
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const say = (text) => { breath.textContent = text; block.classList.add('is-on'); };
+  const say = (text) => { breathText.textContent = text; block.classList.add('is-on'); };
 
   function finish() {
     phrase.classList.remove('is-on');
@@ -45,7 +49,7 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
   // Each phrase drifts in and out once.
   function showPhrases(at) {
     if (at >= phrases.length) return finish();
-    phrase.textContent = phrases[at];
+    phraseText.textContent = phrases[at];
     phrase.classList.add('is-on');
     later(() => {
       phrase.classList.remove('is-on');
@@ -60,7 +64,7 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
   }
 
   function breathe(left) {
-    if (!left) { breath.textContent = ''; return showWords(0); }
+    if (!left) { breathText.textContent = ''; return showWords(0); }
     say('Breathe in…');
     later(() => {
       say('…and out.');

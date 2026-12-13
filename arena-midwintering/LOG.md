@@ -135,3 +135,5 @@ Moved without changing logic; each module's tests went with it.
 ### Review batch 4 (13 Dec)
 
 - Stars appear over about 12s; ritual is one block; credit is a link and the canvas draws its own only full screen and in files (UI font; Areal isn't loaded as a webfont, so Arial unless installed). Difficult-phrase word list. Checked signed out with a faked word service.
+
+- 13 Dec: Stars text is backed line by line, not as one large block (Kim).
