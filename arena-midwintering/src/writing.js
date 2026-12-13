@@ -42,14 +42,20 @@ export function phrasesFrom(text, max = 6) {
 
 export const hasWriting = ({ back = '', ahead = '', wish = '' } = {}) => !!(back.trim() || ahead.trim() || wish.trim());
 
-// Everything the person wrote, as one Markdown file.
-export function writingDocument({ back = '', words = [], ahead = '', wish = '', date = new Date() } = {}) {
-  const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  const sections = [
+export const longDate = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+// Everything the person wrote, in order, as [title, body]. Empty ones are left out.
+export function writingSections({ back = '', words = [], ahead = '', wish = '' } = {}) {
+  return [
     ['Looking back', back],
     ['Your words', words.map(w => w.trim()).filter(Boolean).join(', ')],
     ['The coming year', ahead],
     ['Your wish', wish],
-  ].filter(([, body]) => body.trim()).map(([title, body]) => `## ${title}\n\n${body.trim()}`);
-  return [`# Midwintering, ${day}`, ...sections].join('\n\n') + '\n';
+  ].filter(([, body]) => body.trim());
+}
+
+// The same, as one Markdown file.
+export function writingDocument({ date = new Date(), ...written } = {}) {
+  const sections = writingSections(written).map(([title, body]) => `## ${title}\n\n${body.trim()}`);
+  return [`# Midwintering, ${longDate(date)}`, ...sections].join('\n\n') + '\n';
 }

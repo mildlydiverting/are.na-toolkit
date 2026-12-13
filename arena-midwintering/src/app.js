@@ -1167,6 +1167,25 @@
     S.saved = true;
   }
 
+  // All their notes, with the stars they made. The words go under the title, so they aren't a section too.
+  async function savePdf(player) {
+    const words = S.words.map(w => w.trim()).filter(Boolean).join(', ');
+    try {
+      await document.fonts?.ready;
+      const blob = await keepsakePdf({
+        date: longDate(new Date()), words,
+        sections: writingSections({ back: S.back, ahead: S.ahead, wish: S.wish || S.sentWish }),
+        picture: player.snapshot(1200),
+        fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() || undefined,
+      });
+      saveBlob(blob, `midwintering-${new Date().getFullYear()}.pdf`);
+      S.saved = true;
+    } catch (err) {
+      console.warn('arena-midwintering: couldn’t make the PDF', err);
+      inlineError('Couldn’t make the PDF. Try saving it as text instead.');
+    }
+  }
+
   // The sky behind fades back to the page colour; a small one stays, to keep.
   function screenSent() {
     const p = S.posted;
@@ -1189,7 +1208,8 @@
       document.fullscreenEnabled ? textButton('Watch full screen', () => player.toggleFullscreen()) : null,
       textButton('Download PNG', () => downloadPng(player, block)),
       textButton('Download GIF', () => downloadGif(player, block)),
-      wrote ? textButton('Save what you wrote', saveWriting) : null,
+      wrote ? textButton('Save your notes (PDF)', () => savePdf(player)) : null,
+      wrote ? textButton('Save your notes (text)', saveWriting) : null,
     ].filter(Boolean);
 
     const copy = h('button', { type: 'button', className: 'copy-link__button', 'aria-label': 'Copy your link' });

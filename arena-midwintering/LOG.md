@@ -151,3 +151,5 @@ Moved without changing logic; each module's tests went with it.
 - 13 Dec: Wish screen set out like the other writing screens (it looked small). "Connect" no longer wraps on phones. Alt text double space fixed. README rewritten. Signed-out walk-through checked at 375px.
 
 - 13 Dec: signed out, the Wish screen now says the wish won’t be posted.
+
+- 13 Dec: “Save your notes (PDF)” on Sent (`keepsake-pdf.js`, no library; pages are drawn as pictures, so text isn’t selectable). The Markdown save stays as “Save your notes (text)”.

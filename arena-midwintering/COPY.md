@@ -220,7 +220,7 @@ While sending:
 - Second button (signed in): See everyone’s wishes
 - Text: Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.
 - The link itself, with a copy icon (screen readers: Copy your link)
-- Text links: Watch full screen, Download PNG, Download GIF, Save what you wrote
+- Text links: Watch full screen, Download PNG, Download GIF, Save your notes (PDF), Save your notes (text)
 - In About: Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.
   - KIM: this is now wrong, because Looking back goes to the AI word service. Suggested: Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Neither is stored, and we use no analytics. Only the wish you share is posted.
 - In About: Some of the questions here are adapted, with thanks, from YearCompass (https://yearcompass.com/gb), a free booklet for reflecting on your year and planning the next. Do try the whole thing.
@@ -276,6 +276,12 @@ These go on the block itself, so people see them on are.na.
   - See everyone’s hope for the future at [Are.na midwintering channel]({channel link})
 - Image description (alt text): Falling are.na asterisks, gentle as snow, in colours taken from {image title}, block {id}
 - Source link title: midwintering (animated view)
+
+## The saved notes (PDF)
+
+- Heading: Midwintering, then the date and the three words, then the picture of the stars
+- Section titles: Looking back, The coming year, Your wish
+- If it can’t be made: Couldn’t make the PDF. Try saving it as text instead.
 
 ## The saved writing file (Markdown)
 
