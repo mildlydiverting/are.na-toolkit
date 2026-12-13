@@ -283,6 +283,8 @@
   async function selectImage(i) {
     const entry = S.grid[i];
     if (!entry) return;
+    // Clicking the image already chosen keeps its palette, edits included.
+    if (S.image?.img && S.image.index === i && S.image.block === entry.block) return;
     S.image = { index: i, block: entry.block, img: null };
     imageLoading = true; imageError = null;
     // Anything built from an earlier image is stale; the later steps are entered afresh.
@@ -473,11 +475,12 @@
     try {
       const data = extractPalette(img, S.extract);
       const semantic = swatchProportions(extractSwatches(img), data);
-      S.palette = data.map(d => ({ hex: rgbToHex(d.rgb), name: undefined, proportion: d.proportion, locked: false, source: 'extracted' }));
+      const extracted = data.map(d => ({ hex: rgbToHex(d.rgb), name: undefined, proportion: d.proportion, locked: false, source: 'extracted' }));
+      S.palette = mergeLocked(S.palette, extracted);
       S.semantic = semantic.map(({ role, hex, proportion }) => ({ role, hex, name: undefined, proportion }));
     } catch (err) {
       console.error('arena-palette: extraction failed', err);
-      S.palette = []; S.semantic = [];
+      S.palette = S.palette.filter(c => c.locked); S.semantic = [];
       extractError = 'Couldn’t read the colours from that image. Its host may not allow it; try another image.';
     }
     renderResults();
