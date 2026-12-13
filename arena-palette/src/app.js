@@ -194,12 +194,19 @@
         },
       })
       : null;
+    add?.classList.add('source-add');
 
     const token = ATK.Input({
       type: 'password',
       value: S.token,
       placeholder: 'Leave blank for public channels',
-      onInput: (e) => { S.token = e.target.value; persist(); },
+      onInput: (e) => {
+        S.token = e.target.value;
+        // A new token may fix a source that failed, so offer Fetch again.
+        S.sources.forEach(src => { src.error = null; });
+        persist();
+        refreshActions();
+      },
     });
     token.setAttribute('aria-label', 'are.na access token');
     token.setAttribute('autocomplete', 'off');
@@ -211,11 +218,12 @@
         if (isResolved(src)) return ATK.StatusMessage({ tone: 'success', children: describeSource(src) });
         return null;
       }).filter(Boolean);
-      actions.replaceChildren(
-        ATK.Button({ variant: 'primary', children: fetching ? 'Fetching…' : 'Fetch', disabled: fetching, onClick: fetchSources }),
-        ...results,
-        nav({ back: false, next: { label: 'Continue →', disabled: fetching || !hasResolved(), onClick: continueFromSource } }),
-      );
+      // One button: Fetch until everything typed in has been looked up, then Continue.
+      const ready = !fetching && hasResolved() && S.sources.every(src => !src.input.trim() || isResolved(src) || src.error);
+      const next = ready
+        ? { label: 'Continue →', onClick: continueFromSource }
+        : { label: fetching ? 'Fetching…' : 'Fetch', disabled: fetching, onClick: fetchSources };
+      actions.replaceChildren(...results, nav({ back: false, next }));
     }
     refreshActions();
 
