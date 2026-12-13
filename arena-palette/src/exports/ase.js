@@ -75,18 +75,20 @@ export function buildAse(ctx) {
   const blocks = [];
   let blockCount = 0;
 
-  // 1. Base colours group, named after the are.na block the image came from
-  blocks.push(...groupStartBlock(aseBaseGroupName(ctx)));
-  blockCount++;
-  palette.forEach((rgb, i) => {
-    const baseHex = rgbToHex(rgb);
-    const name    = nameFor(ctx.names, baseHex);
-    const pct     = Math.round((ctx.proportions[i] ?? 0) * 100);
-    blocks.push(...colourBlock(swatchLabel(baseHex, name, pct || null), rgb));
+  if (ctx.base !== false) {
+    // 1. Base colours group, named after the are.na block the image came from
+    blocks.push(...groupStartBlock(aseBaseGroupName(ctx)));
     blockCount++;
-  });
-  blocks.push(...groupEndBlock());
-  blockCount++;
+    palette.forEach((rgb, i) => {
+      const baseHex = rgbToHex(rgb);
+      const name    = nameFor(ctx.names, baseHex);
+      const pct     = Math.round((ctx.proportions[i] ?? 0) * 100);
+      blocks.push(...colourBlock(swatchLabel(baseHex, name, pct || null), rgb));
+      blockCount++;
+    });
+    blocks.push(...groupEndBlock());
+    blockCount++;
+  }
 
   // 2. Semantic group
   if (ctx.semantic.length) {

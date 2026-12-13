@@ -7,7 +7,7 @@ export const PROCREATE_SLOTS = 30;
 
 // How many swatches the file would hold before Procreate's limit: base, then semantic, then ramps.
 export function countProcreateSwatches(ctx) {
-  return ctx.palette.length + ctx.semantic.length + (ctx.ramps ? ctx.ramps.reduce((n, r) => n + r.steps.length, 0) : 0);
+  return (ctx.base === false ? 0 : ctx.palette.length) + ctx.semantic.length + (ctx.ramps ? ctx.ramps.reduce((n, r) => n + r.steps.length, 0) : 0);
 }
 
 // ── EXPORT — Procreate .palette ───────────────────────────────────────────────
@@ -46,6 +46,8 @@ export function buildProcreatePalette(ctx) {
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
     swatches.push(makeEntry(rgb, swatchLabel(hex, name, pct || null)));
   });
+
+  if (ctx.base === false) swatches.length = 0;
 
   // 2. Semantic palette
   ctx.semantic.forEach(({ role, hex, proportion }) => {

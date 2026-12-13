@@ -66,11 +66,12 @@ export function exportHeader(ctx) {
 
 export function buildHex(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const out = [exportHeader(ctx)];
 
   // 1. Palette
   out.push('/* Palette */\n');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -104,11 +105,12 @@ export function buildHex(ctx) {
 
 export function buildRgb(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const out = [exportHeader(ctx)];
 
   // 1. Palette
   out.push('/* Palette */\n');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -146,11 +148,12 @@ export function buildRgb(ctx) {
 
 export function buildHsl(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const out = [exportHeader(ctx)];
 
   // 1. Palette
   out.push('/* Palette */\n');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -190,12 +193,13 @@ export function buildHsl(ctx) {
 
 export function buildCss(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const header = `/*\n * arena-palette export\n * ${ctx.title}\n * ${ctx.blockUrl}\n */\n\n`;
   const varLines = [];
 
   // 1. Palette — one var per base colour, named by slug
   varLines.push('  /* Palette */');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const slug = cssSlug(name, `color-${i + 1}`);
@@ -240,7 +244,8 @@ export function buildCss(ctx) {
 
 export function buildScp(ctx) {
   const palette = ctx.palette;
-  const paletteEntries = palette.map((rgb, i) => {
+  const baseColours = ctx.base === false ? [] : palette;
+  const paletteEntries = baseColours.map((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -275,6 +280,7 @@ export function buildScp(ctx) {
 // ── EXPORT — GPL (GIMP palette) ───────────────────────────────────────────────
 export function buildGpl(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const title = ctx.title || ctx.slug;
   const lines = [
     'GIMP Palette',
@@ -285,7 +291,7 @@ export function buildGpl(ctx) {
 
   // 1. Base colours
   lines.push('# Base colours');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -325,10 +331,11 @@ export function buildGpl(ctx) {
 //   palette  S.palette: [{ hex, name, proportion }]
 //   semantic S.semantic ([] to leave the semantic colours out): [{ role, hex, proportion }]
 //   ramps    one { steps, markerIndex } per palette colour (see ramps.js), or null for base colours only
-export function buildExportContext({ image, palette, semantic = [], ramps = null }) {
+export function buildExportContext({ image, palette, semantic = [], ramps = null, base = true }) {
   const names = {};
   [...palette, ...semantic].forEach(c => { if (c.name) names[nameKey(c.hex)] = c.name; });
   return {
+    ...(base ? {} : { base: false }),
     palette:     palette.map(c => hexToRgb(c.hex)),
     proportions: palette.map(c => c.proportion),
     names,

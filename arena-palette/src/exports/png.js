@@ -1,7 +1,8 @@
 // exports/png.js: canvas renderers (bars, dots, stars) and PNG downloads.
-import { rgbToHex, hexToRgb } from '../../../shared/colour/colour.js';
+import { rgbToHex, hexToRgb, textColour } from '../../../shared/colour/colour.js';
 import { exportSlug } from './text.js';
-import { LOGO_PATH_D, drawLogoOnCanvas, drawChrome, ASTERISK_PATH_D, pngRandom, pngHashString } from '../../../shared/colour/stars.js';
+import { createSvgContext } from './svg.js';
+import { LOGO_PATH_D, drawLogoOnCanvas, drawChrome, ASTERISK_PATH_D, svgPath, pngRandom, pngHashString } from '../../../shared/colour/stars.js';
 
 // ── PNG RENDERER — shared ─────────────────────────────────────────────────────
 
@@ -60,11 +61,24 @@ export function buildRendererData(state) {
     palette,
     semantic,
     semanticList,
+    base:       state.base !== false,
+    background: state.background || null,
   };
 }
 
 // The cells one palette row draws, darkest first: the ramp, or just the base colour.
 export const pngRowColours = (col) => col.tones || [col.base];
+
+// Clears the card, lays down the background colour if there is one, and returns the colour for the
+// logo and link: black, or near-white on a dark background.
+function startCard(ctx, data) {
+  ctx.clearRect(0, 0, 1200, 1200);
+  if (!data.background) return '#000000';
+  ctx.fillStyle = data.background;
+  ctx.fillRect(0, 0, 1200, 1200);
+  const rgb = hexToRgb(ctx.fillStyle);   // the canvas hands any CSS colour back as #rrggbb
+  return textColour(rgb) === '#1a1814' ? '#000000' : '#f5f3ef';
+}
 
 // ── PNG RENDERER — BARS 2 ─────────────────────────────────────────────────────
 
@@ -82,7 +96,7 @@ export function barsRowCells(n) {
 
 export async function renderBars(canvas, data) {
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 1200, 1200);
+  const ink = startCard(ctx, data);
 
   const CELL = 50, GUTTER = 10, STEP = 60, DOUBLE = 110, DSTEP = 120;
   const GRID_X = 100, GRID_Y = 100, BOT_Y = 880;
@@ -100,7 +114,7 @@ export async function renderBars(canvas, data) {
   // Ramp grid: one row per colour, every tone the same width (darkest left). Base only: one full-width bar.
   palette.forEach((col, i) => {
     const y = GRID_Y + i * STEP;
-    const colours = pngRowColours(col);
+    const colours = data.base || col.tones ? pngRowColours(col) : [];
     barsRowCells(colours.length).forEach(([x, w], j) => cell(x, y, w, CELL, colours[j]));
   });
 
@@ -113,7 +127,7 @@ export async function renderBars(canvas, data) {
   [[0,1,2,3],[4,5,6,7],[8,9,10,11]].forEach((idxs, rowI) => {
     const y = botRows[rowI];
     idxs.forEach((pi, ci) => {
-      if (pi < palette.length) cell(palCols[ci], y, CELL, CELL, palette[pi].base);
+      if (data.base && pi < palette.length) cell(palCols[ci], y, CELL, CELL, palette[pi].base);
     });
   });
 
@@ -144,14 +158,14 @@ export async function renderBars(canvas, data) {
     ctx.drawImage(img, sx, sy, sw, sh, IMG_X, IMG_Y, IMG_W, IMG_H);
   }
 
-  drawChrome(ctx, data.blockUrl, 85, 1070, 65, 40);
+  drawChrome(ctx, data.blockUrl, 85, 1070, 65, 40, ink, ink);
 }
 
 // ── PNG RENDERER — DOTS 1 ─────────────────────────────────────────────────────
 
-export function buildDotSequence(palette, semantic) {
+export function buildDotSequence(palette, semantic, base = true) {
   const dots = [];
-  palette.slice(0, PNG_MAX_COLOURS).forEach(col => dots.push(...pngRowColours(col)));
+  palette.slice(0, PNG_MAX_COLOURS).forEach(col => { if (base || col.tones) dots.push(...pngRowColours(col)); });
   [semantic.darkVibrant, semantic.vibrant, semantic.lightVibrant,
    semantic.darkMuted, semantic.muted, semantic.lightMuted].forEach(c => {
     if (c) dots.push(c);
@@ -172,10 +186,10 @@ export function dotsLayout(n) {
 
 export async function renderDots(canvas, data, withBackground) {
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 1200, 1200);
-
+  let ink = startCard(ctx, data);
 
   if (withBackground) {
+    ink = '#000000';
     const img = await loadImageForCanvas(data.imageUrl);
     if (img) {
       // Centre-crop the source image to a square first
@@ -242,6 +256,7 @@ export async function renderDots(canvas, data, withBackground) {
       // Step 5 — fill base colour matched to image tone
       ctx.fillStyle = avgLum < 0.5 ? '#000000' : '#ffffff';
       ctx.fillRect(0, 0, 1200, 1200);
+      if (avgLum < 0.5) ink = '#f5f3ef';
 
       // Step 6 — upscale to output via 300px intermediate for a final
       // smoothing pass before the big stretch to 1200px.
@@ -257,7 +272,7 @@ export async function renderDots(canvas, data, withBackground) {
     }
   }
 
-  const dots = buildDotSequence(data.palette, data.semantic);
+  const dots = buildDotSequence(data.palette, data.semantic, data.base);
   const layout = dotsLayout(dots.length);
   dots.forEach((colour, i) => {
     if (!colour) return;
@@ -268,7 +283,7 @@ export async function renderDots(canvas, data, withBackground) {
     ctx.fill();
   });
 
-  drawChrome(ctx, data.blockUrl, 100, 1110, 65, 40);
+  drawChrome(ctx, data.blockUrl, 100, 1110, 65, 40, ink, ink);
 }
 
 // ── PNG RENDERER — STARS ──────────────────────────────────────────────────────
@@ -291,7 +306,7 @@ export const STARS = {
 export function starItems(data) {
   const items = [];
   data.palette.forEach(col => {
-    items.push({ hex: col.base, weight: col.proportion });
+    if (data.base !== false || col.tones) items.push({ hex: col.base, weight: col.proportion });
     (col.tones || []).forEach((hex, j) => {
       if (j !== col.baseIndex) items.push({ hex, weight: col.proportion * STARS.toneWeight });
     });
@@ -330,8 +345,8 @@ export function starsLayout(items, seed) {
 
 export function renderStars(canvas, data) {
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 1200, 1200);
-  const star = new Path2D(ASTERISK_PATH_D);
+  const ink = startCard(ctx, data);
+  const star = svgPath(ASTERISK_PATH_D);
   starsLayout(starItems(data), data.seed).forEach(({ hex, x, y, h, rotation }) => {
     ctx.save();
     ctx.translate(x, y);
@@ -342,7 +357,7 @@ export function renderStars(canvas, data) {
     ctx.fill(star);
     ctx.restore();
   });
-  drawChrome(ctx, data.blockUrl, 100, 1110, 65, 40);
+  drawChrome(ctx, data.blockUrl, 100, 1110, 65, 40, ink, ink);
 }
 
 // ── PNG EXPORTS ───────────────────────────────────────────────────────────────
@@ -360,7 +375,7 @@ export function triggerCanvasDownload(canvas, filename) {
 export const PNG_STYLES = [
   { value: 'bars',    label: 'Bars',                       suffix: 'bars' },
   { value: 'dots',    label: 'Dots',                       suffix: 'dots' },
-  { value: 'dots-bg', label: 'Dots with image background', suffix: 'dots-bg' },
+  { value: 'dots-bg', label: 'Dots on the image', suffix: 'dots-bg' },
   { value: 'stars',   label: 'Stars',                      suffix: 'stars' },
 ];
 
@@ -382,4 +397,22 @@ export async function exportPng(style, state) {
   const c = document.createElement('canvas');
   if (!await renderPng(c, style, state)) return;
   triggerCanvasDownload(c, `${exportSlug(state.image)}-${pngStyle(style).suffix}.png`);
+}
+
+// A crop of an image or canvas as a data URL, for embedding in SVG. Photographs go in as JPEG.
+function cropDataUrl(source, sx, sy, sw, sh) {
+  const scale = Math.min(1, 1600 / Math.max(sw, sh));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw * scale)); c.height = Math.max(1, Math.round(sh * scale));
+  c.getContext('2d').drawImage(source, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return source instanceof HTMLImageElement ? c.toDataURL('image/jpeg', 0.92) : c.toDataURL('image/png');
+}
+
+export async function exportSvg(style, state) {
+  const ctx = createSvgContext(1200, cropDataUrl);
+  if (!await renderPng({ getContext: () => ctx }, style, state)) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ctx.toSvg()], { type: 'image/svg+xml' }));   // a blob: the picture makes these large
+  a.download = `${exportSlug(state.image)}-${pngStyle(style).suffix}.svg`;
+  a.click();
 }

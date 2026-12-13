@@ -35,8 +35,14 @@ export function rampFor(baseHex, opts = {}) {
     if (Math.abs(l - base.l) < Math.abs(ladder[markerIndex] - base.l)) markerIndex = i;
   });
 
-  const steps = ladder.map(l => {
-    const h = wrapHue(baseH + o.hueRotate + rampDrift(l, base.l, o.hueDrift));
+  // Hue rotation grows from nothing at the extracted colour to the full angle at each end.
+  const reach = (i) => {
+    const span = i < markerIndex ? markerIndex : ladder.length - 1 - markerIndex;
+    return span ? Math.abs(i - markerIndex) / span : 0;
+  };
+
+  const steps = ladder.map((l, i) => {
+    const h = wrapHue(baseH + o.hueRotate * reach(i) + rampDrift(l, base.l, o.hueDrift));
     const clamped = culori.clampChroma({ mode: 'oklch', l, c: base.c, h }, 'oklch');
     return culori.formatHex(clamped);
   });

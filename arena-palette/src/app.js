@@ -23,8 +23,8 @@
     extract:  { ...STORE_DEFAULT_EXTRACT },
     palette:  [],                       // [{ hex, name, proportion, locked, source }]; name undefined = not looked up yet, '' = no name
     semantic: [],                       // [{ role, hex, name, proportion }], read-only in v2.0
-    ramps:    { enabled: false, tones: 7, lMax: 0.95, lMin: 0.20, hueRotate: 0, drift: { tint: 0, shade: 0 }, result: null },
-    export:   { scope: 'base', semantic: true, png: 'bars' },
+    ramps:    { tones: 7, lMax: 0.95, lMin: 0.20, hueRotate: 0, drift: { tint: 0, shade: 0 }, result: null },
+    export:   { base: true, semantic: true, ramps: true, background: true, png: 'bars' },
     step:     0,
     furthest: 0,
   };
@@ -43,8 +43,11 @@
   const imageCache = createImageCache(loadImageElement);   // each image loads once; asking again reuses it
 
   // Sources, token (only if "Remember token" is ticked) and extraction settings survive a reload.
+  // While a ?source= link is in use, the sources saved earlier are left as they were, until one is edited.
+  let keptSources = null;
+
   function persist() {
-    savePaletteStorage(localStorage, { sources: S.sources.map(s => s.input), token: S.token, rememberToken: S.rememberToken, extract: S.extract });
+    savePaletteStorage(localStorage, { sources: keptSources || S.sources.map(s => s.input), token: S.token, rememberToken: S.rememberToken, extract: S.extract });
   }
 
   let fetching = false;   // Source step: a fetch is in flight
@@ -52,6 +55,8 @@
   let imageLoading = false, imageError = null;               // Pick step: loading the chosen image
   let refreshingAll = false;                                 // Pick step: Refresh all is running
   let autoForward = false;                                   // a lone block source skips straight past Pick
+  let settingsOpen = false;                                  // Base palette step: likewise the extraction settings
+  let tokenOpen = false;                                     // Source step: the token panel stays as it was left
 
   /* ── Navigation ───────────────────────────────────────────── */
   // A step can be entered once the one before it has been completed.
@@ -159,6 +164,7 @@
         placeholder: 'Channel slug, channel link or block link',
         onInput: (e) => {
           Object.assign(src, { input: e.target.value, slug: null, id: null, meta: null, error: null });
+          keptSources = null;
           persist();
           refreshActions();
         },
@@ -175,7 +181,7 @@
         variant: 'ghost',
         children: '×',
         disabled: fetching || S.sources.length === 1,
-        onClick: () => { S.sources.splice(i, 1); persist(); render(); },
+        onClick: () => { S.sources.splice(i, 1); keptSources = null; persist(); render(); },
       });
       remove.setAttribute('aria-label', `Remove source ${i + 1}`);
       return h('div', { className: 'source-row' }, [input, remove]);
@@ -188,6 +194,7 @@
         disabled: fetching,
         onClick: () => {
           S.sources.push(emptySource());
+          keptSources = null;
           render();
           const inputs = els.pane.querySelectorAll('.source-row .atk-input');
           if (inputs.length) inputs[inputs.length - 1].focus();
@@ -230,12 +237,15 @@
     return [
       h('h2', null, 'Source'),
       h('p', { className: 'muted' }, 'Paste up to four channels or image blocks to draw from. Channel slugs, channel links and block links all work.'),
-      h('div', { className: 'stack' }, [...rows, add].filter(Boolean)),
-      h('div', { className: 'stack' }, [
-        h('p', { className: 'muted' }, 'are.na access token (optional). Only needed for private channels; read access is enough. It is kept in this browser only while “Remember token” is ticked.'),
-        token,
-        ATK.Checkbox({ label: 'Remember token in this browser', checked: S.rememberToken, onChange: (checked) => { S.rememberToken = checked; persist(); } }),
+      h('details', { className: 'settings', open: tokenOpen || null, ontoggle: (e) => { tokenOpen = e.target.open; } }, [
+        h('summary', null, 'are.na access token (for private channels)'),
+        h('div', { className: 'stack' }, [
+          h('p', { className: 'muted' }, 'Optional. Only needed for private channels; read access is enough. It is kept in this browser only while “Remember token” is ticked.'),
+          token,
+          ATK.Checkbox({ label: 'Remember token in this browser', checked: S.rememberToken, onChange: (checked) => { S.rememberToken = checked; persist(); } }),
+        ]),
       ]),
+      h('div', { className: 'stack' }, [...rows, add].filter(Boolean)),
       actions,
     ];
   }
@@ -502,31 +512,17 @@
     else runExtraction();
   }
 
-  function rangeField({ label, min, max, step, value, format, onInput }) {
-    const id = `field-${++fieldCount}`;
-    const out = h('span', { className: 'muted' }, format(value));
-    const input = h('input', { type: 'range', id, min, max, step, value, className: 'range', 'aria-label': label });
-    input.addEventListener('input', () => { out.textContent = format(+input.value); onInput(+input.value); });
-    return h('div', { className: 'field' }, [h('label', { for: id }, [label + ': ', out]), input]);
-  }
-
-  function selectField(label, options, value, onChange) {
-    const id = `field-${++fieldCount}`;
-    const select = ATK.Select({ options, value, onChange: (e) => onChange(e.target.value) });
-    select.querySelector('button')?.setAttribute('id', id);
-    return h('div', { className: 'field' }, [h('label', { for: id }, label), select]);
-  }
-
+  // The whole square is the colour, with its label on top in whichever of dark or light text reads better.
   function swatchCard(c, subtitle) {
     return h('button', {
       type: 'button',
       className: 'swatch-card',
+      style: { background: c.hex, color: textColour(hexToRgb(c.hex)) },
       'aria-label': `Copy ${c.name ? c.name + ' ' : ''}${c.hex} to clipboard`,
       onclick: () => copyHex(c.hex),
     }, [
-      h('span', { className: 'swatch-card__chip', style: { background: c.hex }, 'aria-hidden': 'true' }),
       h('span', { className: 'swatch-card__name' }, c.name === undefined ? h('span', { title: 'Looking up the colour name' }, '…') : c.name),
-      h('span', { className: 'swatch-card__meta muted' }, subtitle),
+      h('span', { className: 'swatch-card__meta' }, subtitle),
     ]);
   }
 
@@ -568,16 +564,16 @@
     const chosen = S.image;
     resultsEl = h('div', { className: 'stack stack--loose', 'aria-live': 'polite' });
 
-    const settings = h('details', { className: 'settings', open: true }, [
+    const settings = h('details', { className: 'settings', open: settingsOpen || null, ontoggle: (ev) => { settingsOpen = ev.target.open; } }, [
       h('summary', null, 'Extraction settings'),
-      h('div', { className: 'stack' }, [
-        rangeField({ label: 'Colours', min: 4, max: 12, step: 1, value: e.count, format: String, onInput: (v) => { e.count = v; settingChanged({ debounce: true }); } }),
-        selectField('Quality', [{ value: 'hi', label: 'High (slow)' }, { value: 'med', label: 'Medium' }, { value: 'lo', label: 'Low (fast)' }], e.quality, (v) => { e.quality = v; settingChanged(); }),
-        selectField('Colour space', [{ value: 'oklch', label: 'OKLCH (perceptual)' }, { value: 'rgb', label: 'RGB' }], e.colorSpace, (v) => { e.colorSpace = v; settingChanged(); }),
-        rangeField({ label: 'Minimum saturation', min: 0, max: 0.5, step: 0.05, value: e.minSaturation, format: (v) => v.toFixed(2), onInput: (v) => { e.minSaturation = v; settingChanged({ debounce: true }); } }),
+      h('div', { className: 'stack settings__body' }, [
+        ATK.Slider({ label: 'Colours', min: 4, max: 12, step: 1, value: e.count, format: String, onInput: (v) => { e.count = v; settingChanged({ debounce: true }); } }),
+        ATK.OptionList({ label: 'Quality', options: [{ value: 'hi', label: 'High (slow)' }, { value: 'med', label: 'Medium' }, { value: 'lo', label: 'Low (fast)' }], value: e.quality, onChange: (v) => { e.quality = v; settingChanged(); } }),
+        ATK.OptionList({ label: 'Colour space', options: [{ value: 'oklch', label: 'OKLCH (perceptual)' }, { value: 'rgb', label: 'RGB' }], value: e.colorSpace, onChange: (v) => { e.colorSpace = v; settingChanged(); } }),
+        ATK.Slider({ label: 'Minimum saturation', min: 0, max: 0.5, step: 0.05, value: e.minSaturation, format: (v) => v.toFixed(2), onInput: (v) => { e.minSaturation = v; settingChanged({ debounce: true }); } }),
         ATK.Checkbox({ label: 'Ignore white and near-white pixels', checked: e.ignoreWhite, onChange: (checked) => { e.ignoreWhite = checked; settingChanged(); } }),
-        selectField('Colour name vocabulary', Object.entries(NAME_LISTS).map(([value, label]) => ({ value, label })), e.nameVocabulary, (v) => { e.nameVocabulary = v; settingChanged({ renames: true }); }),
-        ATK.Button({ variant: 'secondary', children: 'Extract again', onClick: () => settingChanged() }),
+        ATK.OptionList({ label: 'Colour name vocabulary', options: Object.entries(NAME_LISTS).map(([value, label]) => ({ value, label })), value: e.nameVocabulary, onChange: (v) => { e.nameVocabulary = v; settingChanged({ renames: true }); } }),
+        h('div', { className: 'settings__action' }, ATK.Button({ variant: 'secondary', children: 'Extract again', onClick: () => settingChanged() })),
       ]),
     ]);
 
@@ -611,7 +607,7 @@
   const rampOpts = () => ({ tones: S.ramps.tones, lMax: S.ramps.lMax, lMin: S.ramps.lMin, hueRotate: S.ramps.hueRotate });
 
   function computeRamps() {
-    S.ramps.result = S.ramps.enabled && S.palette.length ? rampsFor(S.palette, rampOpts()) : null;
+    S.ramps.result = S.palette.length ? rampsFor(S.palette, rampOpts()) : null;
   }
 
   function rampRow(c, ramp) {
@@ -639,9 +635,6 @@
   // The ramps panel's contents. Built straight into the panel when the step is drawn (it isn't on the
   // page yet then), and redrawn by renderRamps() when a control changes.
   function rampsContent() {
-    if (!S.ramps.enabled) {
-      return [ATK.StatusMessage({ tone: 'info', children: 'Ramps are off. The export will carry the base colours only.' })];
-    }
     if (!S.palette.length) {
       return [ATK.StatusMessage({ tone: 'info', children: 'There is no base palette yet. Go back to Base palette first.' })];
     }
@@ -661,33 +654,20 @@
     const r = S.ramps;
     rampsEl = h('div', { className: 'stack stack--loose', 'aria-live': 'polite' });
 
-    const controls = h('details', { className: 'settings', open: true }, [
+    const controls = h('details', { className: 'settings' }, [
       h('summary', null, 'Ramp settings'),
       h('div', { className: 'stack' }, [
-        rangeField({ label: 'Tones per colour', min: 3, max: 11, step: 1, value: r.tones, format: String, onInput: (v) => { r.tones = v; renderRamps(); } }),
-        rangeField({ label: 'Lightest tone', min: 0.6, max: 1, step: 0.01, value: r.lMax, format: (v) => v.toFixed(2), onInput: (v) => { r.lMax = v; renderRamps(); } }),
-        rangeField({ label: 'Darkest tone', min: 0, max: 0.5, step: 0.01, value: r.lMin, format: (v) => v.toFixed(2), onInput: (v) => { r.lMin = v; renderRamps(); } }),
-        rangeField({ label: 'Hue rotation', min: -30, max: 30, step: 1, value: r.hueRotate, format: (v) => `${v > 0 ? '+' : ''}${v}°`, onInput: (v) => { r.hueRotate = v; renderRamps(); } }),
+        ATK.Slider({ label: 'Tones per colour', min: 3, max: 11, step: 1, value: r.tones, format: String, onInput: (v) => { r.tones = v; renderRamps(); } }),
+        ATK.Slider({ label: 'Lightest tone', min: 0.6, max: 1, step: 0.01, value: r.lMax, format: (v) => v.toFixed(2), onInput: (v) => { r.lMax = v; renderRamps(); } }),
+        ATK.Slider({ label: 'Darkest tone', min: 0, max: 0.5, step: 0.01, value: r.lMin, format: (v) => v.toFixed(2), onInput: (v) => { r.lMin = v; renderRamps(); } }),
+        ATK.Slider({ label: 'Hue rotation', min: -30, max: 30, step: 1, value: r.hueRotate, format: (v) => `${v > 0 ? '+' : ''}${v}°`, onInput: (v) => { r.hueRotate = v; renderRamps(); } }),
       ]),
     ]);
-
-    const toggle = ATK.Checkbox({
-      label: 'Generate tints and shades for each colour',
-      checked: r.enabled,
-      onChange: (checked) => {
-        r.enabled = checked;
-        S.export.scope = checked ? 'all' : 'base';
-        controls.hidden = !checked;
-        renderRamps();
-      },
-    });
-    controls.hidden = !r.enabled;
 
     rampsEl.replaceChildren(...rampsContent());
     return [
       h('h2', null, 'Ramps'),
       h('p', { className: 'muted' }, 'Optional. Each base colour gets a ramp from light to dark, with its hue kept and its own tone left exactly as extracted.'),
-      toggle,
       controls,
       rampsEl,
       nav({ back: true, next: { label: 'Continue →', onClick: advance } }),
@@ -742,12 +722,13 @@
   function sampleDot(c, i, pixels, stage, list) {
     const dot = h('button', {
       type: 'button',
-      className: 'sample-dot',
+      className: 'sample-dot' + (i === S.editSelected ? ' is-selected' : ''),
       'aria-label': `Circle for colour ${i + 1}, ${c.name ? c.name + ' ' : ''}${c.hex}. ${c.locked ? 'Locked.' : 'Drag, or use the arrow keys.'}`,
       disabled: c.locked || null,
       style: { left: `${c.point.x * 100}%`, top: `${c.point.y * 100}%`, background: c.hex },
     });
     dot.dataset.focus = `dot-${i}`;
+    dot.addEventListener('focus', () => selectColour(i));
     // No listeners at all: a disabled button still receives pointer events.
     if (c.locked) return dot;
     let point = c.point, hex = c.hex, moved = false;
@@ -772,6 +753,7 @@
 
     dot.addEventListener('pointerdown', (e) => {
       dragging = true; moved = false;
+      selectColour(i);
       dot.setPointerCapture(e.pointerId);
       e.preventDefault();
     });
@@ -882,10 +864,17 @@
     return grip;
   }
 
+  // The row you are on (clicked, focused or dragged) gets a stronger ring round its circle.
+  function selectColour(i) {
+    S.editSelected = i;
+    els.pane.querySelectorAll('.sample-dot').forEach((dot, j) => dot.classList.toggle('is-selected', j === i));
+    els.pane.querySelectorAll('.edit-row').forEach((row, j) => row.classList.toggle('is-selected', j === i));
+  }
+
   function editRow(c, i) {
     const title = c.name ? `${c.name} ${c.hex}` : c.hex;
     const last = S.palette.length - 1;
-    return h('li', { className: 'edit-row' }, [
+    return h('li', { className: 'edit-row' + (i === S.editSelected ? ' is-selected' : ''), onclick: () => selectColour(i), onfocusin: () => selectColour(i) }, [
       gripHandle(title, i),
       h('span', { className: 'edit-row__chip', style: { background: c.hex }, 'aria-hidden': 'true' }),
       h('span', { className: 'edit-row__text' }, [
@@ -894,7 +883,7 @@
       ]),
       h('span', { className: 'edit-row__actions' }, [
         editButton(lockIcon(c.locked), `${c.locked ? 'Unlock' : 'Lock'} ${title}`, `lock-${i}`, () => changePalette(toggleColourLock(S.palette, i), `lock-${i}`)),
-        editButton('Remove', `Remove ${title}`, `remove-${i}`, () => changePalette(removeColour(S.palette, i), `remove-${Math.min(i, last - 1)}`), c.locked || S.palette.length <= EDIT_MIN_COLOURS),
+        editButton(lineIcon('remove'), `Remove ${title}`, `remove-${i}`, () => changePalette(removeColour(S.palette, i), `remove-${Math.min(i, last - 1)}`), c.locked || S.palette.length <= EDIT_MIN_COLOURS),
       ]),
     ]);
   }
@@ -910,11 +899,15 @@
     return [
       h('h2', null, 'Edit'),
       h('p', { className: 'muted' }, 'Optional. Drag a circle to pick a different colour, or drag a row’s dots to reorder. Lock a colour to stop it changing. Colours you lock, change or add stay when you extract again.'),
-      sampleStage(pixels, list),
-      list,
-      h('div', { className: 'export-buttons' }, [
-        editButton(full ? `Add colour (${EDIT_MAX_COLOURS} is the most)` : 'Add colour', 'Add a colour', 'add', () => addFromImage(pixels), full),
-        editButton('Reset to extracted', 'Reset to the extracted colours, discarding edits', 'reset', resetPalette),
+      h('div', { className: 'edit-layout' }, [
+        sampleStage(pixels, list),
+        h('div', { className: 'stack' }, [
+          list,
+          h('div', { className: 'export-buttons' }, [
+            editButton(full ? `Add colour (${EDIT_MAX_COLOURS} is the most)` : 'Add colour', 'Add a colour', 'add', () => addFromImage(pixels), full),
+            editButton('Reset to extracted', 'Reset to the extracted colours, discarding edits', 'reset', resetPalette),
+          ]),
+        ]),
       ]),
       nav({ back: true, next: { label: 'Continue →', disabled: !S.palette.length, onClick: advance } }),
     ];
@@ -922,11 +915,16 @@
 
   /* ── Step 6: Export ───────────────────────────────────────── */
   // Text, swatch-file and PNG exports. "Base colours and ramps" adds the OKLCH ramps from step 5 (when they are on).
-  const exportRamps = () => (S.export.scope === 'all' && S.ramps.enabled ? rampsFor(S.palette, rampOpts()) : null);
-  const exportCtx = () => buildExportContext({ image: S.image.block, palette: S.palette, semantic: S.export.semantic ? S.semantic : [], ramps: exportRamps() });
-  const pngState = () => ({ image: S.image.block, imageEl: S.image.img, palette: S.palette, semantic: S.export.semantic ? S.semantic : [], ramps: exportRamps() });
+  const exportRamps = () => (S.export.ramps ? rampsFor(S.palette, rampOpts()) : null);
+  const exportSemantic = () => (S.export.semantic ? S.semantic : []);
+  const exportCtx = () => buildExportContext({ image: S.image.block, palette: S.palette, semantic: exportSemantic(), ramps: exportRamps(), base: S.export.base });
+  // The theme's page colour sits behind the PNG unless Background is unticked.
+  const pageColour = () => getComputedStyle(document.documentElement).getPropertyValue('--surface-page').trim();
+  const pngState = () => ({ image: S.image.block, imageEl: S.image.img, palette: S.palette, semantic: exportSemantic(), ramps: exportRamps(), base: S.export.base, background: S.export.background ? pageColour() : null });
+  const nothingChosen = () => !S.export.base && !exportSemantic().length && !exportRamps();
 
   async function runExport(label, fn) {
+    if (nothingChosen()) return ATK.Toast.show({ message: 'Tick at least one set of colours to include.', variant: 'warning' });
     try {
       await fn();
     } catch (err) {
@@ -935,24 +933,26 @@
     }
   }
 
-  function exportGroup(title, note, buttons) {
-    return h('div', { className: 'export-group' }, [
-      h('h3', null, title),
-      note ? h('p', { className: 'muted' }, note) : null,
-      h('div', { className: 'export-buttons' }, buttons.map(([label, fn]) =>
-        ATK.Button({ variant: 'secondary', children: label, onClick: () => runExport(label, fn) }))),
-    ]);
+  // Small line icons, drawn here because the design system has none.
+  const ICON_PATHS = {
+    remove:   'M4 4l8 8M12 4l-8 8',
+    download: 'M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10',
+    copy:     'M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3',
+  };
+  function lineIcon(name) {
+    const icon = h('span', { className: 'line-icon', 'aria-hidden': 'true' });
+    icon.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${ICON_PATHS[name]}"/></svg>`;
+    return icon;
   }
 
-  // Base colours only, or with the ramps from step 5. Only offered once ramps are switched on there.
-  function scopeControl() {
-    if (!S.ramps.enabled) {
-      return h('p', { className: 'muted' }, 'Files carry the base colours only. Turn on ramps in step 5 to add tints and shades.');
-    }
-    return selectField('What to include', [
-      { value: 'base', label: 'Base colours only' },
-      { value: 'all', label: 'Base colours and ramps' },
-    ], S.export.scope, (v) => { S.export.scope = v; render(); });
+  // A column of downloads: a heading, a note, then text links each with an icon.
+  function downloadColumn(title, note, items) {
+    return h('div', { className: 'download-column' }, [
+      h('h4', null, title),
+      note ? h('p', { className: 'muted' }, note) : null,
+      h('ul', null, items.map(([label, fn, icon = 'download']) =>
+        h('li', null, h('button', { type: 'button', className: 'download-link', onclick: () => runExport(label, fn) }, [label, lineIcon(icon)])))),
+    ]);
   }
 
   // Drawn off screen, then copied across, so a slow earlier draw can't overwrite a newer choice.
@@ -972,56 +972,64 @@
     }
   }
 
-  function pngGroup() {
+  // Every hex that the ticked sets contain, in the order the files list them.
+  function chosenHexes() {
+    const ramps = exportRamps();
+    return [
+      ...(S.export.base ? S.palette.map(c => c.hex) : []),
+      ...exportSemantic().map(c => c.hex),
+      ...(ramps ? ramps.flatMap(r => r.steps) : []),
+    ];
+  }
+
+  // Preview on the left; what goes into it on the right.
+  function exportPreview() {
     const preview = h('canvas', { className: 'png-preview', role: 'img' });
     const draw = () => drawPngPreview(preview);
-    const node = h('div', { className: 'export-group' }, [
-      h('h3', null, 'PNG'),
-      h('p', { className: 'muted' }, 'A reference card, a grid of dots, or a scatter of are.na stars sized by how much of the image each colour covers. Dots and stars have transparent backgrounds.'),
-      selectField('Style', PNG_STYLES.map(({ value, label }) => ({ value, label })), S.export.png, (v) => { S.export.png = v; draw(); }),
+    const tick = (label, key, description, after) => ATK.Checkbox({
+      label, description, checked: S.export[key],
+      onChange: (checked) => { S.export[key] = checked; after?.(checked); draw(); },
+    });
+    const node = h('div', { className: 'export-layout' }, [
       preview,
-      h('div', { className: 'export-buttons' }, [
-        ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => runExport('PNG', () => exportPng(S.export.png, pngState())) }),
+      h('div', { className: 'stack stack--loose' }, [
+        ATK.OptionList({ label: 'PNG style', options: PNG_STYLES, value: S.export.png, onChange: (v) => { S.export.png = v; draw(); } }),
+        h('div', { className: 'stack' }, [
+          h('p', { className: 'muted' }, 'Include, in the picture and in every download:'),
+          tick('Base colours', 'base'),
+          tick('Semantic palette', 'semantic'),
+          // Ticking this also switches ramps on, so there is no need to go back to step 5.
+          tick('Ramps (tints and shades)', 'ramps'),
+          tick('Background', 'background', 'Picture only, in your theme’s page colour.'),
+        ]),
+        h('div', null, ATK.Button({ variant: 'primary', children: 'Download PNG', onClick: () => runExport('PNG', () => exportPng(S.export.png, pngState())) })),
       ]),
     ]);
     draw();
     return { node, draw };
   }
 
+  let themeWatcher = null;
+
   function stepExport() {
     const hasPalette = S.palette.length > 0 && S.image;
     if (!hasPalette) {
       return [h('h2', null, 'Export'), ATK.StatusMessage({ tone: 'info', children: 'Extract a palette first.' }), nav({ back: true })];
     }
-    const png = pngGroup();
+    const preview = exportPreview();
+    themeWatcher?.disconnect();
+    themeWatcher = new MutationObserver(() => preview.draw());
+    themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const shareLink = `${location.origin}${location.pathname}?source=${encodeURIComponent(S.image.block.id)}`;
     return [
       h('h2', null, 'Export'),
       h('p', { className: 'muted' }, 'Download the palette in the format you need. Files are named after the channel and block.'),
-      ATK.Checkbox({
-        label: 'Include the semantic palette',
-        description: 'Adds the six semantic colours to every file below, including the PNGs.',
-        checked: S.export.semantic,
-        onChange: (checked) => { S.export.semantic = checked; png.draw(); },
-      }),
-      scopeControl(),
-      exportGroup('Text', exportRamps() ? 'Each file lists the colours, then their tints and shades.' : 'Each file lists the colours.', [
-        ['Hex', () => exportHex(exportCtx())],
-        ['RGB', () => exportRgb(exportCtx())],
-        ['HSL', () => exportHsl(exportCtx())],
-        ['CSS variables', () => exportCss(exportCtx())],
+      preview.node,
+      h('p', { className: 'from-image' }, [
+        h('span', null, 'From image'),
+        extLink(S.image.block.blockUrl, `are.na/block/${S.image.block.id} →`, `View this image on are.na (opens in new tab)`),
+        h('button', { type: 'button', className: 'icon-button', title: 'Copy a link to this palette’s image', 'aria-label': 'Copy a link to this palette’s image', onclick: () => copyHex(shareLink, 'Link copied') }, lineIcon('copy')),
       ]),
-      exportGroup('Palette files', 'For Adobe apps, GIMP and Inkscape, Procreate, and Simple Colour Palette (a JSON file).', [
-        ['Adobe .ase', () => exportAse(exportCtx())],
-        ['GIMP .gpl', () => exportGpl(exportCtx())],
-        ['Procreate .palette', () => {
-          const ctx = exportCtx();
-          exportProcreatePalette(ctx);
-          const left = countProcreateSwatches(ctx) - PROCREATE_SLOTS;
-          if (left > 0) ATK.Toast.show({ message: `Procreate holds ${PROCREATE_SLOTS} colours, so the last ${left} (the end of the ramps) were left out.`, variant: 'notification', duration: 8000 });
-        }],
-        ['Simple Colour Palette (JSON)', () => exportScp(exportCtx())],
-      ]),
-      png.node,
       h('div', { className: 'export-group' }, [
         h('h3', null, 'Search with these colours'),
         h('p', { className: 'muted' }, 'Find images in similar colours, using up to five of the base colours. Links open in a new tab.'),
@@ -1029,9 +1037,30 @@
           extLink(url, `${label} ↗`, `Search ${label} with these colours (opens in new tab)`))),
       ]),
       h('div', { className: 'export-group' }, [
-        h('h3', null, 'Copy'),
-        h('div', { className: 'export-buttons' }, [
-          ATK.Button({ variant: 'secondary', children: 'Copy all hex', onClick: () => copyHex(S.palette.map(c => c.hex).join('\n'), `Copied ${S.palette.length} hex values`) }),
+        h('h3', null, 'Download'),
+        h('div', { className: 'download-columns' }, [
+          downloadColumn('Image', 'In the PNG style chosen above.', [
+            ['PNG', () => exportPng(S.export.png, pngState())],
+            ['SVG', () => exportSvg(S.export.png, pngState())],
+          ]),
+          downloadColumn('Text', null, [
+            ['Hex', () => exportHex(exportCtx())],
+            ['RGB', () => exportRgb(exportCtx())],
+            ['HSL', () => exportHsl(exportCtx())],
+            ['CSS variables', () => exportCss(exportCtx())],
+            ['Copy all hex', () => { const all = chosenHexes(); copyHex(all.join('\n'), `Copied ${all.length} hex values`); }, 'copy'],
+          ]),
+          downloadColumn('Palette files', 'For design and drawing apps.', [
+            ['Adobe .ase', () => exportAse(exportCtx())],
+            ['GIMP .gpl', () => exportGpl(exportCtx())],
+            ['Procreate .palette', () => {
+              const ctx = exportCtx();
+              exportProcreatePalette(ctx);
+              const left = countProcreateSwatches(ctx) - PROCREATE_SLOTS;
+              if (left > 0) ATK.Toast.show({ message: `Procreate holds ${PROCREATE_SLOTS} colours, so the last ${left} were left out.`, variant: 'notification', duration: 8000 });
+            }],
+            ['Simple Colour Palette (JSON)', () => exportScp(exportCtx())],
+          ]),
         ]),
       ]),
       nav({ back: true }),
@@ -1078,5 +1107,14 @@
   try { if (localStorage.getItem(STORE_V2_THEME_KEY) == null) localStorage.setItem(STORE_V2_THEME_KEY, saved.theme || 'neutral'); } catch (e) {}
 
   mountHeader();
-  render();
+
+  // ?source= takes anything a Source box does. A block goes straight to its palette, a channel to Pick image.
+  const linked = new URLSearchParams(location.search).get('source')?.trim();
+  if (linked) {
+    keptSources = saved.state.sources;
+    S.sources = [emptySource(linked)];
+    fetchSources().then(() => { if (S.step === 0 && hasResolved()) continueFromSource(); });
+  } else {
+    render();
+  }
 })();

@@ -781,6 +781,46 @@
     return h('label', { className: 'atk-radio' }, [input, ring, text]);
   }
 
+  // A range slider: a thin line filled up to the dot, with the two ends written underneath.
+  //   Slider({ label, min, max, step, value, format, onInput })
+  let sliderCount = 0;
+  function Slider({ label, min = 0, max = 100, step = 1, value = min, format = String, onInput } = {}) {
+    const h = el;
+    const id = 'atk-slider-' + (++sliderCount);
+    const out = h('span', { className: 'atk-slider__value' }, format(value));
+    const input = h('input', { type: 'range', id, className: 'atk-slider__input', min, max, step, value });
+    const fill = () => input.style.setProperty('--atk-slider-fill', (max > min ? (input.value - min) / (max - min) * 100 : 0) + '%');
+    fill();
+    input.addEventListener('input', () => {
+      fill();
+      out.textContent = format(+input.value);
+      if (onInput) onInput(+input.value);
+    });
+    return h('div', { className: 'atk-slider' }, [
+      h('label', { className: 'atk-slider__label', for: id }, [label + ': ', out]),
+      input,
+      h('div', { className: 'atk-slider__ends', 'aria-hidden': 'true' }, [h('span', null, format(min)), h('span', null, format(max))]),
+    ]);
+  }
+
+  // A short list to pick one thing from, all options showing, after are.na's View and Order filters.
+  // Native radios underneath, so arrow keys and screen readers behave as usual.
+  //   OptionList({ label, options: ['a', { value, label }], value, onChange })
+  let optionListCount = 0;
+  function OptionList({ label, options = [], value, onChange } = {}) {
+    const h = el;
+    const name = 'atk-options-' + (++optionListCount);
+    const rows = options.map(o => (typeof o === 'string' ? { value: o, label: o } : o)).map(o => {
+      const input = h('input', { type: 'radio', className: 'atk-options__input', name, value: o.value, checked: o.value === value });
+      input.addEventListener('change', () => { if (input.checked && onChange) onChange(o.value); });
+      return h('label', { className: 'atk-options__option' }, [input, h('span', null, o.label)]);
+    });
+    return h('fieldset', { className: 'atk-options' }, [
+      h('legend', { className: 'atk-options__legend' }, label),
+      h('div', { className: 'atk-options__list' }, rows),
+    ]);
+  }
+
   //   StatGrid({ items: [{ key, label, value = 0 }] })
   //   grid.update({ added: 3, failed: 0 })   changes the named counts in place
   function StatGrid({ items = [] } = {}) {
@@ -1006,6 +1046,8 @@
     Menu: Menu,
     KeyChip: KeyChip,
     Select: Select,
+    Slider: Slider,
+    OptionList: OptionList,
     Textarea: Textarea,
     Tabs: Tabs,
     Stepper: Stepper,

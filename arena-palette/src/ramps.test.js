@@ -71,11 +71,12 @@ describe('rampFor', () => {
     const base = culori.oklch('#3b82f6').c;
     rampFor('#3b82f6').steps.forEach(s => expect(culori.oklch(s).c).toBeLessThanOrEqual(base + 0.01));
   });
-  it('rotates hue, wrapping at 360', () => {
+  it('rotates hue gradually: nothing at the extracted colour, the full angle at both ends, wrapping at 360', () => {
     const h0 = culori.oklch('#3b82f6').h;
-    for (const turn of [60, 120, -300]) {
+    for (const turn of [30, 120, -300]) {
       const r = rampFor('#3b82f6', { hueRotate: turn });
-      [2, 4].forEach(i => expect(hueGap(culori.oklch(r.steps[i]).h, (h0 + turn + 360) % 360)).toBeLessThan(4));
+      expect(r.steps[r.markerIndex]).toBe('#3b82f6');
+      [0, r.steps.length - 1].forEach(i => expect(hueGap(culori.oklch(r.steps[i]).h, (h0 + turn + 360) % 360)).toBeLessThan(6));
     }
   });
   it('applies hue drift to tints and shades, not the marker', () => {

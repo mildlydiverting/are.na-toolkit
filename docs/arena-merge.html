@@ -1467,6 +1467,32 @@
 @keyframes atk-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .atk-toast { animation: none; } }
 
+/* Slider. A 2px line, filled up to a round dot, with the ends written underneath. The unfilled line is
+   --text-muted so it can still be seen on every theme. */
+.atk-slider { display: flex; flex-direction: column; }
+.atk-slider__label { font: var(--text-ui-strong); color: var(--text-heading); }
+.atk-slider__value { font-weight: 400; color: var(--text-muted); }
+.atk-slider__input { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; }
+.atk-slider__input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--accent-primary) var(--atk-slider-fill), var(--text-muted) var(--atk-slider-fill)); }
+.atk-slider__input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -10px; border: 0; border-radius: 50%; background: var(--accent-primary); }
+.atk-slider__input::-moz-range-track { height: 2px; background: var(--text-muted); }
+.atk-slider__input::-moz-range-progress { height: 2px; background: var(--accent-primary); }
+.atk-slider__input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--accent-primary); }
+.atk-slider__input:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+.atk-slider__ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+
+/* OptionList. A soft rail down the left, with a pill marking the choice, after are.na's filter lists. */
+.atk-options { margin: 0; padding: 0; border: 0; min-width: 0; }
+.atk-options__legend { float: left; width: 100%; padding: 0 0 var(--space-1); margin-bottom: var(--space-2); border-bottom: 1px solid var(--border-input); color: var(--text-muted); }
+.atk-options__list { clear: both; position: relative; }
+.atk-options__list::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; border-radius: 3px; background: var(--border-input); }
+.atk-options__option { display: block; position: relative; padding-left: 18px; font: var(--text-ui-strong); color: var(--text-muted); cursor: pointer; }
+.atk-options__option:hover { color: var(--text-primary); }
+.atk-options__input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.atk-options__option:has(:checked) { color: var(--text-heading); }
+.atk-options__option:has(:checked)::before { content: ''; position: absolute; left: 0; top: 50%; width: 6px; height: 10px; margin-top: -5px; border-radius: 3px; background: var(--text-muted); }
+.atk-options__option:has(:focus-visible) { outline: 2px solid var(--accent-focus); outline-offset: 1px; }
+
 </style>
 <style>
 .atk-finder { position: relative; }
@@ -1581,7 +1607,7 @@ body {
 }
 .step-pane h2 {
   margin: 0;
-  font: var(--text-ui-strong);
+  font: var(--text-h3);
   color: var(--text-heading);
 }
 .step-pane p { margin: 0; }
@@ -2478,6 +2504,46 @@ body {
     return h('label', { className: 'atk-radio' }, [input, ring, text]);
   }
 
+  // A range slider: a thin line filled up to the dot, with the two ends written underneath.
+  //   Slider({ label, min, max, step, value, format, onInput })
+  let sliderCount = 0;
+  function Slider({ label, min = 0, max = 100, step = 1, value = min, format = String, onInput } = {}) {
+    const h = el;
+    const id = 'atk-slider-' + (++sliderCount);
+    const out = h('span', { className: 'atk-slider__value' }, format(value));
+    const input = h('input', { type: 'range', id, className: 'atk-slider__input', min, max, step, value });
+    const fill = () => input.style.setProperty('--atk-slider-fill', (max > min ? (input.value - min) / (max - min) * 100 : 0) + '%');
+    fill();
+    input.addEventListener('input', () => {
+      fill();
+      out.textContent = format(+input.value);
+      if (onInput) onInput(+input.value);
+    });
+    return h('div', { className: 'atk-slider' }, [
+      h('label', { className: 'atk-slider__label', for: id }, [label + ': ', out]),
+      input,
+      h('div', { className: 'atk-slider__ends', 'aria-hidden': 'true' }, [h('span', null, format(min)), h('span', null, format(max))]),
+    ]);
+  }
+
+  // A short list to pick one thing from, all options showing, after are.na's View and Order filters.
+  // Native radios underneath, so arrow keys and screen readers behave as usual.
+  //   OptionList({ label, options: ['a', { value, label }], value, onChange })
+  let optionListCount = 0;
+  function OptionList({ label, options = [], value, onChange } = {}) {
+    const h = el;
+    const name = 'atk-options-' + (++optionListCount);
+    const rows = options.map(o => (typeof o === 'string' ? { value: o, label: o } : o)).map(o => {
+      const input = h('input', { type: 'radio', className: 'atk-options__input', name, value: o.value, checked: o.value === value });
+      input.addEventListener('change', () => { if (input.checked && onChange) onChange(o.value); });
+      return h('label', { className: 'atk-options__option' }, [input, h('span', null, o.label)]);
+    });
+    return h('fieldset', { className: 'atk-options' }, [
+      h('legend', { className: 'atk-options__legend' }, label),
+      h('div', { className: 'atk-options__list' }, rows),
+    ]);
+  }
+
   //   StatGrid({ items: [{ key, label, value = 0 }] })
   //   grid.update({ added: 3, failed: 0 })   changes the named counts in place
   function StatGrid({ items = [] } = {}) {
@@ -2703,6 +2769,8 @@ body {
     Menu: Menu,
     KeyChip: KeyChip,
     Select: Select,
+    Slider: Slider,
+    OptionList: OptionList,
     Textarea: Textarea,
     Tabs: Tabs,
     Stepper: Stepper,
