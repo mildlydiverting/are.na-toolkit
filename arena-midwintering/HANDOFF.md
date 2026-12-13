@@ -44,7 +44,7 @@ Checked in the browser (desktop and 375 px) with a **faked sign-in, search and p
 
 1. Kim tries it with a real token (local preview on port 8000, which the Worker allows), then merges when happy.
 2. Before it is public (§10, §11): Worker rate limiter and remove localhost origins; how it works / privacy / terms links; are.na terms; `README.md`, docs card, tool tables.
-3. Older items: alt text double space after "snow," (fix its test too), Opus review of `drift.js`, 16:9 video loop, footstep sound (idea), and **swapping `POST_CHANNEL` for `midwintering` last**.
+3. Older items: Opus review of `drift.js`, 16:9 video loop, footstep sound (idea), and **swapping `POST_CHANNEL` for `midwintering` last**.
 
 ## Rules and gotchas
 

@@ -66,8 +66,8 @@ describe('descriptionFor', () => {
 
 describe('altTextFor and metadataFor', () => {
   it('describes the picture, not the wish', () => {
-    expect(altTextFor('Moss', 123)).toBe('Falling are.na asterisks, gentle as snow,  in colours taken from Moss, block 123');
-    expect(altTextFor('', 123)).toBe('Falling are.na asterisks, gentle as snow,  in colours taken from block 123');
+    expect(altTextFor('Moss', 123)).toBe('Falling are.na asterisks, gentle as snow, in colours taken from Moss, block 123');
+    expect(altTextFor('', 123)).toBe('Falling are.na asterisks, gentle as snow, in colours taken from block 123');
   });
   it('records provenance and drops what is empty', () => {
     expect(metadataFor({ blockId: 123, seed: 7, colours: [{ hex: '#aabbcc' }, { hex: '#112233' }], wish: 'Hi' }))

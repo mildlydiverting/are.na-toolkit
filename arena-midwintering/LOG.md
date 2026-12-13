@@ -147,3 +147,5 @@ Moved without changing logic; each module's tests went with it.
 - 13 Dec: trial Stars backgrounds (D14) in `backdrop.js`: blur and glow, screen only, shown via `?bg=` (footer button cycles). Awaiting Kim’s choice; then remove the losers and the switch.
 
 - 13 Dec: Kim chose glow for Stars, fainter (0.4 → 0.22). `?bg=` switch and footer button removed; blur and plain stay in the code, unused.
+
+- 13 Dec: Wish screen set out like the other writing screens (it looked small). "Connect" no longer wraps on phones. Alt text double space fixed. README rewritten. Signed-out walk-through checked at 375px.

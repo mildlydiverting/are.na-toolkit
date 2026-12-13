@@ -32,7 +32,7 @@ export function titleFrom(wish, blockTitle) {
 }
 
 export const altTextFor = (blockTitle, blockId) =>
-  `Falling are.na asterisks, gentle as snow,  in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
+  `Falling are.na asterisks, gentle as snow, in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
 
 // The title is the three words. With none, it falls back to the start of the wish.
 export function postTitle({ words, wish, blockTitle }) {

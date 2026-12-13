@@ -16,6 +16,7 @@ body {
   padding: var(--space-3);
 }
 .midwintering-header__end { display: flex; align-items: center; gap: var(--space-3); }
+.midwintering-header__end .atk-btn { white-space: nowrap; }
 
 .crumbs ol {
   display: flex;

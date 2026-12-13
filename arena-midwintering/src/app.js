@@ -1055,13 +1055,18 @@
     };
     const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; count(); } });
     wish.maxLength = LIMITS.wish;
+    wish.classList.add('freewrite__box');
     wish.setAttribute('aria-label', COPY.wishQuestion);
     count();
+    // Set out like the other writing screens, so the question and the typing are the same size.
     return { content: [
-      h('h2', null, 'Your wish'),
-      h('p', null, [h('strong', null, COPY.wishQuestion), ' ', h('span', { className: 'muted' }, COPY.wishHint)]),
-      wish, counter,
-      h('p', { className: 'reassure' }, 'Only this wish will be shared. Nothing else you’ve written goes on are.na.'),
+      h('div', { className: 'panel' }, [
+        h('h2', null, 'Your wish'),
+        h('p', { className: 'lede' }, COPY.wishQuestion),
+        h('p', { className: 'muted' }, COPY.wishHint),
+        h('div', { className: 'stack' }, [wish, counter]),
+        h('p', { className: 'reassure' }, 'Only this wish will be shared. Nothing else you’ve written goes on are.na.'),
+      ]),
     ], action: continueAction() };
   }
 

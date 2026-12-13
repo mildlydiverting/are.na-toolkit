@@ -273,8 +273,7 @@ These go on the block itself, so people see them on are.na.
   - your wish
   - A [midwintering glimmer]({tool link}) from [{image title}]({link})
   - See everyone’s hope for the future at [Are.na midwintering channel]({channel link})
-- Image description (alt text): Falling are.na asterisks, gentle as snow,  in colours taken from {image title}, block {id}
-  - KIM: there's a double space after “snow,”. I'll fix it when I next edit that line.
+- Image description (alt text): Falling are.na asterisks, gentle as snow, in colours taken from {image title}, block {id}
 - Source link title: midwintering (animated view)
 
 ## The saved writing file (Markdown)
