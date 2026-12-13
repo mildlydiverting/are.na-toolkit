@@ -1553,9 +1553,9 @@
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;
   --mw-words-fade: 2s;
-  --mw-backdrop-tone: 0.55;           /* trial blur: how far it's pulled back to the page colour (0–1) */
+  --mw-backdrop-tone: 0.55;           /* blur: how far it's pulled back to the page colour (0–1) */
   --mw-backdrop-blur-pixels: 16;      /* fewer is blurrier */
-  --mw-backdrop-glow: 0.4;            /* trial glow: strength (0–1) */
+  --mw-backdrop-glow: 0.22;           /* glow strength (0–1) */
   --mw-foot-room: 56px;               /* kept clear for the controls and credit */
 
   /* Sent */
@@ -4732,8 +4732,8 @@ function entranceAlpha(index, count, elapsed, { spread, fade }) {
 
 </script>
 <script>
-// backdrop.js: trial backgrounds behind the stars, for Kim to compare (review D14). Screen only: saved files
-// stay plain. Test switch: add ?bg=plain, blur or glow to the address. Delete the losers once one is chosen.
+// backdrop.js: the background behind the stars (review D14). Glow is the one in use; blur and plain are kept in
+// case of a change of mind (set `backdrop` in app.js). Screen only: saved files stay plain.
 //
 //   glowSpots(colours, seed) → [{ x, y, r, hex }]   (fractions of the screen; r as a share of the long side)
 //   paintBackdrop(ctx, { kind, image, colours, seed, width, height, look })
@@ -4834,7 +4834,7 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
   let font;                  // the UI font, for the credit drawn on the canvas
   let arrived = 0;           // seconds of the entrance so far
   let entering = !!entrance && !paused;
-  let kind = backdrop, image = null, look = {};   // the trial background, screen only
+  let kind = backdrop, image = null, look = {};   // the background, screen only
 
   function readTheme() {
     const css = getComputedStyle(document.documentElement);
@@ -4843,7 +4843,7 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
       ink: css.getPropertyValue('--text-primary').trim() || '#000000',
     };
     const num = (name, fallback) => parseFloat(css.getPropertyValue(name)) || fallback;
-    look = { bg: theme.bg, tone: num('--mw-backdrop-tone', 0.55), glow: num('--mw-backdrop-glow', 0.4), blurPixels: num('--mw-backdrop-blur-pixels', 16) };
+    look = { bg: theme.bg, tone: num('--mw-backdrop-tone', 0.55), glow: num('--mw-backdrop-glow', 0.22), blurPixels: num('--mw-backdrop-blur-pixels', 16) };
     font = `400 28px ${css.getPropertyValue('--font-sans').trim() || 'Arial, sans-serif'}`;
     draw();
   }
@@ -6348,9 +6348,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   let glimmersLink = null;                       // its link to the block, relabelled if the title arrives late
   let fullViewCleanup = null;                    // removes the full-view key handler
   let fullView = false;                          // opened from a ?view=full link: the canvas alone, filling the window
-  // Trial only: ?bg=… shows a switch for the Stars backgrounds. Read once, before the address is rewritten.
-  const bgParam = new URLSearchParams(location.search).get('bg');
-  let backdrop = BACKDROPS.includes(bgParam) ? bgParam : 'plain';
+  // The Stars background (D14): 'glow'. 'blur' and 'plain' are still built (backdrop.js), so to change, edit this word.
+  const backdrop = 'glow';
 
   /* ── Navigation (the rules are in flow.js) ────────────────── */
   const flowState = () => ({
@@ -7279,18 +7278,12 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       player.element,
       h('div', { className: 'stars-foot' }, [glimmersLink].filter(Boolean)),
     ];
-    // The picture behind the blur. A bookmark has to fetch it first.
-    if (S.image.img) player.setImage(S.image.img);
-    else if (bgParam !== null && block.original) imageCache.get(block.original).then(img => player.setImage(img)).catch(() => {});
-    let bgButton = null;
-    if (bgParam !== null) {
-      bgButton = ATK.Button({ variant: 'ghost', size: 'sm', children: `Background: ${backdrop}`, onClick: () => {
-        backdrop = BACKDROPS[(BACKDROPS.indexOf(backdrop) + 1) % BACKDROPS.length];
-        player.setBackdrop(backdrop);
-        bgButton.textContent = `Background: ${backdrop}`;
-      } });
+    // Only blur draws the picture. A bookmark has to fetch it first.
+    if (backdrop === 'blur') {
+      if (S.image.img) player.setImage(S.image.img);
+      else if (block.original) imageCache.get(block.original).then(img => player.setImage(img)).catch(() => {});
     }
-    const tools = [bgButton, shuffleButton, fsButton].filter(Boolean);
+    const tools = [shuffleButton, fsButton].filter(Boolean);
     if (S.visiting) return { content, tools, action: continueAction() };
 
     const ritual = keep(createStarsRitual({
@@ -7739,7 +7732,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       S.image.block = block;
       S.grid = [{ block, busy: false }];
       refreshGlimmersLabels();
-      if (onScreen('image') || (onScreen('ready') && !S.posting) || (bgParam !== null && onScreen('stars'))) render();
+      if (onScreen('image') || (onScreen('ready') && !S.posting) || (backdrop === 'blur' && onScreen('stars'))) render();
     } catch (err) {
       console.warn('arena-midwintering: couldn’t read the block for its title', err);
     }

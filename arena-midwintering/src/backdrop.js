@@ -1,5 +1,5 @@
-// backdrop.js: trial backgrounds behind the stars, for Kim to compare (review D14). Screen only: saved files
-// stay plain. Test switch: add ?bg=plain, blur or glow to the address. Delete the losers once one is chosen.
+// backdrop.js: the background behind the stars (review D14). Glow is the one in use; blur and plain are kept in
+// case of a change of mind (set `backdrop` in app.js). Screen only: saved files stay plain.
 //
 //   glowSpots(colours, seed) → [{ x, y, r, hex }]   (fractions of the screen; r as a share of the long side)
 //   paintBackdrop(ctx, { kind, image, colours, seed, width, height, look })

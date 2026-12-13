@@ -40,7 +40,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
   let font;                  // the UI font, for the credit drawn on the canvas
   let arrived = 0;           // seconds of the entrance so far
   let entering = !!entrance && !paused;
-  let kind = backdrop, image = null, look = {};   // the trial background, screen only
+  let kind = backdrop, image = null, look = {};   // the background, screen only
 
   function readTheme() {
     const css = getComputedStyle(document.documentElement);
@@ -49,7 +49,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
       ink: css.getPropertyValue('--text-primary').trim() || '#000000',
     };
     const num = (name, fallback) => parseFloat(css.getPropertyValue(name)) || fallback;
-    look = { bg: theme.bg, tone: num('--mw-backdrop-tone', 0.55), glow: num('--mw-backdrop-glow', 0.4), blurPixels: num('--mw-backdrop-blur-pixels', 16) };
+    look = { bg: theme.bg, tone: num('--mw-backdrop-tone', 0.55), glow: num('--mw-backdrop-glow', 0.22), blurPixels: num('--mw-backdrop-blur-pixels', 16) };
     font = `400 28px ${css.getPropertyValue('--font-sans').trim() || 'Arial, sans-serif'}`;
     draw();
   }

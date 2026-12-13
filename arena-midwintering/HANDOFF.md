@@ -34,7 +34,7 @@ Batch 5 done (13 Dec): Ready to send is a block-style preview, GIF default, XHR 
 4. New "Finish without sending" on Ready to send, so Sent (downloads, writing) is reachable without posting.
 5. Writing is memory only, as agreed, so signing in from Ready to send loses it: there is a "Save what you wrote" button and a leave-page warning.
 6. All new copy is first draft: nudges (`writing.js`), reassurance lines, Stars prompts, privacy lines.
-7. Stars background is plain; blur and glow not tried.
+7. Stars background is a soft glow (D14, chosen 13 Dec). Blur and plain are still built: change `backdrop` in `app.js`. Saved files stay plain.
 
 ## Checked and not checked
 
