@@ -554,10 +554,26 @@
   let nameGen = 0;
   let fieldCount = 0;
 
-  const copyHex = (text, message = `Copied ${text}`) => (navigator.clipboard?.writeText(text) || Promise.reject()).then(
-    () => ATK.Toast.show({ message, variant: 'success', duration: 1500 }),
-    () => ATK.Toast.show({ message: 'Couldn’t copy. Your browser may have blocked it.', variant: 'warning' }),
-  );
+  // Some embedded browsers refuse the clipboard API, so fall back to the old select-and-copy.
+  function copyBySelection(text) {
+    const box = h('textarea', { readonly: true, 'aria-hidden': 'true', style: { position: 'fixed', top: '0', left: '0', opacity: '0' } });
+    box.value = text;
+    const before = document.activeElement;
+    document.body.append(box);
+    box.select();
+    let done = false;
+    try { done = document.execCommand('copy'); } catch (err) { done = false; }
+    box.remove();
+    before?.focus?.();
+    return done;
+  }
+
+  const copyHex = (text, message = `Copied ${text}`) => (navigator.clipboard?.writeText(text) || Promise.reject())
+    .catch(() => (copyBySelection(text) ? undefined : Promise.reject()))
+    .then(
+      () => ATK.Toast.show({ message, variant: 'success', duration: 1500 }),
+      () => ATK.Toast.show({ message: 'Couldn’t copy. Your browser may have blocked it.', variant: 'warning' }),
+    );
 
   function runExtraction() {
     const img = S.image?.img;
