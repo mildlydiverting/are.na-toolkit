@@ -34,7 +34,7 @@ Saved in localStorage: sources, token (only while "Remember token" is ticked), e
 - `names.js`: color.pizza lookup (`fetchColorNames`, `nameFor`, `nameKey`)
 - `storage.js`: keys, `loadPaletteStorage` (with the v1 migration), `savePaletteStorage`
 - `escape.js`: `escapeHtml`, `safeUrl`
-- `exports/`: `text.js` (hex, RGB, HSL, CSS, SCP, GPL, and `buildExportContext`), `ase.js`, `procreate.js`, `png.js` (bars, dots, stars); `export-fixture.js` is the shared test context
+- `exports/`: `text.js` (hex, RGB, HSL, CSS, SCP, GPL, and `buildExportContext`), `ase.js`, `procreate.js`, `png.js` (bars, dots, stars), `search-links.js` (colour searches on TinEye, Designspiration, Behance); `export-fixture.js` is the shared test context
 - `styles.css`: layout only. `third_party/`: Color Thief 3.5.0 (MIT) and culori 4.0.2 (MIT, `culori.min.js`, exposes the global `culori`), each with its licence
 - Tests sit beside the code (`*.test.js`; `npm test` from the repo root)
 
@@ -42,7 +42,7 @@ Top-level names must be unique across all files, because the include resolver in
 
 ## What's left (see the plan, section 10)
 
-- **Phase 4:** colour-search links (`search-links.js`); the **Edit step** (swatch editing, add, remove, reorder, lock, reset to extracted). Locked colours must survive "Extract again".
+- **Phase 4:** the **Edit step** (swatch editing, add, remove, reorder, lock, reset to extracted). Locked colours must survive "Extract again".
 - **Hue drift:** try it on three real images from Kim's channels; keep the control or cut it and note why in NOTES.md.
 - **Colour names for ramp tones:** not looked up (ramp tones show hex only).
 - **Ramp settings are not saved** between sessions (the plan has them in `arena-palette-settings-v2`).

@@ -4573,6 +4573,45 @@ async function exportPng(style, state) {
 
 </script>
 <script>
+// exports/search-links.js: web addresses that search other sites for images in the palette's colours.
+// Pure URL building, no API calls. Checked against the live sites in December 2026.
+
+const SEARCH_MAX_COLOURS = 5;
+
+// The colours covering most of the image, as six lower-case hex digits with no #.
+function searchColours(palette, max = SEARCH_MAX_COLOURS) {
+  return [...palette]
+    .sort((a, b) => (b.proportion ?? 0) - (a.proportion ?? 0))
+    .slice(0, max)
+    .map(c => ({ hex: c.hex.replace('#', '').toLowerCase(), proportion: c.proportion ?? 0 }));
+}
+
+// TinEye Multicolr takes a weight per colour, as whole percentages adding to 100.
+function searchWeights(colours) {
+  const total = colours.reduce((sum, c) => sum + c.proportion, 0);
+  const shares = colours.map(c => (total ? c.proportion / total : 1 / colours.length) * 100);
+  const weights = shares.map(Math.floor);
+  // Hand the points lost to rounding down to the largest remainders.
+  const order = shares.map((s, i) => [s - weights[i], i]).sort((a, b) => b[0] - a[0]);
+  const short = 100 - weights.reduce((sum, w) => sum + w, 0);
+  for (let i = 0; i < short; i++) weights[order[i][1]] += 1;
+  return weights;
+}
+
+function buildSearchLinks(palette) {
+  const colours = searchColours(palette);
+  if (!colours.length) return [];
+  const hexes = colours.map(c => c.hex);
+  return [
+    { label: 'TinEye Multicolr', url: `https://tineye.com/labs/multicolr/#colors=${hexes.join(',')};weights=${searchWeights(colours).join(',')};` },
+    { label: 'Designspiration', url: `https://www.designspiration.com/search/saves/?q=${encodeURIComponent(hexes.map(h => `#${h}`).join(' '))}` },
+    // Behance searches one colour only.
+    { label: 'Behance (main colour)', url: `https://www.behance.net/search/projects?color_hex=${hexes[0].toUpperCase()}` },
+  ];
+}
+
+</script>
+<script>
 // app.js: six-step wizard for arena-palette v2.0. Steps 1 (Source), 2 (Pick image, with per-slot refresh and lock), 3 (Base palette), 5 (Ramps) and 6 (Export) are built.
 // Edit is a placeholder until Phase 4.
 // Plain DOM, built from ArenaToolkit components. No framework.
@@ -5375,6 +5414,12 @@ async function exportPng(style, state) {
         ['Simple Colour Palette (JSON)', () => exportScp(exportCtx())],
       ]),
       png.node,
+      h('div', { className: 'export-group' }, [
+        h('h3', null, 'Search with these colours'),
+        h('p', { className: 'muted' }, 'Find images in similar colours, using up to five of the base colours. Links open in a new tab.'),
+        h('div', { className: 'export-buttons' }, buildSearchLinks(S.palette).map(({ label, url }) =>
+          extLink(url, `${label} ↗`, `Search ${label} with these colours (opens in new tab)`))),
+      ]),
       h('div', { className: 'export-group' }, [
         h('h3', null, 'Copy'),
         h('div', { className: 'export-buttons' }, [

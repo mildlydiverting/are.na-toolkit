@@ -801,6 +801,12 @@
       ]),
       png.node,
       h('div', { className: 'export-group' }, [
+        h('h3', null, 'Search with these colours'),
+        h('p', { className: 'muted' }, 'Find images in similar colours, using up to five of the base colours. Links open in a new tab.'),
+        h('div', { className: 'export-buttons' }, buildSearchLinks(S.palette).map(({ label, url }) =>
+          extLink(url, `${label} ↗`, `Search ${label} with these colours (opens in new tab)`))),
+      ]),
+      h('div', { className: 'export-group' }, [
         h('h3', null, 'Copy'),
         h('div', { className: 'export-buttons' }, [
           ATK.Button({ variant: 'secondary', children: 'Copy all hex', onClick: () => copyHex(S.palette.map(c => c.hex).join('\n'), `Copied ${S.palette.length} hex values`) }),
