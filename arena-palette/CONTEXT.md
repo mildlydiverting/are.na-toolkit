@@ -15,7 +15,7 @@ v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplica
 | 1 Source | Built. Up to four inputs (channel slug, channel link or block link), optional token with "Remember token". Fetch resolves each one. |
 | 2 Pick image | Built. Grid of 12 (a pasted block takes one slot, channels share the rest), per-slot Refresh and Lock, Refresh all (keeps locked), credit panel. A lone pasted block skips straight past this step. |
 | 3 Base palette | Built. Extraction settings, proportion bars for both the base and the semantic palette, base swatches with colour names, read-only semantic palette. Click a swatch to copy its hex. |
-| 4 Edit | Placeholder. Phase 4. |
+| 4 Edit | Built. The chosen image with a draggable circle per colour (mouse, touch or arrow keys; rules in `edit.js`, pixel reading in `sample.js`), and a list to lock, reorder (drag the six-dot handle, or arrow keys on it), remove, add or reset. Locking freezes a colour (no dragging or removing; reordering still works). Locked, changed and added colours survive re-extraction. No typed colour fields. |
 | 5 Ramps | Built. "Generate tints and shades" tickbox (off by default), tones per colour (3–11, default 7), lightest (0.95) and darkest (0.20) lightness, hue rotation (±30°). One ramp per base colour, the extracted colour marked "tone N of M". Click a tone to copy its hex. Hue drift is not in the UI yet. |
 | 6 Export | Built with v1's formats (hex, RGB, HSL, CSS, ASE, GPL, Procreate, Simple Colour Palette JSON, PNG with an on-screen preview and a style choice (Bars, Dots, Dots with image background, Stars), Copy all hex) and an "Include the semantic palette" tickbox. A "What to include" choice (Base colours only / Base colours and ramps) appears once ramps are on; it feeds every format, PNGs included. ASE's base group is named "arena block {id}". |
 
@@ -42,7 +42,6 @@ Top-level names must be unique across all files, because the include resolver in
 
 ## What's left (see the plan, section 10)
 
-- **Phase 4:** the **Edit step** (swatch editing, add, remove, reorder, lock, reset to extracted). Locked colours must survive "Extract again".
 - **Hue drift:** try it on three real images from Kim's channels; keep the control or cut it and note why in NOTES.md.
 - **Colour names for ramp tones:** not looked up (ramp tones show hex only).
 - **Ramp settings are not saved** between sessions (the plan has them in `arena-palette-settings-v2`).

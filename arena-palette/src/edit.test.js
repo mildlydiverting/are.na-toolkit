@@ -6,11 +6,15 @@ const palette = [entry('#111111'), entry('#222222'), entry('#333333'), entry('#4
 const hexes = (p) => p.map(c => c.hex);
 
 describe('editColour', () => {
-  it('locks the colour, drops its name and remembers the original', () => {
+  it('drops the name, remembers the original and leaves it unlocked', () => {
     const once = editColour(palette, 1, '#ABCDEF');
-    expect(once[1]).toMatchObject({ hex: '#abcdef', name: undefined, locked: true, source: 'edited', from: '#222222', proportion: 0.25 });
+    expect(once[1]).toMatchObject({ hex: '#abcdef', name: undefined, locked: false, source: 'edited', from: '#222222', proportion: 0.25 });
     expect(editColour(once, 1, '#000000')[1].from).toBe('#222222');
     expect(palette[1].hex).toBe('#222222');
+  });
+  it('will not change a locked colour', () => {
+    const locked = toggleColourLock(palette, 1);
+    expect(editColour(locked, 1, '#000000')[1]).toBe(locked[1]);
   });
   it('leaves an unchanged colour alone', () => {
     expect(editColour(palette, 0, '#111111')[0]).toBe(palette[0]);
@@ -18,8 +22,8 @@ describe('editColour', () => {
 });
 
 describe('add, remove, move, lock', () => {
-  it('adds a locked colour with an average share, up to the maximum', () => {
-    expect(addColour(palette).at(-1)).toMatchObject({ hex: '#808080', proportion: 0.25, locked: true, source: 'added' });
+  it('adds a colour with an average share, up to the maximum', () => {
+    expect(addColour(palette).at(-1)).toMatchObject({ hex: '#808080', proportion: 0.25, locked: false, source: 'added' });
     const full = Array(EDIT_MAX_COLOURS).fill(entry('#111111'));
     expect(addColour(full)).toBe(full);
   });
@@ -28,10 +32,15 @@ describe('add, remove, move, lock', () => {
     const one = [entry('#111111')];
     expect(removeColour(one, 0)).toBe(one);
   });
-  it('swaps neighbours and ignores moves off either end', () => {
-    expect(hexes(moveColour(palette, 1, -1))).toEqual(['#222222', '#111111', '#333333', '#444444']);
+  it('moves a colour to a new place and ignores places off either end', () => {
+    expect(hexes(moveColour(palette, 1, 0))).toEqual(['#222222', '#111111', '#333333', '#444444']);
+    expect(hexes(moveColour(palette, 0, 2))).toEqual(['#222222', '#333333', '#111111', '#444444']);
     expect(moveColour(palette, 0, -1)).toBe(palette);
-    expect(moveColour(palette, 3, 1)).toBe(palette);
+    expect(moveColour(palette, 3, 4)).toBe(palette);
+  });
+  it('will not remove a locked colour', () => {
+    const locked = toggleColourLock(palette, 0);
+    expect(removeColour(locked, 0)).toBe(locked);
   });
   it('toggles the lock', () => {
     expect(toggleColourLock(palette, 2)[2].locked).toBe(true);

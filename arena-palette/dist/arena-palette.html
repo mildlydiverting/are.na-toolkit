@@ -1691,6 +1691,41 @@ body {
 .ramp-step:hover { outline: 2px solid var(--text-muted); outline-offset: -2px; }
 .ramp-step:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: -3px; }
 
+/* The stage shrinks to the image, so the circles' percentages line up with it. */
+.sample-stage { position: relative; width: fit-content; max-width: 100%; align-self: flex-start; }
+.sample-stage { user-select: none; -webkit-user-select: none; }
+/* The picture is only a backdrop: it can't be dragged or selected, so just the circles respond. */
+.sample-stage img { pointer-events: none; -webkit-user-drag: none; display: block; max-width: 100%; max-height: 70vh; width: auto; height: auto; background: var(--surface-media); }
+.sample-dot {
+  position: absolute; width: 28px; height: 28px; padding: 0; transform: translate(-50%, -50%);
+  border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000, 0 1px 4px rgba(0, 0, 0, 0.6);
+  cursor: grab; touch-action: none;
+}
+.sample-dot:active { cursor: grabbing; }
+.sample-dot:disabled { cursor: default; width: 20px; height: 20px; border-width: 2px; }
+.sample-dot:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 3px; }
+
+.grip {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 48px;
+  padding: 0; border: 0; background: none; color: var(--text-muted); cursor: grab; touch-action: none;
+}
+.grip:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 1px; }
+.edit-row.is-dragging { opacity: 0.5; }
+/* The drop line sits in the middle of the gap between rows. */
+.edit-row { position: relative; }
+.edit-row.is-drop-before::before, .edit-row.is-drop-after::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--accent-focus);
+}
+.edit-row.is-drop-before::before { top: calc(var(--space-2) / -2 - 1.5px); }
+.edit-row.is-drop-after::after { bottom: calc(var(--space-2) / -2 - 1.5px); }
+.edit-row.is-dragging .grip { cursor: grabbing; }
+.lock-icon { display: inline-flex; vertical-align: middle; }
+.edit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.edit-row__chip { width: 64px; height: 48px; flex: none; }
+.edit-row__text { display: flex; flex-direction: column; flex: 1; min-width: 140px; }
+.edit-row__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
 .export-group { display: flex; flex-direction: column; gap: var(--space-2); }
 .export-group h3 { margin: 0; font: var(--text-ui-strong); color: var(--text-heading); }
 .export-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -4614,17 +4649,21 @@ function buildSearchLinks(palette) {
 <script>
 // edit.js: the rules for changing the base palette. Pure: each function returns a new array and leaves its input alone.
 // An entry is { hex, name, proportion, locked, source: 'extracted' | 'edited' | 'added', from? }.
+// `locked` is only ever set by the person: it freezes the colour, so it can't be changed or removed.
 // `name` is undefined until looked up again; `from` is the extracted colour an edited one replaced.
 
 const EDIT_MIN_COLOURS = 1;
 const EDIT_MAX_COLOURS = 12;           // the PNGs draw no more than this
 const EDIT_NEW_COLOUR  = '#808080';
 
+// A re-extraction keeps the colours that were locked, changed or added.
+const keepsColour = (c) => c.locked || c.source !== 'extracted';
+
 function editColour(palette, index, hex) {
   const next = hex.toLowerCase();
   return palette.map((c, i) => {
-    if (i !== index || c.hex.toLowerCase() === next) return c;
-    const edited = { ...c, hex: next, name: undefined, locked: true };
+    if (i !== index || c.locked || c.hex.toLowerCase() === next) return c;
+    const edited = { ...c, hex: next, name: undefined };
     if (c.source !== 'added') Object.assign(edited, { source: 'edited', from: c.from || c.hex });
     return edited;
   });
@@ -4635,20 +4674,19 @@ function addColour(palette, hex = EDIT_NEW_COLOUR) {
   if (palette.length >= EDIT_MAX_COLOURS) return palette;
   const total = palette.reduce((sum, c) => sum + (c.proportion ?? 0), 0);
   const proportion = palette.length ? total / palette.length : 1;
-  return [...palette, { hex: hex.toLowerCase(), name: undefined, proportion, locked: true, source: 'added' }];
+  return [...palette, { hex: hex.toLowerCase(), name: undefined, proportion, locked: false, source: 'added' }];
 }
 
 function removeColour(palette, index) {
-  if (palette.length <= EDIT_MIN_COLOURS) return palette;
+  if (palette.length <= EDIT_MIN_COLOURS || palette[index]?.locked) return palette;
   return palette.filter((_, i) => i !== index);
 }
 
-// `delta` is -1 to move up, 1 to move down.
-function moveColour(palette, index, delta) {
-  const to = index + delta;
-  if (!palette[index] || !palette[to]) return palette;
+// Takes the colour at `from` and puts it at `to`; the ones between shuffle along.
+function moveColour(palette, from, to) {
+  if (from === to || !palette[from] || !palette[to]) return palette;
   const next = [...palette];
-  [next[index], next[to]] = [next[to], next[index]];
+  next.splice(to, 0, ...next.splice(from, 1));
   return next;
 }
 
@@ -4656,10 +4694,10 @@ function toggleColourLock(palette, index) {
   return palette.map((c, i) => (i === index ? { ...c, locked: !c.locked } : c));
 }
 
-// A fresh extraction, keeping the locked colours where they were. Added colours are extra to the
+// A fresh extraction, keeping locked, changed and added colours where they were. Added colours are extra to the
 // number extracted; the others take the place of an extracted one.
 function mergeLocked(previous, extracted) {
-  const kept = previous.map((c, i) => ({ c, i })).filter(({ c }) => c.locked);
+  const kept = previous.map((c, i) => ({ c, i })).filter(({ c }) => keepsColour(c));
   if (!kept.length) return extracted;
   const taken = new Set(kept.flatMap(({ c }) => [c.hex, c.from]).filter(Boolean).map(h => h.toLowerCase()));
   const added = kept.filter(({ c }) => c.source === 'added').length;
@@ -4673,8 +4711,54 @@ function mergeLocked(previous, extracted) {
 
 </script>
 <script>
-// app.js: six-step wizard for arena-palette v2.0. Steps 1 (Source), 2 (Pick image, with per-slot refresh and lock), 3 (Base palette), 5 (Ramps) and 6 (Export) are built.
-// Edit is a placeholder until Phase 4.
+// sample.js: reading colours from an image's pixels for the Edit step's circles. Pure: `pixels` is
+// { data, width, height } as returned by getImageData, and points are { x, y } as fractions of the image.
+
+const clampUnit = (n) => Math.min(1, Math.max(0, n));
+const clampPoint = ({ x, y }) => ({ x: clampUnit(x), y: clampUnit(y) });
+
+const toHex = (rgb) => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+
+// The average of the opaque pixels within `radius` of the point, or null if there are none.
+function sampleAt({ data, width, height }, point, radius = 1) {
+  const { x, y } = clampPoint(point);
+  const cx = Math.min(width - 1, Math.floor(x * width));
+  const cy = Math.min(height - 1, Math.floor(y * height));
+  const sum = [0, 0, 0];
+  let count = 0;
+  for (let py = Math.max(0, cy - radius); py <= Math.min(height - 1, cy + radius); py++) {
+    for (let px = Math.max(0, cx - radius); px <= Math.min(width - 1, cx + radius); px++) {
+      const o = (py * width + px) * 4;
+      if (data[o + 3] < 128) continue;
+      sum[0] += data[o]; sum[1] += data[o + 1]; sum[2] += data[o + 2];
+      count++;
+    }
+  }
+  return count ? toHex(sum.map(v => v / count)) : null;
+}
+
+// Where to start a circle: the pixel closest to the colour, keeping clear of the circles already placed.
+// Color Thief doesn't say where a colour came from, so this is a good guess rather than the source.
+function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
+  const target = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  let best = null, bestScore = Infinity;
+  for (let py = 0; py < height; py++) {
+    for (let px = 0; px < width; px++) {
+      const o = (py * width + px) * 4;
+      if (data[o + 3] < 128) continue;
+      const score = (data[o] - target[0]) ** 2 + (data[o + 1] - target[1]) ** 2 + (data[o + 2] - target[2]) ** 2;
+      if (score >= bestScore) continue;
+      const point = { x: (px + 0.5) / width, y: (py + 0.5) / height };
+      if (taken.some(t => Math.hypot(t.x - point.x, t.y - point.y) < gap)) continue;
+      best = point; bestScore = score;
+    }
+  }
+  return best || { x: 0.5, y: 0.5 };
+}
+
+</script>
+<script>
+// app.js: six-step wizard for arena-palette v2.0. Steps 1 (Source), 2 (Pick image, with per-slot refresh and lock), 3 (Base palette), 4 (Edit), 5 (Ramps) and 6 (Export) are built.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
@@ -4771,21 +4855,6 @@ function mergeLocked(previous, extracted) {
     );
     return row;
   }
-
-  // Placeholder pane: the step's heading and a note, with Back / Continue so the whole rail can be walked.
-  function stepPlaceholder(i, note) {
-    const s = STEPS[i];
-    return [
-      h('h2', null, s.label),
-      h('p', { className: 'muted' }, s.description),
-      h('p', null, note),
-      nav({
-        back: i > 0,
-        next: i < STEPS.length - 1 ? { label: 'Continue →', onClick: advance } : null,
-      }),
-    ];
-  }
-
 
   /* ── Step 1: Source ───────────────────────────────────────── */
   const emptySource = (input = '') => ({ kind: 'channel', input, slug: null, id: null, meta: null, error: null });
@@ -5155,7 +5224,7 @@ function mergeLocked(previous, extracted) {
       S.semantic = semantic.map(({ role, hex, proportion }) => ({ role, hex, name: undefined, proportion }));
     } catch (err) {
       console.error('arena-palette: extraction failed', err);
-      S.palette = S.palette.filter(c => c.locked); S.semantic = [];
+      S.palette = S.palette.filter(keepsColour); S.semantic = [];
       extractError = 'Couldn’t read the colours from that image. Its host may not allow it; try another image.';
     }
     renderResults();
@@ -5169,7 +5238,8 @@ function mergeLocked(previous, extracted) {
     const names = await fetchColorNames([...new Set(all.map(c => c.hex))], S.extract.nameVocabulary);
     if (gen !== nameGen) return;
     all.forEach(c => { c.name = nameFor(names, c.hex); });
-    renderResults();
+    if (S.step !== 3) renderResults();
+    else if (!dragging) render();   // a redraw would drop the circle being dragged; releasing it redraws
   }
 
   // Settings that change the colours re-extract (sliders wait a moment); the vocabulary only renames.
@@ -5376,6 +5446,232 @@ function mergeLocked(previous, extracted) {
     ];
   }
 
+  /* ── Step 4: Edit ─────────────────────────────────────────── */
+  // Changes the base palette only; the rules are in edit.js. `focus` names the button to return to,
+  // because render() rebuilds the pane.
+  function changePalette(next, focus) {
+    if (next === S.palette) return;
+    S.palette = next;
+    render();
+    els.pane.querySelector(`[data-focus="${focus}"]:not([disabled])`)?.focus();
+    if (S.palette.some(c => c.name === undefined)) loadNames();
+  }
+
+  // The chosen image's pixels, scaled down: plenty for picking colours, and quick to search.
+  const SAMPLE_SIZE = 500;
+  const pixelCache = new WeakMap();
+  let dragging = false;
+
+  function imagePixels(img) {
+    if (!pixelCache.has(img)) {
+      const scale = Math.min(1, SAMPLE_SIZE / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      pixelCache.set(img, ctx.getImageData(0, 0, c.width, c.height));
+    }
+    return pixelCache.get(img);
+  }
+
+  // A circle keeps its place on the colour's entry, so it survives redraws and, when locked, re-extraction.
+  function placePoints(pixels) {
+    const taken = S.palette.filter(c => c.point).map(c => c.point);
+    S.palette.forEach(c => {
+      if (c.point) return;
+      c.point = nearestPoint(pixels, c.hex, taken);
+      taken.push(c.point);
+    });
+  }
+
+  function pickColour(i, point, hex, focus) {
+    const next = editColour(S.palette, i, hex).map((c, j) => (j === i ? { ...c, point } : c));
+    changePalette(next, focus);
+  }
+
+  // Drag (mouse or touch) or use the arrow keys; the row below follows along, and letting go saves it.
+  function sampleDot(c, i, pixels, stage, list) {
+    const dot = h('button', {
+      type: 'button',
+      className: 'sample-dot',
+      'aria-label': `Circle for colour ${i + 1}, ${c.name ? c.name + ' ' : ''}${c.hex}. ${c.locked ? 'Locked.' : 'Drag, or use the arrow keys.'}`,
+      disabled: c.locked || null,
+      style: { left: `${c.point.x * 100}%`, top: `${c.point.y * 100}%`, background: c.hex },
+    });
+    dot.dataset.focus = `dot-${i}`;
+    // No listeners at all: a disabled button still receives pointer events.
+    if (c.locked) return dot;
+    let point = c.point, hex = c.hex, moved = false;
+
+    const moveTo = (to) => {
+      point = clampPoint(to);
+      hex = sampleAt(pixels, point) || hex;
+      moved = true;
+      dot.style.left = `${point.x * 100}%`;
+      dot.style.top = `${point.y * 100}%`;
+      dot.style.background = hex;
+      const row = list.children[i];
+      row.querySelector('.edit-row__chip').style.background = hex;
+      row.querySelector('.edit-row__text .muted').textContent = hex;
+    };
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (moved) pickColour(i, point, hex, `dot-${i}`);
+      else render();
+    };
+
+    dot.addEventListener('pointerdown', (e) => {
+      dragging = true; moved = false;
+      dot.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    dot.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const box = stage.getBoundingClientRect();
+      moveTo({ x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height });
+    });
+    dot.addEventListener('pointerup', release);
+    dot.addEventListener('pointercancel', release);
+
+    const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    dot.addEventListener('keydown', (e) => {
+      const arrow = ARROWS[e.key];
+      if (!arrow) return;
+      e.preventDefault();
+      const step = e.shiftKey ? 0.05 : 0.01;
+      dragging = true;
+      moveTo({ x: point.x + arrow[0] * step, y: point.y + arrow[1] * step });
+    });
+    dot.addEventListener('keyup', (e) => { if (ARROWS[e.key]) release(); });
+    return dot;
+  }
+
+  function sampleStage(pixels, list) {
+    const img = S.image.img;
+    const stage = h('div', { className: 'sample-stage' });
+    stage.append(h('img', { src: img.src, alt: 'The chosen image, with a circle for each colour', width: img.naturalWidth, height: img.naturalHeight, draggable: 'false' }),
+      ...S.palette.map((c, i) => sampleDot(c, i, pixels, stage, list)));
+    return stage;
+  }
+
+  // A new colour starts from the middle of the image, ready to drag.
+  function addFromImage(pixels) {
+    const point = { x: 0.5, y: 0.5 };
+    const next = addColour(S.palette, sampleAt(pixels, point) || undefined);
+    if (next === S.palette) return;
+    next[next.length - 1].point = point;
+    changePalette(next, `dot-${next.length - 1}`);
+  }
+
+  function resetPalette() {
+    S.palette = [];          // nothing left to keep, so extraction starts clean
+    runExtraction();
+    render();
+    els.pane.querySelector('[data-focus="reset"]')?.focus();
+  }
+
+  function editButton(label, ariaLabel, focus, onClick, disabled = false) {
+    const button = ATK.Button({ variant: 'ghost', size: 'sm', children: label, disabled, onClick });
+    button.setAttribute('aria-label', ariaLabel);
+    button.dataset.focus = focus;
+    if (typeof label !== 'string') button.title = ariaLabel;   // icon buttons get a tooltip
+    return button;
+  }
+
+  // Padlocks, drawn here because the design system has no icons. The shackle lifts when unlocked.
+  function lockIcon(locked) {
+    const icon = h('span', { className: 'lock-icon', 'aria-hidden': 'true' });
+    icon.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1" fill="${locked ? 'currentColor' : 'none'}"/><path d="${locked ? 'M5 7V5a3 3 0 0 1 6 0v2' : 'M5 7V4a3 3 0 0 1 6 0'}"/></svg>`;
+    return icon;
+  }
+
+  // Six-dot handle: drag a row (mouse or touch), or focus the handle and use the up and down arrows.
+  function gripHandle(title, i) {
+    const grip = h('button', { type: 'button', className: 'grip', 'aria-label': `Reorder ${title}. Drag, or use the up and down arrow keys.`, title: 'Drag to reorder' });
+    grip.innerHTML = '<svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3" r="1.5"/><circle cx="8" cy="3" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="13" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>';
+    grip.dataset.focus = `grip-${i}`;
+
+    grip.addEventListener('keydown', (e) => {
+      const delta = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      changePalette(moveColour(S.palette, i, i + delta), `grip-${i + delta}`);
+    });
+
+    grip.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const row = grip.closest('li');
+      const list = row.parentNode;
+      dragging = true;
+      row.classList.add('is-dragging');
+      // The row stays put; a line shows where it will land. `to` is its new place among the others.
+      const others = [...list.children].filter(li => li !== row);
+      const unmark = () => others.forEach(li => li.classList.remove('is-drop-before', 'is-drop-after'));
+      let to = i;
+      const move = (ev) => {
+        to = others.filter(li => { const box = li.getBoundingClientRect(); return ev.clientY > box.top + box.height / 2; }).length;
+        unmark();
+        if (to === i) return;   // dropping here changes nothing, so no line
+        if (others[to]) others[to].classList.add('is-drop-before');
+        else others[others.length - 1].classList.add('is-drop-after');
+      };
+      const end = (ev) => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+        dragging = false;
+        unmark();
+        if (ev.type === 'pointerup' && to !== i) changePalette(moveColour(S.palette, i, to), `grip-${to}`);
+        else render();
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+    });
+    return grip;
+  }
+
+  function editRow(c, i) {
+    const title = c.name ? `${c.name} ${c.hex}` : c.hex;
+    const last = S.palette.length - 1;
+    return h('li', { className: 'edit-row' }, [
+      gripHandle(title, i),
+      h('span', { className: 'edit-row__chip', style: { background: c.hex }, 'aria-hidden': 'true' }),
+      h('span', { className: 'edit-row__text' }, [
+        h('span', { className: 'swatch-card__name' }, c.name || (c.name === undefined ? '…' : '')),
+        h('span', { className: 'muted' }, [c.hex, c.source === 'extracted' ? null : c.source, c.locked ? 'locked' : null].filter(Boolean).join(' · ')),
+      ]),
+      h('span', { className: 'edit-row__actions' }, [
+        editButton(lockIcon(c.locked), `${c.locked ? 'Unlock' : 'Lock'} ${title}`, `lock-${i}`, () => changePalette(toggleColourLock(S.palette, i), `lock-${i}`)),
+        editButton('Remove', `Remove ${title}`, `remove-${i}`, () => changePalette(removeColour(S.palette, i), `remove-${Math.min(i, last - 1)}`), c.locked || S.palette.length <= EDIT_MIN_COLOURS),
+      ]),
+    ]);
+  }
+
+  function stepEdit() {
+    if (!S.image?.img) {
+      return [h('h2', null, 'Edit'), ATK.StatusMessage({ tone: 'info', children: 'Extract a palette first.' }), nav({ back: true })];
+    }
+    const full = S.palette.length >= EDIT_MAX_COLOURS;
+    const pixels = imagePixels(S.image.img);
+    placePoints(pixels);
+    const list = h('ul', { className: 'edit-list' }, S.palette.map(editRow));
+    return [
+      h('h2', null, 'Edit'),
+      h('p', { className: 'muted' }, 'Optional. Drag a circle to pick a different colour, or drag a row’s dots to reorder. Lock a colour to stop it changing. Colours you lock, change or add stay when you extract again.'),
+      sampleStage(pixels, list),
+      list,
+      h('div', { className: 'export-buttons' }, [
+        editButton(full ? `Add colour (${EDIT_MAX_COLOURS} is the most)` : 'Add colour', 'Add a colour', 'add', () => addFromImage(pixels), full),
+        editButton('Reset to extracted', 'Reset to the extracted colours, discarding edits', 'reset', resetPalette),
+      ]),
+      nav({ back: true, next: { label: 'Continue →', disabled: !S.palette.length, onClick: advance } }),
+    ];
+  }
+
   /* ── Step 6: Export ───────────────────────────────────────── */
   // Text, swatch-file and PNG exports. "Base colours and ramps" adds the OKLCH ramps from step 5 (when they are on).
   const exportRamps = () => (S.export.scope === 'all' && S.ramps.enabled ? rampsFor(S.palette, rampOpts()) : null);
@@ -5494,18 +5790,12 @@ function mergeLocked(previous, extracted) {
     ];
   }
 
-  const NOTES = [
-    '',
-    '',
-    '',
-    'Coming in a later phase: edit, add, remove, reorder and lock colours.',
-    '',
-    '',
-  ];
-
   function render() {
+    // Redraws can arrive on their own (colour names), so put keyboard focus back where it was.
+    const focused = els.pane.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
     renderRail();
-    els.pane.replaceChildren(...(S.step === 0 ? stepSource() : S.step === 1 ? stepPick() : S.step === 2 ? stepBase() : S.step === 4 ? stepRamps() : S.step === 5 ? stepExport() : stepPlaceholder(S.step, NOTES[S.step])));
+    els.pane.replaceChildren(...(S.step === 0 ? stepSource() : S.step === 1 ? stepPick() : S.step === 2 ? stepBase() : S.step === 3 ? stepEdit() : S.step === 4 ? stepRamps() : stepExport()));
+    if (focused) els.pane.querySelector(`[data-focus="${focused}"]:not([disabled])`)?.focus({ preventScroll: true });
   }
 
   /* ── Header ───────────────────────────────────────────────── */

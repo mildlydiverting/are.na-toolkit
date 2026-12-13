@@ -159,6 +159,41 @@ body {
 .ramp-step:hover { outline: 2px solid var(--text-muted); outline-offset: -2px; }
 .ramp-step:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: -3px; }
 
+/* The stage shrinks to the image, so the circles' percentages line up with it. */
+.sample-stage { position: relative; width: fit-content; max-width: 100%; align-self: flex-start; }
+.sample-stage { user-select: none; -webkit-user-select: none; }
+/* The picture is only a backdrop: it can't be dragged or selected, so just the circles respond. */
+.sample-stage img { pointer-events: none; -webkit-user-drag: none; display: block; max-width: 100%; max-height: 70vh; width: auto; height: auto; background: var(--surface-media); }
+.sample-dot {
+  position: absolute; width: 28px; height: 28px; padding: 0; transform: translate(-50%, -50%);
+  border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000, 0 1px 4px rgba(0, 0, 0, 0.6);
+  cursor: grab; touch-action: none;
+}
+.sample-dot:active { cursor: grabbing; }
+.sample-dot:disabled { cursor: default; width: 20px; height: 20px; border-width: 2px; }
+.sample-dot:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 3px; }
+
+.grip {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 48px;
+  padding: 0; border: 0; background: none; color: var(--text-muted); cursor: grab; touch-action: none;
+}
+.grip:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 1px; }
+.edit-row.is-dragging { opacity: 0.5; }
+/* The drop line sits in the middle of the gap between rows. */
+.edit-row { position: relative; }
+.edit-row.is-drop-before::before, .edit-row.is-drop-after::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--accent-focus);
+}
+.edit-row.is-drop-before::before { top: calc(var(--space-2) / -2 - 1.5px); }
+.edit-row.is-drop-after::after { bottom: calc(var(--space-2) / -2 - 1.5px); }
+.edit-row.is-dragging .grip { cursor: grabbing; }
+.lock-icon { display: inline-flex; vertical-align: middle; }
+.edit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.edit-row__chip { width: 64px; height: 48px; flex: none; }
+.edit-row__text { display: flex; flex-direction: column; flex: 1; min-width: 140px; }
+.edit-row__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
 .export-group { display: flex; flex-direction: column; gap: var(--space-2); }
 .export-group h3 { margin: 0; font: var(--text-ui-strong); color: var(--text-heading); }
 .export-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
