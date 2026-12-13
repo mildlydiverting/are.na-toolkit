@@ -448,6 +448,7 @@
       input.setAttribute('autocomplete', 'off');
       input.setAttribute('list', 'word-list');   // typing completes from the words on offer
       input.addEventListener('change', () => { startSearch(); offer(); });
+      input.addEventListener('input', () => offer());   // a word deleted goes straight back on offer
       input.addEventListener('focus', () => { active = i; offer(); });
       // Put the offers away once focus has left the boxes and the offers themselves.
       input.addEventListener('focusout', (e) => { if (!inputs.includes(e.relatedTarget) && !offers.contains(e.relatedTarget)) { active = null; offer(); } });

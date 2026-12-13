@@ -19,10 +19,9 @@
   /* Arriving: images fading up at random places */
   --mw-tile-min: 110px;
   --mw-tile-max: 260px;
-  --mw-tile-time-min: 7s;
-  --mw-tile-time-max: 14s;
+  --mw-tile-step: 4s;                 /* fading in, holding, and fading out each take this long */
   --mw-tile-delay-max: 6s;
-  --mw-tile-peak: 0.55;               /* how solid an image gets */
+  --mw-tile-still: 0.55;              /* how solid an image is when nothing moves (reduced motion) */
 
   /* Writing screens */
   --mw-body: 400 20px/34px var(--font-sans);        /* what they type */

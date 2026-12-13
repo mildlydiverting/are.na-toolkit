@@ -1,6 +1,6 @@
 // arriving.js: the Arriving screen's DOM, and the scatter of the person's images that it shares with Looking
 // back. All looks and timings are in styles.css and tokens.css; this only hands CSS random numbers from 0 to 1
-// (--r-x, --r-y, --r-size, --r-time, --r-delay).
+// (--r-x, --r-y, --r-size, --r-delay).
 //
 //   createScatter()            → { element, setImages(list), destroy() }   list: [{ src, src2x? }]
 //   createArriving({ lines })  → { element, setImages(list), setStatus(text), destroy() }
@@ -27,7 +27,6 @@ export function createScatter() {
     tile.className = 'arrive__tile';
     tile.alt = '';
     tile.referrerPolicy = 'no-referrer';
-    tile.style.setProperty('--r-time', Math.random().toFixed(3));
     tile.style.setProperty('--r-delay', Math.random().toFixed(3));
     tile.addEventListener('animationiteration', () => place(tile));
     // A picture that won't load leaves a blank slot, so try another (not for ever).
