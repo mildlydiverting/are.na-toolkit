@@ -214,12 +214,12 @@ body {
   position: absolute;
   width: var(--size);
   height: var(--size);
-  left: calc(var(--r-x) * (100% - var(--size)));
-  top: calc(var(--r-y) * (100% - var(--size)));
+  left: calc(var(--r-x) * 100% - var(--size) / 2);   /* centred on the point, so edge ones are cut off */
+  top: calc(var(--r-y) * 100% - var(--size) / 2);
   object-fit: contain;
   opacity: 0;
   animation: tile-breathe calc(var(--mw-tile-step) * 3) linear infinite;
-  animation-delay: calc(var(--r-delay) * var(--mw-tile-delay-max));
+  animation-delay: calc(var(--r-delay) * var(--mw-tile-step) * 3);   /* shared out over one cycle */
 }
 /* A third each: in, hold, out. */
 @keyframes tile-breathe { 0%, 100% { opacity: 0; } 33.333%, 66.667% { opacity: 1; } }

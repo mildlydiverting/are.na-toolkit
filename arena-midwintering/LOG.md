@@ -129,3 +129,5 @@ Moved without changing logic; each module's tests went with it.
 - Back and Next now level with the foot of the dots. Scattered medium (2x) images behind Looking back; the thumbnail strip is gone (its likely blank slot: the same picture reloaded fired no load event, so it stayed faded). Prompts accumulate to five on 10s pause or Return. Worker takes a `count` (not deployed); tool asks for ten, shows three, offers the rest. Images drop in, then the question. No "one, two, three" placeholders exist in the current code. Checked signed out with a faked word service.
 
 - 13 Dec, after batch 3: image fades now 4s in, 4s hold, 4s out at full strength (Arriving and Looking back; `--mw-tile-step`). Word offers update as a box is cleared; browser drop-down arrow hidden. Live Worker still returned three words on test, so it needs redeploying.
+
+- 13 Dec: scattered images now placed round the edges (`scatterPosition`, some cut off) and start one step apart across the 12s cycle. Arriving and Looking back.

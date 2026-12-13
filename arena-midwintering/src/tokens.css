@@ -20,7 +20,6 @@
   --mw-tile-min: 110px;
   --mw-tile-max: 260px;
   --mw-tile-step: 4s;                 /* fading in, holding, and fading out each take this long */
-  --mw-tile-delay-max: 6s;
   --mw-tile-still: 0.55;              /* how solid an image is when nothing moves (reduced motion) */
 
   /* Writing screens */
