@@ -31,7 +31,7 @@
     starsSeen:   false,   // the breaths on Stars have been sat through
     visiting:    false,   // arrived by a bookmark link: just the glimmers, no ritual
     wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
-    format:      'png',   // 'png' or 'gif'
+    format:      'gif',   // 'gif' or 'png'
     posting:     false,   // an upload is in progress
     postError:   null,
     finished:    false,   // chose to finish without sending
@@ -138,6 +138,7 @@
       if (imageStatus) want.set('image', imageStatus);
       if (gridLoading) want.set('grid', 'Fetching images…');
     }
+    if (postStage) want.set('post', postStage);
     for (const [key, shown] of progressToasts) {
       if (want.get(key) !== shown.message) { shown.handle.dismiss(); progressToasts.delete(key); }
     }
@@ -812,9 +813,11 @@
     try { history.replaceState(null, '', location.pathname + search + location.hash); } catch (err) { /* a sandboxed frame may refuse */ }
   }
 
+  // The link that brings these glimmers back.
+  const keepsakeLink = () => location.href.split(/[?#]/)[0] + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() });
+
   async function copyLink() {
-    const base = location.href.split(/[?#]/)[0];
-    const link = base + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() });
+    const link = keepsakeLink();
     try {
       await navigator.clipboard.writeText(link);
       ATK.Toast.show({ message: 'Link copied.', variant: 'success', duration: 3000 });
@@ -881,7 +884,7 @@
     const showWarning = () => {
       box.replaceChildren(
         h('p', null, `This makes one ${DRIFT.T}-second loop as a GIF: ${spec.size} × ${spec.size} px, ${spec.fps} frames a second, about 13 MB.`),
-        h('p', { className: 'muted' }, 'It takes under a minute here, and the page may feel slow meanwhile. Large GIFs are slow to upload to are.na, so the PNG is the better one to post.'),
+        h('p', { className: 'muted' }, 'It takes under a minute here, and the page may feel slow meanwhile.'),
       );
       foot.replaceChildren(
         ATK.Button({ variant: 'secondary', children: 'Cancel', onClick: finish }),
@@ -1024,13 +1027,14 @@
   const bookmarkLink = () => OAUTH.liveOrigin + OAUTH.livePath + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours });
   const postFields = () => ({
     blockId: S.image.block.id, blockTitle: S.image.block.title, blockUrl: S.image.block.blockUrl,
-    bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish,
+    bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish, words: S.words,
+    toolUrl: OAUTH.liveOrigin + OAUTH.livePath, channelUrl: safeUrl(MIDWINTERING_CONFIG.wishesUrl),
   });
 
   let postChannel = null;       // { id, slug, title } once looked up
   let postProgress = null;      // the live Progress while posting
   let postCancel = null;
-  let stillUrl = null, stillKey = null;   // object URL of the review preview, and what it was made from
+  let postStage = '';           // the progress toast while posting
 
   function screenWish() {
     const counter = h('p', { className: 'muted wish-counter', 'aria-live': 'polite' });
@@ -1050,37 +1054,63 @@
     ], action: continueAction() };
   }
 
+  // A moving (GIF) or still (PNG) square of the finished piece.
+  function finishedPreview() {
+    const block = S.image.block;
+    const player = glimmers = createGlimmers({ colours: S.colours, seed: S.seed, blockUrl: block.blockUrl, label: glimmersLabel(block), paused: S.format === 'png' || S.paused });
+    player.element.classList.add('post-card__picture');
+    return player;
+  }
+
+  const formatChoice = (value, label) => ATK.Radio({ label, value, name: 'format', checked: S.format === value,
+    onChange: (v) => { S.format = v; render(); els.pane.querySelector(`input[value="${v}"]`)?.focus(); } });
+
+  // Read-only visitors have nothing to post, so they get the piece to keep.
+  function screenKeep() {
+    const block = S.image.block;
+    const player = finishedPreview();
+    const out = [
+      h('h2', null, 'Yours to keep'),
+      player.element,
+      h('div', { className: 'glimmers-tools post-actions' }, [
+        ATK.Button({ variant: 'primary', children: 'Download GIF', onClick: () => downloadGif(player, block) }),
+        ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) }),
+      ]),
+      h('p', { className: 'muted' }, 'The GIF moves and is about 13 MB. The PNG is a still.'),
+    ];
+    if (S.signInError) out.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
+    return { content: out, action: { label: 'Finish →', plain: true, onClick: () => { S.finished = true; show('sent'); } } };
+  }
+
   function screenReady() {
     if (S.posting) return screenPosting();
-    const block = S.image.block;
-    const f = postFields();
-    const channelLine = h('p', null, ['Posting to ', h('strong', null, postChannel?.title || POST_CHANNEL), ' on are.na']);
+    if (!auth.getUser()) return screenKeep();
+    const channelName = h('strong', null, postChannel?.title || POST_CHANNEL);
     if (!postChannel) {
-      resolveChannel(client, POST_CHANNEL).then((c) => { postChannel = c; channelLine.replaceChildren('Posting to ', h('strong', null, c.title), ' on are.na'); }).catch(() => {});
+      resolveChannel(client, POST_CHANNEL).then((c) => { postChannel = c; channelName.textContent = c.title; }).catch(() => {});
     }
-    const preview = h('img', { className: 'wish-preview', alt: `A still of the glimmers made from ${block.title || 'the image'}`, width: 240, height: 240 });
-    const key = `${block.id}:${S.seed}:${S.colours.map(c => c.hex).join('')}`;
-    if (stillKey !== key) { if (stillUrl) URL.revokeObjectURL(stillUrl); stillUrl = null; stillKey = key; }   // a new seed or image needs a new still
-    if (stillUrl) preview.src = stillUrl;
-    else makeFile('png').then((file) => { if (stillKey !== key) return; stillUrl = URL.createObjectURL(file.blob); preview.src = stillUrl; }).catch(() => {});
-    const title = titleFrom(f.wish, f.blockTitle);
-    const body = descriptionFor(f);
-    const size = S.format === 'gif' ? 'An animated GIF, about 13 MB.' : 'A still PNG, 1200 × 1200 px. Its source link opens the moving version.';
+    const f = postFields();
+    const player = finishedPreview();
+    // Laid out like a block on are.na: the picture, then its title and description as they'll read there.
+    const description = descriptionParts(f).map(parts => h('p', null, parts.map(x => (typeof x === 'string' ? x : extLink(x.url, x.text)))));
 
     const out = [
       h('h2', null, 'Ready to send'),
-      h('p', { className: 'muted' }, 'Nothing is posted until you press Send it out.'),
-      preview,
-      h('p', null, [h('strong', null, title)]),
-      h('p', { className: 'wish-body' }, body),
-      h('fieldset', { className: 'wish-format' }, [
-        h('legend', null, 'Post as'),
-        ATK.Radio({ label: 'PNG (a still image)', description: 'Quick to post. Its source link opens the moving version.', value: 'png', name: 'format', checked: S.format === 'png', onChange: (v) => { S.format = v; render(); els.pane.querySelector('input[value="png"]')?.focus(); } }),
-        ATK.Radio({ label: 'GIF (animated)', description: 'About 13 MB, so slow to upload on some connections.', value: 'gif', name: 'format', checked: S.format === 'gif', onChange: (v) => { S.format = v; render(); els.pane.querySelector('input[value="gif"]')?.focus(); } }),
+      h('article', { className: 'post-card' }, [
+        player.element,
+        h('div', { className: 'post-card__text' }, [h('h3', null, postTitle(f)), ...description]),
       ]),
-      h('p', { className: 'muted' }, size),
-      channelLine,
-      h('p', { className: 'reassure' }, 'This is everything that will be shared: your glimmers and your wish, in public on are.na. Your other writing isn’t posted.'),
+      h('div', { className: 'post-row' }, [
+        h('fieldset', { className: 'wish-format' }, [
+          h('legend', { className: 'visually-hidden' }, 'Post as'),
+          formatChoice('gif', 'GIF, moving'),
+          formatChoice('png', 'PNG, still'),
+        ]),
+        h('p', null, ['to ', channelName]),
+      ]),
+      h('p', { className: 'muted' }, S.format === 'gif'
+        ? 'The GIF is about 13 MB, so it takes a little while to make and send.'
+        : 'The PNG is much quicker to send. Its source link opens the moving version.'),
     ];
     if (S.postError) {
       out.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t post', children: ` ${S.postError}` }));
@@ -1089,23 +1119,14 @@
         ATK.Button({ variant: 'secondary', children: 'Copy wish', onClick: copyWish }),
       ]));
     }
-    out.push(h('div', { className: 'glimmers-tools' }, [
-      ATK.Button({ variant: 'ghost', children: 'Change my wish', onClick: () => go('wish') }),
-      ATK.Button({ variant: 'ghost', children: 'Finish without sending', onClick: () => { S.finished = true; show('sent'); } }),
-    ]));
+    out.push(
+      h('div', { className: 'text-links' }, [
+        textButton('Change my wish', () => go('wish')),
+        textButton('Finish without sending', () => { S.finished = true; show('sent'); }),
+      ]),
+      h('p', { className: 'reassure' }, 'Send it out posts this, in public on are.na. Nothing else you’ve written goes with it.'),
+    );
 
-    const user = auth.getUser();
-    const live = isRegisteredPage(location);
-    if (!user) {
-      // Signing in leaves the page, and the writing is only held here.
-      if (live && hasWriting({ back: S.back, ahead: S.ahead })) {
-        out.push(h('p', { className: 'muted' }, ['Signing in reloads the page. Your wish and glimmers come back; your other writing doesn’t. ',
-          ATK.Button({ variant: 'secondary', size: 'sm', children: 'Save what you wrote', onClick: saveWriting })]));
-      }
-      if (S.signInError) out.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
-      out.push(ATK.StatusMessage({ tone: 'info', children: live ? 'Sign in with are.na to post. Your wish stays here while you do.' : 'Connect a token with write access to post. “Sign in with are.na” works on the published page.' }));
-      return { content: out, action: { label: live ? 'Sign in with are.na' : 'Connect a token', onClick: () => (live ? signIn() : openConnect()) } };
-    }
     // Checked once per token; a read-only token is caught here, before anything is uploaded.
     const shown = renderCount;
     auth.ensureWrite().then((ok) => {
@@ -1134,30 +1155,51 @@
   function screenSent() {
     const p = S.posted;
     const block = S.image.block;
+    const signedIn = !!auth.getUser();
     addAmbient('is-leaving');
     const player = glimmers = createGlimmers({ colours: S.colours, seed: S.seed, blockUrl: block.blockUrl, label: glimmersLabel(block), paused: S.paused });
     const wrote = hasWriting({ back: S.back, ahead: S.ahead, wish: S.wish || S.sentWish });
     const wishes = safeUrl(MIDWINTERING_CONFIG.wishesUrl);
-    const buttons = [
-      ATK.Button({ variant: 'secondary', children: 'Copy your link', onClick: copyLink }),
-      document.fullscreenEnabled ? ATK.Button({ variant: 'secondary', children: 'Watch full screen', onClick: () => player.toggleFullscreen() }) : null,
-      ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) }),
-      ATK.Button({ variant: 'secondary', children: 'Download GIF…', onClick: () => downloadGif(player, block) }),
-      wrote ? ATK.Button({ variant: 'secondary', children: 'Save what you wrote', onClick: saveWriting }) : null,
+
+    const linkButton = (href, label, variant) => {
+      const a = h('a', { className: `atk-btn atk-btn--${variant}`, href, target: '_blank', rel: 'noopener' }, label);
+      return a;
+    };
+    const main = [
+      p && safeUrl(p.url) ? linkButton(safeUrl(p.url), 'See your block on are.na', 'primary') : null,
+      wishes && (p || signedIn) ? linkButton(wishes, 'See everyone’s wishes', 'secondary') : null,
     ].filter(Boolean);
+    const more = [
+      document.fullscreenEnabled ? textButton('Watch full screen', () => player.toggleFullscreen()) : null,
+      textButton('Download PNG', () => downloadPng(player, block)),
+      textButton('Download GIF', () => downloadGif(player, block)),
+      wrote ? textButton('Save what you wrote', saveWriting) : null,
+    ].filter(Boolean);
+
+    const copy = h('button', { type: 'button', className: 'copy-link__button', 'aria-label': 'Copy your link' });
+    copy.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM3 10.5h-.5v-8h8V3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+    copy.addEventListener('click', copyLink);
+    const url = keepsakeLink();
+
+    // The credit sits in About. The toolkit footer's note takes more than a string.
+    const about = [
+      'Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.',
+      h('br'), h('br'),
+      'Some of the questions here are adapted, with thanks, from ', extLink('https://yearcompass.com/gb', 'YearCompass'),
+      ', a free booklet for reflecting on your year and planning the next. Do try the whole thing.',
+    ];
     return { content: [
       h('div', { className: 'panel' }, [
         h('h2', null, p ? 'Sent out into the dark' : 'Yours to keep'),
         p ? ATK.StatusMessage({ tone: 'success', children: ` Your glimmers and your wish are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}, among everyone else’s.` }) : null,
-        p ? h('p', null, [extLink(p.url, 'See your block on are.na', 'Your block on are.na')]) : null,
+        main.length ? h('div', { className: 'glimmers-tools post-actions' }, main) : null,
         h('p', null, 'Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.'),
         player.element,
-        h('div', { className: 'glimmers-tools' }, buttons),
-        wishes ? h('p', null, [extLink(wishes, 'See other wishes ↗')]) : null,
+        h('div', { className: 'copy-link' }, [h('a', { href: url, className: 'copy-link__url' }, url), copy]),
+        h('div', { className: 'text-links' }, more),
       ].filter(Boolean)),
-      h('p', { className: 'flow-credits muted' }, ['Some of the questions here are adapted, with thanks, from ', extLink('https://yearcompass.com/gb', 'YearCompass'), ', a free booklet for reflecting on your year and planning the next. Do try the whole thing.']),
       // The toolkit footer, with the credits, appears only here.
-      ATK.Footer({ homeHref: 'index.html', toolNote: 'Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.' }),
+      ATK.Footer({ homeHref: 'index.html', toolNote: about }),
     ], action: null };
   }
 
@@ -1179,6 +1221,24 @@
     }
   }
 
+  // A button that reads as a link, for the quieter choices.
+  const textButton = (label, onClick) => {
+    const b = h('button', { type: 'button', className: 'flow-link text-link' }, label);
+    b.addEventListener('click', onClick);
+    return b;
+  };
+
+  // fetch can't report an upload's progress, so the PUT goes through XMLHttpRequest.
+  const putWithProgress = (onProgress) => (url, { method, headers, body }) => new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded, e.total); };
+    xhr.onload = () => resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status });
+    xhr.onerror = () => reject(new Error('network error'));
+    xhr.send(body);
+  });
+
   async function doPost() {
     let cancelled = false;
     S.postError = null;
@@ -1191,13 +1251,20 @@
       if (!file) return;   // cancelled
       postCancel = null;
       render();
-      postProgress.update({ label: 'Uploading…', value: null, detail: S.format === 'gif' ? 'This can take a while for a GIF.' : '' });
+      postStage = 'Uploading…';
+      syncToasts();
+      postProgress.update({ label: 'Uploading…', value: null, detail: '' });
       const channel = postChannel || await resolveChannel(client, POST_CHANNEL);
       postChannel = channel;
       const block = await postGlimmers({
-        client, fetchImpl: (...a) => fetch(...a), blob: file.blob, filename: file.filename, contentType: file.contentType,
+        client, blob: file.blob,
+        fetchImpl: putWithProgress((sent, total) => postProgress.update({ label: 'Uploading…', value: sent, max: total, detail: `${(sent / 1048576).toFixed(1)} of ${(total / 1048576).toFixed(1)} MB` })), filename: file.filename, contentType: file.contentType,
         channel: channel.id, fields: postFields(),
-        onStage: (stage) => postProgress.update({ label: stage === 'create' ? 'Making the block…' : 'Uploading…', value: null }),
+        onStage: (stage) => {
+          postStage = stage === 'create' ? 'Making the block…' : 'Uploading…';
+          syncToasts();
+          postProgress.update({ label: postStage, value: null, detail: '' });
+        },
       });
       S.posted = { url: blockLinkFor(block), channelTitle: channel.title };
       S.sentWish = S.wish;
@@ -1208,6 +1275,7 @@
       S.postError = err instanceof PostError ? err.message : 'Something went wrong. Nothing was posted.';
     } finally {
       postCancel = null;
+      postStage = '';
       S.posting = false;
       if (S.posted) show('sent'); else render();
     }
@@ -1238,7 +1306,7 @@
     try { history.replaceState(null, '', location.pathname); } catch (err) { /* a sandboxed frame may refuse */ }
     const saved = pending?.saved || {};
     if (typeof saved.wish === 'string') S.wish = saved.wish;
-    if (saved.format === 'gif') S.format = 'gif';
+    if (saved.format === 'png') S.format = 'png';
     const state = typeof saved.search === 'string' ? parseState(saved.search) : null;
     const restored = state?.kind === 'bookmark';
     if (restored) { state.full = false; startFromBookmark(state); } else render();

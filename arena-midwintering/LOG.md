@@ -137,3 +137,7 @@ Moved without changing logic; each module's tests went with it.
 - Stars appear over about 12s; ritual is one block; credit is a link and the canvas draws its own only full screen and in files (UI font; Areal isn't loaded as a webfont, so Arial unless installed). Difficult-phrase word list. Checked signed out with a faked word service.
 
 - 13 Dec: Stars text is backed line by line, not as one large block (Kim).
+
+### Review batch 5 (13 Dec)
+
+- New block title and description; block-style preview; GIF first; upload progress; signed-out download screen; Sent tidied. Checked with a stubbed sign-in and stubbed posting: nothing was written to are.na. The presign endpoint in the OpenAPI spec gives no file size limit.

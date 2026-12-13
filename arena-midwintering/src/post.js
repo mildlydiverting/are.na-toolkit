@@ -34,16 +34,29 @@ export function titleFrom(wish, blockTitle) {
 export const altTextFor = (blockTitle, blockId) =>
   `Falling are.na asterisks, gentle as snow,  in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
 
-// [wish] / Glimmers from [block title](url). With no wish it is only the credit line.
-// The wish is passed on as typed: are.na reads descriptions as markdown, and that is fine here (Kim, 29 Nov).
-export function descriptionFor({ wish, blockTitle, blockUrl }) {
+// The title is the three words. With none, it falls back to the start of the wish.
+export function postTitle({ words, wish, blockTitle }) {
+  const w = (words || []).map(x => String(x ?? '').trim()).filter(Boolean);
+  return w.length ? w.join(', ') : titleFrom(wish, blockTitle);
+}
+
+// The description as paragraphs, each a list of strings and links, so the preview can show what are.na will:
+// the wish, then where the glimmers came from, then where everyone else's wishes are.
+export function descriptionParts({ wish, blockTitle, blockUrl, toolUrl, channelUrl }) {
+  const label = String(blockTitle || `block ${blockUrl.split('/').pop()}`).replace(/[[\]]/g, '');
   const parts = [];
   const w = cleanText(wish, LIMITS.wish);
-  if (w) parts.push(w);
-  const label = String(blockTitle || `block ${blockUrl.split('/').pop()}`).replace(/[[\]]/g, '');
-  parts.push(`Glimmers from [${label}](${blockUrl})`);
-  return parts.join('\n\n');
+  if (w) parts.push([w]);
+  parts.push(['A ', { text: 'midwintering glimmer', url: toolUrl }, ' from ', { text: label, url: blockUrl }]);
+  if (channelUrl) parts.push(['See everyone’s hope for the future at ', { text: 'Are.na midwintering channel', url: channelUrl }]);
+  return parts;
 }
+
+// Markdown, with a blank line between paragraphs so each shows on its own line. The wish is passed on as typed
+// (Kim, 29 Nov).
+export const descriptionFor = (fields) => descriptionParts(fields)
+  .map(p => p.map(x => (typeof x === 'string' ? x : `[${x.text}](${x.url})`)).join(''))
+  .join('\n\n');
 
 // Provenance only (metadata isn't searchable). Empty values are left out; each value is kept under are.na's 2000-character limit.
 export function metadataFor({ blockId, seed, colours, wish }) {
@@ -60,12 +73,12 @@ export function metadataFor({ blockId, seed, colours, wish }) {
 // The public address of an uploaded object: the presigned address without its signature.
 export const publicUrlFor = (uploadUrl) => uploadUrl.split('?')[0];
 
-export function blockBody({ url, channel, blockId, blockTitle, blockUrl, bookmarkUrl, seed, colours, wish }) {
+export function blockBody({ url, channel, blockId, blockTitle, blockUrl, bookmarkUrl, seed, colours, wish, words, toolUrl, channelUrl }) {
   return {
     value: url,
     channels: [{ id: channel }],
-    title: titleFrom(wish, blockTitle),
-    description: descriptionFor({ wish, blockTitle, blockUrl }),
+    title: postTitle({ words, wish, blockTitle }),
+    description: descriptionFor({ wish, blockTitle, blockUrl, toolUrl, channelUrl }),
     alt_text: altTextFor(blockTitle, blockId),
     original_source_url: bookmarkUrl,   // the link to the live, moving version
     original_source_title: SOURCE_TITLE,

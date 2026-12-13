@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   POST_CHANNEL, SOURCE_TITLE, LIMITS, cleanText, titleFrom, altTextFor, descriptionFor, metadataFor, publicUrlFor, blockBody,
-  resolveChannel, postGlimmers, PostError, blockLinkFor,
+  postTitle, resolveChannel, postGlimmers, PostError, blockLinkFor,
 } from './post.js';
 
 const URLS = { blockUrl: 'https://www.are.na/block/123', bookmarkUrl: 'https://example.test/m.html?block=123&seed=7' };
@@ -40,23 +40,27 @@ describe('titleFrom', () => {
   });
 });
 
+describe('postTitle', () => {
+  it('is the three words', () => { expect(postTitle({ words: ['gold', ' gulls', ''], wish: 'Rest.', blockTitle: 'M' })).toBe('gold, gulls'); });
+  it('falls back to the wish', () => { expect(postTitle({ words: ['', ''], wish: 'Rest.', blockTitle: 'M' })).toBe('Rest.'); });
+});
+
 describe('descriptionFor', () => {
-  it('has the wish, then the credit', () => {
-    expect(descriptionFor({ wish: 'Rest.', blockTitle: 'Moss', blockUrl: URLS.blockUrl }))
-      .toBe('Rest.\n\nGlimmers from [Moss](https://www.are.na/block/123)');
+  const f = { blockTitle: 'Moss', blockUrl: URLS.blockUrl, toolUrl: 'https://tool.test/', channelUrl: 'https://www.are.na/x/midwintering' };
+  const credit = 'A [midwintering glimmer](https://tool.test/) from [Moss](https://www.are.na/block/123)';
+  const channel = 'See everyone’s hope for the future at [Are.na midwintering channel](https://www.are.na/x/midwintering)';
+  it('has the wish, the credit and the channel, each on its own line', () => {
+    expect(descriptionFor({ ...f, wish: 'Rest.' })).toBe(`Rest.\n\n${credit}\n\n${channel}`);
   });
-  it('passes the wish on as typed, markdown and all', () => {
-    expect(descriptionFor({ wish: 'more *light*', blockTitle: 'M', blockUrl: URLS.blockUrl })).toContain('more *light*');
+  it('leaves the wish out when there is none', () => {
+    expect(descriptionFor({ ...f, wish: '' })).toBe(`${credit}\n\n${channel}`);
   });
-  it('is only the credit with no wish', () => {
-    expect(descriptionFor({ wish: '', blockTitle: 'Moss', blockUrl: URLS.blockUrl })).toBe('Glimmers from [Moss](https://www.are.na/block/123)');
+  it('keeps the wish’s markdown and paragraphs', () => {
+    expect(descriptionFor({ ...f, wish: 'more *light*\n\ntwo' })).toContain('more *light*\n\ntwo\n\nA [');
   });
-  it('leaves brackets out of the title so the link stays whole, and names an untitled block', () => {
-    expect(descriptionFor({ wish: '', blockTitle: 'A [b] c', blockUrl: URLS.blockUrl })).toContain('[A b c]');
-    expect(descriptionFor({ wish: '', blockTitle: '', blockUrl: URLS.blockUrl })).toContain('[block 123]');
-  });
-  it('keeps the wish’s own paragraphs', () => {
-    expect(descriptionFor({ wish: 'one\n\ntwo', blockTitle: 'M', blockUrl: URLS.blockUrl })).toContain('one\n\ntwo\n\nGlimmers');
+  it('leaves brackets out of the title, and names an untitled block', () => {
+    expect(descriptionFor({ ...f, wish: '', blockTitle: 'A [b] c' })).toContain('[A b c]');
+    expect(descriptionFor({ ...f, wish: '', blockTitle: '' })).toContain('[block 123]');
   });
 });
 

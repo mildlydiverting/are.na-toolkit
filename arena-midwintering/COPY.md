@@ -178,33 +178,36 @@ Follow-up prompts (same behaviour as Looking back, up to five):
 
 ## 9. Ready to send
 
+Signed in:
+
 - Heading: Ready to send
-- Note: Nothing is posted until you press Send it out.
-- Picture description: A still of the glimmers made from {title}
-- Where it goes: Posting to {channel} on are.na
-- Reassurance: This is everything that will be shared: your glimmers and your wish, in public on are.na. Your other writing isn’t posted.
-- Choice heading: Post as
-- Choice 1: PNG (a still image). Quick to post. Its source link opens the moving version.
-- Choice 2: GIF (animated). About 13 MB, so slow to upload on some connections.
-- Size note (PNG): A still PNG, 1200 × 1200 px. Its source link opens the moving version.
-- Size note (GIF): An animated GIF, about 13 MB.
-- Buttons: Send it out, Change my wish, Finish without sending
-- Signed out, live page: Sign in with are.na to post. Your wish stays here while you do.
-- Signed out, live page, with writing: Signing in reloads the page. Your wish and glimmers come back; your other writing doesn’t.
-- Button: Save what you wrote
-- Signed out, local preview: Connect a token with write access to post. “Sign in with are.na” works on the published page.
-- Button: Connect a token
+- Picture and text: a preview of the block, as it will read on are.na
+- Format choices: GIF, moving / PNG, still (GIF is the default)
+- Where it goes: to {channel}
+- Note (GIF): The GIF is about 13 MB, so it takes a little while to make and send.
+- Note (PNG): The PNG is much quicker to send. Its source link opens the moving version.
+- Text links: Change my wish, Finish without sending
+- Reassurance: Send it out posts this, in public on are.na. Nothing else you’ve written goes with it.
+- Button at the foot: Send it out
 - Token can't write: Read-only token. This token can’t write. Sign in with are.na, or connect one with the write scope ticked.
+
+Signed out (nothing is posted):
+
+- Heading: Yours to keep
+- Buttons: Download GIF (main), Download PNG
+- Note: The GIF moves and is about 13 MB. The PNG is a still.
+- Link at the foot: Finish →
 
 If posting fails:
 
 - Title: Couldn’t post
-- Buttons: Download PNG / Download GIF, Copy wish
+- Buttons: Download GIF / Download PNG, Copy wish
 - Pop-ups: Wish copied. / Couldn’t copy it. Select the text and copy it by hand. / Couldn’t make the file. Try again.
 
 While sending:
 
 - Heading: Sending
+- Progress: Getting ready… / Drawing frames / Uploading… ({sent} of {total} MB) / Making the block…
 - Button: Cancel (disabled one says: Sending…)
 
 ## 10. Sent
@@ -212,19 +215,20 @@ While sending:
 - Heading (posted): Sent out into the dark
 - Heading (finished without sending): Yours to keep
 - Success: Your glimmers and your wish are on are.na, in {channel}, among everyone else’s.
-- Link: See your block on are.na
+- Main button (posted): See your block on are.na
+- Second button (signed in): See everyone’s wishes
 - Text: Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.
-- Buttons: Copy your link, Watch full screen, Download PNG, Download GIF…, Save what you wrote
-- Link: See other wishes ↗
-- Credit: Some of the questions here are adapted, with thanks, from YearCompass (https://yearcompass.com/gb), a free booklet for reflecting on your year and planning the next. Do try the whole thing.
-- Footer note: Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.
+- The link itself, with a copy icon (screen readers: Copy your link)
+- Text links: Watch full screen, Download PNG, Download GIF, Save what you wrote
+- In About: Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.
   - KIM: this is now wrong, because Looking back goes to the AI word service. Suggested: Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Neither is stored, and we use no analytics. Only the wish you share is posted.
+- In About: Some of the questions here are adapted, with thanks, from YearCompass (https://yearcompass.com/gb), a free booklet for reflecting on your year and planning the next. Do try the whole thing.
 
 Pop-ups here: Link copied. / Couldn’t copy it. The link is in your address bar. / Couldn’t make the image. Try again. / GIF saved ({n} MB). / Couldn’t make the GIF. The PNG still works.
 
 GIF download box:
 
-- Explanation: This makes one {n}-second loop as a GIF: {size} × {size} px, {fps} frames a second, about 13 MB.
+- Explanation: This makes one {n}-second loop as a GIF: {size} × {size} px, {fps} frames a second, about 13 MB. It takes under a minute here, and the page may feel slow meanwhile.
 - Progress: Drawing frames, {done} of {total}
 - Button: Cancel
 
@@ -264,8 +268,11 @@ Footer links: ← Back, Next →. Welcome’s button: Begin.
 
 These go on the block itself, so people see them on are.na.
 
-- Block title: the start of your wish (cut at a word, with …). With no wish: Glimmers from {image title}, or just Glimmers.
-- Block description: your wish, then a blank line, then: Glimmers from [{image title}]({link})
+- Block title: your three words, with commas. With none: the start of your wish.
+- Block description, each on its own line:
+  - your wish
+  - A [midwintering glimmer]({tool link}) from [{image title}]({link})
+  - See everyone’s hope for the future at [Are.na midwintering channel]({channel link})
 - Image description (alt text): Falling are.na asterisks, gentle as snow,  in colours taken from {image title}, block {id}
   - KIM: there's a double space after “snow,”. I'll fix it when I next edit that line.
 - Source link title: midwintering (animated view)
