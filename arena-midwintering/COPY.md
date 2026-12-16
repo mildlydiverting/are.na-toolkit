@@ -11,13 +11,13 @@ Edit anything here, then tell me and I'll put it into the tool. Editing this fil
 ## 1. Welcome
 
 - Title: Midwintering
-- Lede: A small ritual for the turning year, made from your are.na.
-- Intro: It takes about ten minutes. Find somewhere quiet, and a moment when you won’t be interrupted.
-- Privacy line: What you write looking back goes to an AI service to find three words, and isn’t saved. Only the wish you choose to share is posted.
-- Main button (published page): Sign in with are.na
+- Lede: A gentle ritual for the turning year.
+- Intro: Find somewhere quiet, and a moment when you won’t be interrupted. It will take around ten minutes.
+- Privacy line: What you write as you think back over your year is sent anonymously to an EU-based AI service (Mistral, Cloudflare fallback) only to extract a few meaningful words to share back to you. It isn't associated with your name or Are.na account, nor is it used for model training. Your notes are stored locally until you close or reload the tab. You can choose to save them, and also choose to share a message back to are.na. Midwintering does not use analytics or cookies.
+- Main button (published page): Sign in with Are.na
 - Second button beside it (the main one on a local preview): Use an access token
-- Local preview only: “Sign in with are.na” works on the published page.
-- Small link underneath: Continue without are.na
+- Local preview only: “Sign in with Are.na” works on the published page.
+- Small link underneath: Continue without Are.na
 - Signed-in message: Signed in as {name}
 - Button once signed in, or continuing without: Begin
 - If signing in fails, title: Couldn’t sign in
@@ -27,9 +27,9 @@ Edit anything here, then tell me and I'll put it into the tool. Editing this fil
 
 Three lines appear one at a time:
 
-1. The ground is cold, and the year is nearly done.
-2. The days are short, but the light is coming back.
-3. Let’s look at what this year gave you.
+1. The ground lies cold now, whilst the days are short and dark.
+2. This is a time to look back, and understand what the year has given you.
+3. Remember, the light is about to slowly return.
 
 Status line underneath (changes as it works):
 
@@ -38,7 +38,7 @@ Status line underneath (changes as it works):
 - Done: {n} images from your year.
 - Done, more than 10,000: More than {n} images from your year.
 - Done, just one: One image from your year.
-- Done, none: No images added this year. That’s all right.
+- Done, none: No images added this year. Don't worry, its OK to be quiet.
 - Not signed in: Sign in on the first screen to see your own year here.
 - Error: We couldn’t gather your images just now. You can carry on without them.
 
@@ -47,71 +47,74 @@ Button (footer): Next →
 ## 3. Looking back
 
 - Heading: Let’s look back at the year that’s closing
-- Question: What has brought you joy this year, or felt generative, hopeful?
-- Box label (for screen readers): What has brought you joy this year?
-- Placeholder: Write freely. Nobody is marking this.
-- Note under the box: When you carry on, this writing is sent to an AI service to find three words in it. It isn’t saved.
+- Question: What has brought you connection or joy this year?
+- Box label (for screen readers): What has brought you connection or joy this year?
+- Placeholder: Write freely, whatever comes to mind. There's no getting this wrong.
+- Note under the box: When you carry on, this writing is sent to a robot oracle to find a few meaningful words in it.
 
 Follow-up prompts gather under the box, one after each 10-second pause or press of Return, up to five:
 
-1. Pay attention to the images around you. What are they bringing to mind?
-1. Who were you with?
-2. Where were you?
-3. How did it feel?
-4. What could you see, hear, smell or taste?
-5. What were you doing?
-6. What would you like more of?
+1. What everyday moments come to mind?
+2. When did you feel calm or safety?
+2. Who were you with?
+3. Where were you?
+4. How did it feel?
+5. What could you see, hear, smell or taste?
+6. What were you doing?
+7. What discoveries felt generative, or hopeful for you?
+8. Pay attention to the images around you. What else are they bringing to mind?
+
 
 ## 4. Your words
 
 - Lede: Three words for your year.
 - Word boxes (for screen readers): Word 1, Word 2, Word 3
-- Note: Keep the ones that feel right. Change any that don’t. Carry them forward as a reminder of what matters to you.
+- Note: Keep the ones that feel right to you. You can change them, if you want. Carry them forward as a reminder of what matters to you.
 - Ten words are suggested; three fill the boxes and the other seven appear when a box is clicked (screen readers: Other words).
 - Working: Finding your words…
-- Writing too short: Write a little more, and the words will have something to work with.
-- Writing too long: That’s more than 4,000 characters. Try a shorter piece.
+- Writing too short: Write a little more, and the robot oracle will have something to work with.
+- Writing too long: That’s more than 4,000 characters. The robot oracle will only read the first 4,000 signs.
 - If it fails, we add: You can type three words of your own.
 - If there's nothing to work from: Type three words of your own.
 
 When the word service fails, one of these appears (followed by the line above):
 
-- Busy: A lot of words have been asked for just now. Wait a moment, then try again.
-- Not allowed: This page can’t reach the word service.
-- Offline: The word service couldn’t be reached. It may be down, or your connection may be. Try again in a moment.
+- Busy: A lot of words are being shared, and the robot oracle is overwhelmed. Wait a moment, then try again.
+- Not allowed: This page can’t reach the robot oracle. Perhaps you have offended it.
+- Offline: The robot oracle couldn’t be reached. It may be down, or your connection may be. Try again in a moment.
   - (Changed 12 Dec: the old wording, “Check your connection”, was misleading when the service itself was refusing the page.)
-- Trouble: The word service is having trouble just now. Try again in a moment.
-- Odd reply: The word service sent back something unexpected. Try again.
-- Not set up: The word service hasn’t been set up on this page.
+- Trouble: The robot oracle is having trouble just now. Try again in a moment.
+- Odd reply: The robot oracle sent back something unexpected. Try again.
+- Not set up: The robot oracle hasn’t been set up on this page.
 
 ## 5. Your image
 
-- Lede: What chimes with you in this moment?
+- Lede: Which image chimes with how you feel in this moment?
 - Signed in, searching: Looking for images…
-- Signed out, a random handful: A random handful from public channels on are.na.
+- Signed out, a random handful: People saved and shared these images this year on Are.na.
 - Signed out, still looking: Looking for images…
 - Signed out, couldn’t reach the channels: Couldn’t reach the public channels just now. You can paste a block or channel of your own below.
 - Signed out, button to get different ones: Show me others
 - Searching: Looking for images…
-- No words yet: Add words on the last screen to see images here.
+- No words yet: Add three words on the last screen to see images here.
 - Nothing found: Nothing came back for those words. Try changing one.
-- View link: view on are.na ↗
+- View link: View on Are.na ↗
 - Image buttons (screen readers): Use {title} from {channel}
 
 Search problems:
 
-- No word: Add a word to search with.
+- No word: Add a word to suggest images.
 - Not a single word: “{word}” needs to be a single word.
 - Too many: Use up to 3 words.
-- Signed out: Sign in with are.na to search for images.
-- Needs paid account: Searching are.na needs a Premium or supporter account.
+- Signed out: Sign in with Are.na to search for images.
+- Needs paid account: Searching Are.na needs a premium account.
 - Failed: are.na search didn’t work just now. Try again in a moment.
 - are.na says slow down (a small pop-up): are.na asked us to slow down. Waiting {n}s, then carrying on.
 
 ### "Use a block or channel of your own" (the fold-out)
 
 - Heading: Use a block or channel of your own
-- Explanation: Paste an are.na image block, or a channel to draw an image from.
+- Explanation: Paste a link to an Are.na image block or channel to use.
 - Placeholder: Block link or number, channel slug or channel link
 - Box label (screen readers): Image block or channel
 - Button: Fetch (while working: Fetching…)
@@ -138,7 +141,7 @@ Search problems:
 What happens in the middle, in order:
 
 1. The stars arrive softly.
-2. Three slow breaths: Breathe in… / …and out.
+2. Three slow breaths: Breathe in… / … / …and out.
 3. Your three words, one after another.
 4. Up to three phrases from your own writing, each drifting in and out once.
 5. The closing question: As the year turns, what would you like to carry with you?
@@ -152,7 +155,7 @@ die, died, dies, dying, dead, death*, funeral*, passed away, suicid*, kill*, mur
 ## 7. Coming year
 
 - Heading: Think about the coming year
-- Question: What will good change look like?
+- Question: What will good change look like? What hopes do you hold?
 - Box label (screen readers): What will good change look like?
 - Placeholder: This is just for you. It won’t be posted.
 - Note under the box: This never leaves your browser. You can save it at the end.
@@ -170,8 +173,8 @@ Follow-up prompts (same behaviour as Looking back, up to five):
 
 ## 8. Your wish
 
-- Heading: Your wish
-- Question: What are you wishing or hoping for as the year turns?
+- Heading: Hope for the turning year
+- Question: As the year turns, what hope or wish to you want to share? What glimmers do you want to send out in the dark?
 - Hint: Your wish will be posted with your glimmers.
 - Counter (appears near the limit): {n} of {limit}
 - Reassurance: Only this wish will be shared. Nothing else you’ve written goes on are.na.
@@ -213,7 +216,7 @@ While sending:
 
 ## 10. Sent
 
-- Heading (posted): Sent out into the dark
+- Heading (posted): You sent your hope out into the dark
 - Heading (finished without sending): Yours to keep
 - Success: Your glimmers and your wish are on are.na, in {channel}, among everyone else’s.
 - Main button (posted): See your block on are.na
