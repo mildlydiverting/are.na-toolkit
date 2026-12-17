@@ -1547,8 +1547,7 @@
   --mw-star-fade: 4s;                 /* and each takes this long to arrive */
   --mw-breath-start: 5s;              /* sky first, then the breathing */
   --mw-breaths: 3;
-  --mw-breath-in: 4s;
-  --mw-breath-out: 6s;
+  --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
   --mw-word-step: 2s;                 /* between one word appearing and the next */
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;
@@ -5281,7 +5280,7 @@ const LIMITS = { wish: 500, title: 60 };
 // are.na shows who posted, so there is no name field. The source title and URL go on every block (Kim, 29 Nov).
 const SOURCE_TITLE = 'midwintering (animated view)';
 const COPY = {
-  wishQuestion: 'What are you wishing or hoping for as the year turns?',
+  wishQuestion: 'As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?',
   wishHint: 'Your wish will be posted with your glimmers.',
   wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',
@@ -5541,7 +5540,7 @@ function yearStatus({ status, images = [], count = 0, capped = false }) {
   if (status === 'signed-out') return 'Sign in on the first screen to see your own year here.';
   if (status === 'error') return 'We couldn’t gather your images just now. You can carry on without them.';
   if (status !== 'done') return images.length ? `Gathering your year… ${images.length} images so far` : 'Gathering your year…';
-  if (!count) return 'No images added this year. That’s all right.';
+  if (!count) return 'No images added this year. Don’t worry, it’s OK to be quiet.';
   if (count === 1) return 'One image from your year.';
   return `${capped ? 'More than ' : ''}${count.toLocaleString('en-GB')} images from your year.`;
 }
@@ -5674,13 +5673,15 @@ const isDifficult = (text) => pattern.test(String(text ?? ''));
 
 const NUDGES = Object.freeze({
   back: [
-    'Pay attention to the images around you. What are they bringing to mind?',
+    'What everyday moments come to mind?',
+    'When did you feel calm or safety?',
     'Who were you with?',
     'Where were you?',
     'How did it feel?',
     'What could you see, hear, smell or taste?',
     'What were you doing?',
-    'What would you like more of?',
+    'What discoveries felt generative, or hopeful for you?',
+    'Pay attention to the images around you. What else are they bringing to mind?',
   ],
   ahead: [
     'What would be good change for you?',
@@ -5695,7 +5696,7 @@ const NUDGES = Object.freeze({
 });
 
 // Follow-up prompts gather under the writing, one for each pause or Return, up to this many.
-const MAX_PROMPTS = 5;
+const MAX_PROMPTS = 9;
 const promptsShown = (list, count) => list.slice(0, Math.min(Math.max(1, count), MAX_PROMPTS, list.length));
 
 const wordCount = (text) => String(text ?? '').trim().split(/\s+/).filter(Boolean).length;
@@ -5728,6 +5729,32 @@ function writingSections({ back = '', words = [], ahead = '', wish = '' } = {}) 
 function writingDocument({ date = new Date(), ...written } = {}) {
   const sections = writingSections(written).map(([title, body]) => `## ${title}\n\n${body.trim()}`);
   return [`# Midwintering, ${longDate(date)}`, ...sections].join('\n\n') + '\n';
+}
+
+</script>
+<script>
+// notes-store.js: keeps what someone has written in sessionStorage, so a reload doesn't lose it.
+// It goes when the tab closes, and never leaves the browser. Pure: storage is passed in, so Node can test it.
+const NOTES_KEY = 'arena_midwintering_notes';
+const FIELDS = ['back', 'ahead', 'wish'];
+
+function saveNotes(storage, notes) {
+  try {
+    const kept = {};
+    for (const f of FIELDS) if (typeof notes?.[f] === 'string' && notes[f]) kept[f] = notes[f];
+    if (Object.keys(kept).length) storage.setItem(NOTES_KEY, JSON.stringify(kept));
+    else storage.removeItem(NOTES_KEY);
+  } catch { /* storage full or blocked: carry on in memory */ }
+}
+
+// { back, ahead, wish }: strings, empty where nothing was kept.
+function loadNotes(storage) {
+  const out = { back: '', ahead: '', wish: '' };
+  try {
+    const kept = JSON.parse(storage.getItem(NOTES_KEY) || 'null');
+    if (kept && typeof kept === 'object') for (const f of FIELDS) if (typeof kept[f] === 'string') out[f] = kept[f];
+  } catch { /* unreadable: start empty */ }
+  return out;
 }
 
 </script>
@@ -5949,14 +5976,14 @@ const MIDWINTERING_CONFIG = Object.freeze({
 const REFLECTION = Object.freeze({ min: 30, max: 4000, count: 3, offered: 10, maxMessage: 200 });
 
 const WORDS_COPY = Object.freeze({
-  tooShort: 'Write a little more, and the words will have something to work with.',
-  tooLong: `That’s more than ${REFLECTION.max.toLocaleString('en-GB')} characters. Try a shorter piece.`,
-  busy: 'A lot of words have been asked for just now. Wait a moment, then try again.',
-  notAllowed: 'This page can’t reach the word service.',
-  offline: 'The word service couldn’t be reached. It may be down, or your connection may be. Try again in a moment.',
-  unavailable: 'The word service is having trouble just now. Try again in a moment.',
-  unexpected: 'The word service sent back something unexpected. Try again.',
-  notConfigured: 'The word service hasn’t been set up on this page.',
+  tooShort: 'Write a little more, and the robot oracle will have something to work with.',
+  tooLong: `That’s more than ${REFLECTION.max.toLocaleString('en-GB')} characters. The robot oracle will only read the first ${REFLECTION.max.toLocaleString('en-GB')} signs.`,
+  busy: 'A lot of words are being shared, and the robot oracle is overwhelmed. Wait a moment, then try again.',
+  notAllowed: 'This page can’t reach the robot oracle. Perhaps you have offended it.',
+  offline: 'The robot oracle couldn’t be reached. It may be down, or your connection may be. Try again in a moment.',
+  unavailable: 'The robot oracle is having trouble just now. Try again in a moment.',
+  unexpected: 'The robot oracle sent back something unexpected. Try again.',
+  notConfigured: 'The robot oracle hasn’t been set up on this page.',
 });
 
 class WordsError extends Error {
@@ -5976,11 +6003,10 @@ function cleanReflection(text) {
   return String(text ?? '').replace(/\r\n?/g, '\n').trim();
 }
 
-// null if the writing can be sent, otherwise 'tooShort' or 'tooLong'. Lengths count as the Worker counts (string length).
+// null if the writing can be sent, otherwise 'tooShort'. Longer writing is fine: only the first REFLECTION.max characters are sent.
 function reflectionProblem(text) {
   const t = cleanReflection(text);
   if (t.length < REFLECTION.min) return 'tooShort';
-  if (t.length > REFLECTION.max) return 'tooLong';
   return null;
 }
 
@@ -6010,7 +6036,7 @@ function parseWordsResponse(status, body) {
 }
 
 // Sends the writing to the Worker and resolves to three words. An AbortError (signal) is passed on untouched.
-// Nothing is sent if the writing is too short or too long.
+// Nothing is sent if the writing is too short; longer writing is cut to the first REFLECTION.max characters.
 async function requestSteeringWords(text, {
   endpoint = MIDWINTERING_CONFIG.wordsEndpoint,
   fetchImpl = (...a) => globalThis.fetch(...a),
@@ -6025,7 +6051,7 @@ async function requestSteeringWords(text, {
     res = await fetchImpl(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ text: cleanReflection(text), count: REFLECTION.offered }),
+      body: JSON.stringify({ text: cleanReflection(text).slice(0, REFLECTION.max), count: REFLECTION.offered }),
       signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -6067,11 +6093,11 @@ const WORD_SEARCH = Object.freeze({
 });
 
 const WORD_SEARCH_COPY = Object.freeze({
-  noWords: 'Add a word to search with.',
+  noWords: 'Add a word to suggest images.',
   notSingle: word => `“${word}” needs to be a single word.`,
   tooMany: `Use up to ${WORD_SEARCH.maxWords} words.`,
-  signedOut: 'Sign in with are.na to search for images.',
-  needsTier: 'Searching are.na needs a Premium or supporter account.',
+  signedOut: 'Sign in with Are.na to search for images.',
+  needsTier: 'Searching Are.na needs a premium account.',
   slowDown: FETCH_RATE_LIMIT_MESSAGE,
   failed: 'are.na search didn’t work just now. Try again in a moment.',
 });
@@ -6405,11 +6431,19 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
 
   function breathe(left) {
     if (!left) { breathText.textContent = ''; return showWords(0); }
+    // Four equal beats: in, hold, out, hold.
+    const beat = tokenMs('--mw-breath-beat', 3500);
     say('Breathe in…');
     later(() => {
-      say('…and out.');
-      later(() => breathe(left - 1), tokenMs('--mw-breath-out', 6000));
-    }, tokenMs('--mw-breath-in', 4000));
+      say('…hold…');
+      later(() => {
+        say('…and out.');
+        later(() => {
+          say('…and hold.');
+          later(() => breathe(left - 1), beat);
+        }, beat);
+      }, beat);
+    }, beat);
   }
 
   const count = Number(getComputedStyle(document.documentElement).getPropertyValue('--mw-breaths')) || 3;
@@ -6443,8 +6477,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     colours:     [],      // [{ hex, proportion, role? }] ≤ 16, taken from the chosen image
     seed:        Math.floor(Math.random() * 1e9),
     prompts:     { back: 1, ahead: 1 },   // how many follow-up prompts each writing screen has shown
-    back:        '',      // Looking back: private, memory only (sent once to the word service)
-    ahead:       '',      // Coming year: private, never leaves the browser
+    back:        '',      // Looking back: private; kept in sessionStorage (first 4,000 characters sent once to the word service)
+    ahead:       '',      // Coming year: private, never leaves the browser; kept in sessionStorage
     saved:       false,   // the writing has been downloaded since it last changed
     words:       ['', '', ''],   // three words, from the writing or typed
     offered:     [],             // every word the service suggested; the ones not in a box are on offer
@@ -6456,7 +6490,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     ownOpen:     false,   // Your image: the "block or channel of your own" section is open
     starsSeen:   false,   // the breaths on Stars have been sat through
     visiting:    false,   // arrived by a bookmark link: just the glimmers, no ritual
-    wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
+    wish:        '',      // Wish and post: kept in sessionStorage until it is posted; never in the URL or localStorage
     format:      'gif',   // 'gif' or 'png'
     posting:     false,   // an upload is in progress
     postError:   null,
@@ -6468,6 +6502,11 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     year:        { status: 'idle', images: [], count: 0, capped: false },   // this year's images, for Arriving
     paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
+
+  // What they've written survives a reload, and goes when the tab closes.
+  const kept = loadNotes(sessionStorage);
+  S.back = kept.back; S.ahead = kept.ahead; S.wish = kept.wish;
+  const persist = () => saveNotes(sessionStorage, { back: S.back, ahead: S.ahead, wish: S.wish });
 
   const els = {
     header: document.getElementById('header'),
@@ -6636,9 +6675,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     const live = isRegisteredPage(location);
     const content = [
       h('h1', null, 'Midwintering'),
-      h('p', { className: 'lede' }, 'A small ritual for the turning year, made from your are.na.'),
-      h('p', null, 'It takes about ten minutes. Find somewhere quiet, and a moment when you won’t be interrupted.'),
-      h('p', { className: 'muted' }, 'What you write looking back goes to an AI service to find three words, and isn’t saved. Only the wish you choose to share is posted.'),
+      h('p', { className: 'lede' }, 'A gentle ritual for the turning year.'),
+      h('p', null, 'Find somewhere quiet, and a moment when you won’t be interrupted. It will take around ten minutes.'),
+      h('p', { className: 'muted' }, "What you write as you think back over your year is sent anonymously to an EU-based AI service (Mistral, Cloudflare fallback) only to extract a few meaningful words to share back to you. It isn’t associated with your name or Are.na account, nor is it used for model training. Your notes are stored locally until you close the tab. You can choose to save them, and also choose to share a message back to are.na. Midwintering does not use analytics or cookies."),
     ];
     // The way on sits where the person is working: sign-in choices first, then Begin in their place.
     if (user) content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
@@ -6646,15 +6685,15 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       content.push(h('div', { className: 'welcome-actions' }, ATK.Button({ variant: 'primary', children: 'Begin', onClick: advance })));
       return { content, action: null };
     }
-    const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Continue without are.na' });
+    const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Continue without Are.na' });
     onwards.classList.add('welcome-anon');
     // Show Arriving as open, then go: advance() needs the choice made first.
     onwards.addEventListener('click', (e) => { e.preventDefault(); S.route = 'anon'; render(); els.pane.querySelector('.welcome-actions button')?.focus(); });
     content.push(h('div', { className: 'welcome-actions' }, [
-      live ? ATK.Button({ variant: 'primary', children: 'Sign in with are.na', onClick: signIn }) : null,
+      live ? ATK.Button({ variant: 'primary', children: 'Sign in with Are.na', onClick: signIn }) : null,
       ATK.Button({ variant: live ? 'secondary' : 'primary', children: 'Use an access token', onClick: openConnect }),
     ].filter(Boolean)));
-    if (!live) content.push(h('p', { className: 'muted' }, '“Sign in with are.na” works on the published page.'));
+    if (!live) content.push(h('p', { className: 'muted' }, '“Sign in with Are.na” works on the published page.'));
     if (S.signInError) content.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
     content.push(h('p', null, onwards));
     return { content, action: null };
@@ -6709,9 +6748,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
 
   function screenArriving() {
     arriving = createArriving({ lines: [
-      'The ground is cold, and the year is nearly done.',
-      'The days are short, but the light is coming back.',
-      'Let’s look at what this year gave you.',
+      'The ground lies cold now, whilst the days are short and dark.',
+      'This is a time to look back, and understand what the year has given you.',
+      'Remember, the light is about to slowly return.',
     ] });
     loadYear();
     return { content: [arriving.element], action: continueAction() };
@@ -6739,15 +6778,15 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     addScatter();
     if (!auth.getUser() && S.fallback.status === 'idle') queueMicrotask(startFallback);
     const box = keep(createFreewrite({
-      value: S.back, label: 'What has brought you joy this year?', placeholder: 'Write freely. Nobody is marking this.',
-      prompts: NUDGES.back, shown: S.prompts.back, onShown: (n) => { S.prompts.back = n; }, onInput: (v) => { S.back = v; S.saved = false; },
+      value: S.back, label: 'What has brought you connection or joy this year?', placeholder: 'Write freely, whatever comes to mind. There’s no getting this wrong.',
+      prompts: NUDGES.back, shown: S.prompts.back, onShown: (n) => { S.prompts.back = n; }, onInput: (v) => { S.back = v; S.saved = false; persist(); },
     }));
     return { content: [
       h('div', { className: 'panel' }, [
         h('h2', null, 'Let’s look back at the year that’s closing'),
-        h('p', { className: 'lede' }, 'What has brought you joy this year, or felt generative, hopeful?'),
+        h('p', { className: 'lede' }, 'What has brought you connection or joy this year?'),
         box.element,
-        h('p', { className: 'muted' }, 'When you carry on, this writing is sent to an AI service to find three words in it. It isn’t saved.'),
+        h('p', { className: 'muted' }, 'When you carry on, this writing is sent to a robot oracle to find a few meaningful words in it.'),
       ]),
     ], action: continueAction() };
   }
@@ -6905,7 +6944,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       suggestions,
       status,
       failure,
-      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right. Change any that don’t. Carry them forward as a reminder of what matters to you.'),
+      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right to you. You can change them, if you want. Carry them forward as a reminder of what matters to you.'),
     ], action: continueAction() };
   }
 
@@ -6921,12 +6960,12 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     addAmbient();
     const box = keep(createFreewrite({
       value: S.ahead, label: 'What will good change look like?', placeholder: 'This is just for you. It won’t be posted.',
-      prompts: NUDGES.ahead, shown: S.prompts.ahead, onShown: (n) => { S.prompts.ahead = n; }, onInput: (v) => { S.ahead = v; S.saved = false; },
+      prompts: NUDGES.ahead, shown: S.prompts.ahead, onShown: (n) => { S.prompts.ahead = n; }, onInput: (v) => { S.ahead = v; S.saved = false; persist(); },
     }));
     return { content: [
       h('div', { className: 'panel' }, [
         h('h2', null, 'Think about the coming year'),
-        h('p', { className: 'lede' }, 'What will good change look like?'),
+        h('p', { className: 'lede' }, 'What will good change look like? What hopes do you hold?'),
         box.element,
         h('p', { className: 'muted' }, 'This never leaves your browser. You can save it at the end.'),
       ]),
@@ -7166,8 +7205,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     });
     const anyPicked = pool.some(isChosen);
 
-    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'A random handful from public channels on are.na.' : '')
-      : S.search.status === 'idle' ? 'Add words on the last screen to see images here.'
+    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'People saved and shared these images this year on Are.na.' : '')
+      : S.search.status === 'idle' ? 'Add three words on the last screen to see images here.'
       : '';
     let searchError = null;
     if (!signedIn && S.fallback.status === 'error') {
@@ -7182,7 +7221,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     const own = h('details', { className: 'own-image' }, [
       h('summary', null, 'Use a block or channel of your own'),
       h('div', { className: 'own-image__body' }, [
-        h('p', { className: 'muted' }, 'Paste an are.na image block, or a channel to draw an image from.'),
+        h('p', { className: 'muted' }, 'Paste a link to an Are.na image block or channel to use.'),
         sourceBox(),
         S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
         S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
@@ -7196,7 +7235,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     own.open = S.ownOpen || !!S.source || !!S.sourceError || S.search.status === 'error' || (!signedIn && S.fallback.status === 'error');
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
-    const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'What chimes with you in this moment?');
+    const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'Which image chimes with how you feel in this moment?');
     prompt.style.setProperty('--tiles', found.length);
 
     const content = [
@@ -7207,7 +7246,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
       !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
-      S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'view on are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
+      S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'View on Are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
       own,
     ].filter(Boolean);
     return { content, action: continueAction() };
@@ -7479,7 +7518,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       const n = Array.from(S.wish).length;
       counter.textContent = n >= LIMITS.wish * 0.8 ? `${n} of ${LIMITS.wish}` : '';
     };
-    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; count(); } });
+    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; persist(); count(); } });
     wish.maxLength = LIMITS.wish;
     wish.classList.add('freewrite__box');
     wish.setAttribute('aria-label', COPY.wishQuestion);
@@ -7487,7 +7526,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     // Set out like the other writing screens, so the question and the typing are the same size.
     return { content: [
       h('div', { className: 'panel' }, [
-        h('h2', null, 'Your wish'),
+        h('h2', null, 'Hope for the turning year'),
         h('p', { className: 'lede' }, COPY.wishQuestion),
         h('p', { className: 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
         h('div', { className: 'stack' }, [wish, counter]),
@@ -7652,7 +7691,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     ];
     return { content: [
       h('div', { className: 'panel' }, [
-        h('h2', null, p ? 'Sent out into the dark' : 'Yours to keep'),
+        h('h2', null, p ? 'You sent your hope out into the dark' : 'Yours to keep'),
         p ? ATK.StatusMessage({ tone: 'success', children: ` Your glimmers and your wish are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}, among everyone else’s.` }) : null,
         main.length ? h('div', { className: 'glimmers-tools post-actions' }, main) : null,
         h('p', null, 'Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.'),
@@ -7731,7 +7770,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       S.posted = { url: blockLinkFor(block), channelTitle: channel.title };
       S.sentWish = S.wish;
       S.saved = false;
-      S.wish = '';   // the wish lives in memory only until it is posted
+      S.wish = '';   // the wish is kept only until it is posted
+      persist();
     } catch (err) {
       console.error('arena-midwintering: post failed', err);
       S.postError = err instanceof PostError ? err.message : 'Something went wrong. Nothing was posted.';

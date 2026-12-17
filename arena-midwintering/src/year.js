@@ -74,7 +74,7 @@ export function yearStatus({ status, images = [], count = 0, capped = false }) {
   if (status === 'signed-out') return 'Sign in on the first screen to see your own year here.';
   if (status === 'error') return 'We couldn’t gather your images just now. You can carry on without them.';
   if (status !== 'done') return images.length ? `Gathering your year… ${images.length} images so far` : 'Gathering your year…';
-  if (!count) return 'No images added this year. That’s all right.';
+  if (!count) return 'No images added this year. Don’t worry, it’s OK to be quiet.';
   if (count === 1) return 'One image from your year.';
   return `${capped ? 'More than ' : ''}${count.toLocaleString('en-GB')} images from your year.`;
 }

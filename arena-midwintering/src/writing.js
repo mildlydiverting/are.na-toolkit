@@ -4,13 +4,15 @@ import { isDifficult } from './difficult.js';
 
 export const NUDGES = Object.freeze({
   back: [
-    'Pay attention to the images around you. What are they bringing to mind?',
+    'What everyday moments come to mind?',
+    'When did you feel calm or safety?',
     'Who were you with?',
     'Where were you?',
     'How did it feel?',
     'What could you see, hear, smell or taste?',
     'What were you doing?',
-    'What would you like more of?',
+    'What discoveries felt generative, or hopeful for you?',
+    'Pay attention to the images around you. What else are they bringing to mind?',
   ],
   ahead: [
     'What would be good change for you?',
@@ -25,7 +27,7 @@ export const NUDGES = Object.freeze({
 });
 
 // Follow-up prompts gather under the writing, one for each pause or Return, up to this many.
-export const MAX_PROMPTS = 5;
+export const MAX_PROMPTS = 9;
 export const promptsShown = (list, count) => list.slice(0, Math.min(Math.max(1, count), MAX_PROMPTS, list.length));
 
 export const wordCount = (text) => String(text ?? '').trim().split(/\s+/).filter(Boolean).length;

@@ -9,7 +9,7 @@ export const LIMITS = { wish: 500, title: 60 };
 // are.na shows who posted, so there is no name field. The source title and URL go on every block (Kim, 29 Nov).
 export const SOURCE_TITLE = 'midwintering (animated view)';
 export const COPY = {
-  wishQuestion: 'What are you wishing or hoping for as the year turns?',
+  wishQuestion: 'As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?',
   wishHint: 'Your wish will be posted with your glimmers.',
   wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',

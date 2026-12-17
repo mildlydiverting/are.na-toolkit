@@ -2,7 +2,7 @@
 
 Edit anything here, then tell me and I'll put it into the tool. Editing this file doesn't change the tool by itself.
 
-**How to mark up:** change the text directly, or add a note starting `KIM:` under a line. Delete lines you don't want. If a line has `{braces}`, that's a value the tool fills in (leave the braces as they are). Everything is a first draft except where noted.
+**How to mark up:** change the text directly, or add a note starting `KIM:` under a line. Delete lines you don’t want. If a line has `{braces}`, that's a value the tool fills in (leave the braces as they are). Everything is a first draft except where noted.
 
 **House rules:** British English, no exclamation marks, short sentences.
 
@@ -13,7 +13,7 @@ Edit anything here, then tell me and I'll put it into the tool. Editing this fil
 - Title: Midwintering
 - Lede: A gentle ritual for the turning year.
 - Intro: Find somewhere quiet, and a moment when you won’t be interrupted. It will take around ten minutes.
-- Privacy line: What you write as you think back over your year is sent anonymously to an EU-based AI service (Mistral, Cloudflare fallback) only to extract a few meaningful words to share back to you. It isn't associated with your name or Are.na account, nor is it used for model training. Your notes are stored locally until you close or reload the tab. You can choose to save them, and also choose to share a message back to are.na. Midwintering does not use analytics or cookies.
+- Privacy line: What you write as you think back over your year is sent anonymously to an EU-based AI service (Mistral, Cloudflare fallback) only to extract a few meaningful words to share back to you. It isn’t associated with your name or Are.na account, nor is it used for model training. Your notes are stored locally until you close the tab. You can choose to save them, and also choose to share a message back to are.na. Midwintering does not use analytics or cookies.
 - Main button (published page): Sign in with Are.na
 - Second button beside it (the main one on a local preview): Use an access token
 - Local preview only: “Sign in with Are.na” works on the published page.
@@ -38,7 +38,7 @@ Status line underneath (changes as it works):
 - Done: {n} images from your year.
 - Done, more than 10,000: More than {n} images from your year.
 - Done, just one: One image from your year.
-- Done, none: No images added this year. Don't worry, its OK to be quiet.
+- Done, none: No images added this year. Don’t worry, it's OK to be quiet.
 - Not signed in: Sign in on the first screen to see your own year here.
 - Error: We couldn’t gather your images just now. You can carry on without them.
 
@@ -49,7 +49,7 @@ Button (footer): Next →
 - Heading: Let’s look back at the year that’s closing
 - Question: What has brought you connection or joy this year?
 - Box label (for screen readers): What has brought you connection or joy this year?
-- Placeholder: Write freely, whatever comes to mind. There's no getting this wrong.
+- Placeholder: Write freely, whatever comes to mind. There’s no getting this wrong.
 - Note under the box: When you carry on, this writing is sent to a robot oracle to find a few meaningful words in it.
 
 Follow-up prompts gather under the box, one after each 10-second pause or press of Return, up to five:
@@ -75,7 +75,7 @@ Follow-up prompts gather under the box, one after each 10-second pause or press 
 - Writing too short: Write a little more, and the robot oracle will have something to work with.
 - Writing too long: That’s more than 4,000 characters. The robot oracle will only read the first 4,000 signs.
 - If it fails, we add: You can type three words of your own.
-- If there's nothing to work from: Type three words of your own.
+- If there’s nothing to work from: Type three words of your own.
 
 When the word service fails, one of these appears (followed by the line above):
 
@@ -174,7 +174,7 @@ Follow-up prompts (same behaviour as Looking back, up to five):
 ## 8. Your wish
 
 - Heading: Hope for the turning year
-- Question: As the year turns, what hope or wish to you want to share? What glimmers do you want to send out in the dark?
+- Question: As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?
 - Hint: Your wish will be posted with your glimmers.
 - Counter (appears near the limit): {n} of {limit}
 - Reassurance: Only this wish will be shared. Nothing else you’ve written goes on are.na.

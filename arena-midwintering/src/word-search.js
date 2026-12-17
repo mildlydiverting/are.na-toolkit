@@ -19,11 +19,11 @@ export const WORD_SEARCH = Object.freeze({
 });
 
 export const WORD_SEARCH_COPY = Object.freeze({
-  noWords: 'Add a word to search with.',
+  noWords: 'Add a word to suggest images.',
   notSingle: word => `“${word}” needs to be a single word.`,
   tooMany: `Use up to ${WORD_SEARCH.maxWords} words.`,
-  signedOut: 'Sign in with are.na to search for images.',
-  needsTier: 'Searching are.na needs a Premium or supporter account.',
+  signedOut: 'Sign in with Are.na to search for images.',
+  needsTier: 'Searching Are.na needs a premium account.',
   slowDown: FETCH_RATE_LIMIT_MESSAGE,
   failed: 'are.na search didn’t work just now. Try again in a moment.',
 });

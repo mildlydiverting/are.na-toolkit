@@ -35,7 +35,7 @@ describe('cleanReflection and reflectionProblem', () => {
     expect(reflectionProblem('   ' + 'a'.repeat(REFLECTION.min - 1) + '   ')).toBe('tooShort');
     expect(reflectionProblem('a'.repeat(REFLECTION.min))).toBe(null);
     expect(reflectionProblem('a'.repeat(REFLECTION.max))).toBe(null);
-    expect(reflectionProblem('a'.repeat(REFLECTION.max + 1))).toBe('tooLong');
+    expect(reflectionProblem('a'.repeat(REFLECTION.max + 1))).toBe(null);
   });
 });
 
@@ -80,11 +80,15 @@ describe('requestSteeringWords', () => {
     expect(init.credentials).toBe('omit');
     expect(init.headers.Authorization).toBeUndefined();
   });
-  it('sends nothing when the writing is too short or too long', async () => {
+  it('sends nothing when the writing is too short', async () => {
     const fetchImpl = fakeFetch();
     expect((await catchError(requestSteeringWords('too short', { fetchImpl }))).kind).toBe('tooShort');
-    expect((await catchError(requestSteeringWords('a'.repeat(5000), { fetchImpl }))).kind).toBe('tooLong');
     expect(fetchImpl.calls).toHaveLength(0);
+  });
+  it('sends only the first 4,000 characters of longer writing', async () => {
+    const fetchImpl = fakeFetch();
+    await requestSteeringWords('a'.repeat(4000) + 'b'.repeat(1000), { fetchImpl });
+    expect(JSON.parse(fetchImpl.calls[0].init.body).text).toBe('a'.repeat(4000));
   });
   it('needs an endpoint', async () => {
     expect((await catchError(requestSteeringWords(ENOUGH, { endpoint: '', fetchImpl: fakeFetch() }))).kind).toBe('notConfigured');

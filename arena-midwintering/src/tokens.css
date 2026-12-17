@@ -51,8 +51,7 @@
   --mw-star-fade: 4s;                 /* and each takes this long to arrive */
   --mw-breath-start: 5s;              /* sky first, then the breathing */
   --mw-breaths: 3;
-  --mw-breath-in: 4s;
-  --mw-breath-out: 6s;
+  --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
   --mw-word-step: 2s;                 /* between one word appearing and the next */
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;

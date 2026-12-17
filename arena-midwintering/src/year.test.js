@@ -78,6 +78,6 @@ describe('yearStatus', () => {
     expect(yearStatus({ status: 'loading' })).toBe('Gathering your year…');
     expect(yearStatus({ status: 'done', count: 1234 })).toBe('1,234 images from your year.');
     expect(yearStatus({ status: 'done', count: 10000, capped: true })).toBe('More than 10,000 images from your year.');
-    expect(yearStatus({ status: 'done', count: 0 })).toMatch('That’s all right');
+    expect(yearStatus({ status: 'done', count: 0 })).toMatch('it’s OK to be quiet');
   });
 });

@@ -65,11 +65,19 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
 
   function breathe(left) {
     if (!left) { breathText.textContent = ''; return showWords(0); }
+    // Four equal beats: in, hold, out, hold.
+    const beat = tokenMs('--mw-breath-beat', 3500);
     say('Breathe in…');
     later(() => {
-      say('…and out.');
-      later(() => breathe(left - 1), tokenMs('--mw-breath-out', 6000));
-    }, tokenMs('--mw-breath-in', 4000));
+      say('…hold…');
+      later(() => {
+        say('…and out.');
+        later(() => {
+          say('…and hold.');
+          later(() => breathe(left - 1), beat);
+        }, beat);
+      }, beat);
+    }, beat);
   }
 
   const count = Number(getComputedStyle(document.documentElement).getPropertyValue('--mw-breaths')) || 3;

@@ -6,9 +6,9 @@ describe('promptsShown', () => {
     expect(promptsShown(NUDGES.back, 0)).toEqual([NUDGES.back[0]]);
     expect(promptsShown(NUDGES.back, 3)).toEqual(NUDGES.back.slice(0, 3));
   });
-  it('stops at five', () => {
-    expect(MAX_PROMPTS).toBe(5);
-    expect(promptsShown(NUDGES.ahead, 99)).toHaveLength(5);
+  it('shows every prompt in the list', () => {
+    expect(MAX_PROMPTS).toBeGreaterThanOrEqual(NUDGES.back.length);
+    expect(promptsShown(NUDGES.back, 99)).toEqual(NUDGES.back);
   });
 });
 

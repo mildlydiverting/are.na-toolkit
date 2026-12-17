@@ -17,8 +17,8 @@
     colours:     [],      // [{ hex, proportion, role? }] ≤ 16, taken from the chosen image
     seed:        Math.floor(Math.random() * 1e9),
     prompts:     { back: 1, ahead: 1 },   // how many follow-up prompts each writing screen has shown
-    back:        '',      // Looking back: private, memory only (sent once to the word service)
-    ahead:       '',      // Coming year: private, never leaves the browser
+    back:        '',      // Looking back: private; kept in sessionStorage (first 4,000 characters sent once to the word service)
+    ahead:       '',      // Coming year: private, never leaves the browser; kept in sessionStorage
     saved:       false,   // the writing has been downloaded since it last changed
     words:       ['', '', ''],   // three words, from the writing or typed
     offered:     [],             // every word the service suggested; the ones not in a box are on offer
@@ -30,7 +30,7 @@
     ownOpen:     false,   // Your image: the "block or channel of your own" section is open
     starsSeen:   false,   // the breaths on Stars have been sat through
     visiting:    false,   // arrived by a bookmark link: just the glimmers, no ritual
-    wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
+    wish:        '',      // Wish and post: kept in sessionStorage until it is posted; never in the URL or localStorage
     format:      'gif',   // 'gif' or 'png'
     posting:     false,   // an upload is in progress
     postError:   null,
@@ -42,6 +42,11 @@
     year:        { status: 'idle', images: [], count: 0, capped: false },   // this year's images, for Arriving
     paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
+
+  // What they've written survives a reload, and goes when the tab closes.
+  const kept = loadNotes(sessionStorage);
+  S.back = kept.back; S.ahead = kept.ahead; S.wish = kept.wish;
+  const persist = () => saveNotes(sessionStorage, { back: S.back, ahead: S.ahead, wish: S.wish });
 
   const els = {
     header: document.getElementById('header'),
@@ -210,9 +215,9 @@
     const live = isRegisteredPage(location);
     const content = [
       h('h1', null, 'Midwintering'),
-      h('p', { className: 'lede' }, 'A small ritual for the turning year, made from your are.na.'),
-      h('p', null, 'It takes about ten minutes. Find somewhere quiet, and a moment when you won’t be interrupted.'),
-      h('p', { className: 'muted' }, 'What you write looking back goes to an AI service to find three words, and isn’t saved. Only the wish you choose to share is posted.'),
+      h('p', { className: 'lede' }, 'A gentle ritual for the turning year.'),
+      h('p', null, 'Find somewhere quiet, and a moment when you won’t be interrupted. It will take around ten minutes.'),
+      h('p', { className: 'muted' }, "What you write as you think back over your year is sent anonymously to an EU-based AI service (Mistral, Cloudflare fallback) only to extract a few meaningful words to share back to you. It isn’t associated with your name or Are.na account, nor is it used for model training. Your notes are stored locally until you close the tab. You can choose to save them, and also choose to share a message back to are.na. Midwintering does not use analytics or cookies."),
     ];
     // The way on sits where the person is working: sign-in choices first, then Begin in their place.
     if (user) content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
@@ -220,15 +225,15 @@
       content.push(h('div', { className: 'welcome-actions' }, ATK.Button({ variant: 'primary', children: 'Begin', onClick: advance })));
       return { content, action: null };
     }
-    const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Continue without are.na' });
+    const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Continue without Are.na' });
     onwards.classList.add('welcome-anon');
     // Show Arriving as open, then go: advance() needs the choice made first.
     onwards.addEventListener('click', (e) => { e.preventDefault(); S.route = 'anon'; render(); els.pane.querySelector('.welcome-actions button')?.focus(); });
     content.push(h('div', { className: 'welcome-actions' }, [
-      live ? ATK.Button({ variant: 'primary', children: 'Sign in with are.na', onClick: signIn }) : null,
+      live ? ATK.Button({ variant: 'primary', children: 'Sign in with Are.na', onClick: signIn }) : null,
       ATK.Button({ variant: live ? 'secondary' : 'primary', children: 'Use an access token', onClick: openConnect }),
     ].filter(Boolean)));
-    if (!live) content.push(h('p', { className: 'muted' }, '“Sign in with are.na” works on the published page.'));
+    if (!live) content.push(h('p', { className: 'muted' }, '“Sign in with Are.na” works on the published page.'));
     if (S.signInError) content.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
     content.push(h('p', null, onwards));
     return { content, action: null };
@@ -283,9 +288,9 @@
 
   function screenArriving() {
     arriving = createArriving({ lines: [
-      'The ground is cold, and the year is nearly done.',
-      'The days are short, but the light is coming back.',
-      'Let’s look at what this year gave you.',
+      'The ground lies cold now, whilst the days are short and dark.',
+      'This is a time to look back, and understand what the year has given you.',
+      'Remember, the light is about to slowly return.',
     ] });
     loadYear();
     return { content: [arriving.element], action: continueAction() };
@@ -313,15 +318,15 @@
     addScatter();
     if (!auth.getUser() && S.fallback.status === 'idle') queueMicrotask(startFallback);
     const box = keep(createFreewrite({
-      value: S.back, label: 'What has brought you joy this year?', placeholder: 'Write freely. Nobody is marking this.',
-      prompts: NUDGES.back, shown: S.prompts.back, onShown: (n) => { S.prompts.back = n; }, onInput: (v) => { S.back = v; S.saved = false; },
+      value: S.back, label: 'What has brought you connection or joy this year?', placeholder: 'Write freely, whatever comes to mind. There’s no getting this wrong.',
+      prompts: NUDGES.back, shown: S.prompts.back, onShown: (n) => { S.prompts.back = n; }, onInput: (v) => { S.back = v; S.saved = false; persist(); },
     }));
     return { content: [
       h('div', { className: 'panel' }, [
         h('h2', null, 'Let’s look back at the year that’s closing'),
-        h('p', { className: 'lede' }, 'What has brought you joy this year, or felt generative, hopeful?'),
+        h('p', { className: 'lede' }, 'What has brought you connection or joy this year?'),
         box.element,
-        h('p', { className: 'muted' }, 'When you carry on, this writing is sent to an AI service to find three words in it. It isn’t saved.'),
+        h('p', { className: 'muted' }, 'When you carry on, this writing is sent to a robot oracle to find a few meaningful words in it.'),
       ]),
     ], action: continueAction() };
   }
@@ -479,7 +484,7 @@
       suggestions,
       status,
       failure,
-      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right. Change any that don’t. Carry them forward as a reminder of what matters to you.'),
+      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right to you. You can change them, if you want. Carry them forward as a reminder of what matters to you.'),
     ], action: continueAction() };
   }
 
@@ -495,12 +500,12 @@
     addAmbient();
     const box = keep(createFreewrite({
       value: S.ahead, label: 'What will good change look like?', placeholder: 'This is just for you. It won’t be posted.',
-      prompts: NUDGES.ahead, shown: S.prompts.ahead, onShown: (n) => { S.prompts.ahead = n; }, onInput: (v) => { S.ahead = v; S.saved = false; },
+      prompts: NUDGES.ahead, shown: S.prompts.ahead, onShown: (n) => { S.prompts.ahead = n; }, onInput: (v) => { S.ahead = v; S.saved = false; persist(); },
     }));
     return { content: [
       h('div', { className: 'panel' }, [
         h('h2', null, 'Think about the coming year'),
-        h('p', { className: 'lede' }, 'What will good change look like?'),
+        h('p', { className: 'lede' }, 'What will good change look like? What hopes do you hold?'),
         box.element,
         h('p', { className: 'muted' }, 'This never leaves your browser. You can save it at the end.'),
       ]),
@@ -740,8 +745,8 @@
     });
     const anyPicked = pool.some(isChosen);
 
-    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'A random handful from public channels on are.na.' : '')
-      : S.search.status === 'idle' ? 'Add words on the last screen to see images here.'
+    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'People saved and shared these images this year on Are.na.' : '')
+      : S.search.status === 'idle' ? 'Add three words on the last screen to see images here.'
       : '';
     let searchError = null;
     if (!signedIn && S.fallback.status === 'error') {
@@ -756,7 +761,7 @@
     const own = h('details', { className: 'own-image' }, [
       h('summary', null, 'Use a block or channel of your own'),
       h('div', { className: 'own-image__body' }, [
-        h('p', { className: 'muted' }, 'Paste an are.na image block, or a channel to draw an image from.'),
+        h('p', { className: 'muted' }, 'Paste a link to an Are.na image block or channel to use.'),
         sourceBox(),
         S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
         S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
@@ -770,7 +775,7 @@
     own.open = S.ownOpen || !!S.source || !!S.sourceError || S.search.status === 'error' || (!signedIn && S.fallback.status === 'error');
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
-    const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'What chimes with you in this moment?');
+    const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'Which image chimes with how you feel in this moment?');
     prompt.style.setProperty('--tiles', found.length);
 
     const content = [
@@ -781,7 +786,7 @@
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
       !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
-      S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'view on are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
+      S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'View on Are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
       own,
     ].filter(Boolean);
     return { content, action: continueAction() };
@@ -1053,7 +1058,7 @@
       const n = Array.from(S.wish).length;
       counter.textContent = n >= LIMITS.wish * 0.8 ? `${n} of ${LIMITS.wish}` : '';
     };
-    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; count(); } });
+    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; persist(); count(); } });
     wish.maxLength = LIMITS.wish;
     wish.classList.add('freewrite__box');
     wish.setAttribute('aria-label', COPY.wishQuestion);
@@ -1061,7 +1066,7 @@
     // Set out like the other writing screens, so the question and the typing are the same size.
     return { content: [
       h('div', { className: 'panel' }, [
-        h('h2', null, 'Your wish'),
+        h('h2', null, 'Hope for the turning year'),
         h('p', { className: 'lede' }, COPY.wishQuestion),
         h('p', { className: 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
         h('div', { className: 'stack' }, [wish, counter]),
@@ -1226,7 +1231,7 @@
     ];
     return { content: [
       h('div', { className: 'panel' }, [
-        h('h2', null, p ? 'Sent out into the dark' : 'Yours to keep'),
+        h('h2', null, p ? 'You sent your hope out into the dark' : 'Yours to keep'),
         p ? ATK.StatusMessage({ tone: 'success', children: ` Your glimmers and your wish are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}, among everyone else’s.` }) : null,
         main.length ? h('div', { className: 'glimmers-tools post-actions' }, main) : null,
         h('p', null, 'Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.'),
@@ -1305,7 +1310,8 @@
       S.posted = { url: blockLinkFor(block), channelTitle: channel.title };
       S.sentWish = S.wish;
       S.saved = false;
-      S.wish = '';   // the wish lives in memory only until it is posted
+      S.wish = '';   // the wish is kept only until it is posted
+      persist();
     } catch (err) {
       console.error('arena-midwintering: post failed', err);
       S.postError = err instanceof PostError ? err.message : 'Something went wrong. Nothing was posted.';

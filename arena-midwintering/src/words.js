@@ -9,14 +9,14 @@ import { MIDWINTERING_CONFIG } from './config.js';
 export const REFLECTION = Object.freeze({ min: 30, max: 4000, count: 3, offered: 10, maxMessage: 200 });
 
 export const WORDS_COPY = Object.freeze({
-  tooShort: 'Write a little more, and the words will have something to work with.',
-  tooLong: `That’s more than ${REFLECTION.max.toLocaleString('en-GB')} characters. Try a shorter piece.`,
-  busy: 'A lot of words have been asked for just now. Wait a moment, then try again.',
-  notAllowed: 'This page can’t reach the word service.',
-  offline: 'The word service couldn’t be reached. It may be down, or your connection may be. Try again in a moment.',
-  unavailable: 'The word service is having trouble just now. Try again in a moment.',
-  unexpected: 'The word service sent back something unexpected. Try again.',
-  notConfigured: 'The word service hasn’t been set up on this page.',
+  tooShort: 'Write a little more, and the robot oracle will have something to work with.',
+  tooLong: `That’s more than ${REFLECTION.max.toLocaleString('en-GB')} characters. The robot oracle will only read the first ${REFLECTION.max.toLocaleString('en-GB')} signs.`,
+  busy: 'A lot of words are being shared, and the robot oracle is overwhelmed. Wait a moment, then try again.',
+  notAllowed: 'This page can’t reach the robot oracle. Perhaps you have offended it.',
+  offline: 'The robot oracle couldn’t be reached. It may be down, or your connection may be. Try again in a moment.',
+  unavailable: 'The robot oracle is having trouble just now. Try again in a moment.',
+  unexpected: 'The robot oracle sent back something unexpected. Try again.',
+  notConfigured: 'The robot oracle hasn’t been set up on this page.',
 });
 
 export class WordsError extends Error {
@@ -36,11 +36,10 @@ export function cleanReflection(text) {
   return String(text ?? '').replace(/\r\n?/g, '\n').trim();
 }
 
-// null if the writing can be sent, otherwise 'tooShort' or 'tooLong'. Lengths count as the Worker counts (string length).
+// null if the writing can be sent, otherwise 'tooShort'. Longer writing is fine: only the first REFLECTION.max characters are sent.
 export function reflectionProblem(text) {
   const t = cleanReflection(text);
   if (t.length < REFLECTION.min) return 'tooShort';
-  if (t.length > REFLECTION.max) return 'tooLong';
   return null;
 }
 
@@ -70,7 +69,7 @@ export function parseWordsResponse(status, body) {
 }
 
 // Sends the writing to the Worker and resolves to three words. An AbortError (signal) is passed on untouched.
-// Nothing is sent if the writing is too short or too long.
+// Nothing is sent if the writing is too short; longer writing is cut to the first REFLECTION.max characters.
 export async function requestSteeringWords(text, {
   endpoint = MIDWINTERING_CONFIG.wordsEndpoint,
   fetchImpl = (...a) => globalThis.fetch(...a),
@@ -85,7 +84,7 @@ export async function requestSteeringWords(text, {
     res = await fetchImpl(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ text: cleanReflection(text), count: REFLECTION.offered }),
+      body: JSON.stringify({ text: cleanReflection(text).slice(0, REFLECTION.max), count: REFLECTION.offered }),
       signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
