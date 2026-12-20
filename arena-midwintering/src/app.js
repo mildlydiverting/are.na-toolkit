@@ -216,8 +216,8 @@
     const content = [
       h('h1', null, 'Midwintering'),
       h('p', { className: 'lede' }, 'A gentle ritual for the turning year.'),
-      h('p', null, 'Find somewhere quiet, and a moment when you won’t be interrupted. It will take around ten minutes.'),
-      h('p', { className: 'muted' }, "What you write as you think back over your year is sent anonymously to an EU-based AI service (Mistral, Cloudflare fallback) only to extract a few meaningful words to share back to you. It isn’t associated with your name or Are.na account, nor is it used for model training. Your notes are stored locally until you close the tab. You can choose to save them, and also choose to share a message back to are.na. Midwintering does not use analytics or cookies."),
+      h('p', null, 'Find somewhere quiet, and around ten minutes when you won’t be interrupted.'),
+      h('p', { className: 'muted' }, ['Some of what you write is sent to an AI service to find a few words for you. It isn’t linked to your name or Are.na account. Your notes stay in this tab. More in ', h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.']),
     ];
     // The way on sits where the person is working: sign-in choices first, then Begin in their place.
     if (user) content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
@@ -289,8 +289,8 @@
   function screenArriving() {
     arriving = createArriving({ lines: [
       'The ground lies cold now, whilst the days are short and dark.',
-      'This is a time to look back, and understand what the year has given you.',
-      'Remember, the light is about to slowly return.',
+      'This is a time to look back, and understand what the year has shown you.',
+      'Remember, the light is slowly returning…',
     ] });
     loadYear();
     return { content: [arriving.element], action: continueAction() };
@@ -974,6 +974,7 @@
       blockUrl: block.blockUrl,
       label: glimmersLabel(block),
       paused: S.paused,
+      staged: !S.starsSeen && !fullView && !S.visiting,   // the first time: blank, then the sky arrives with the breaths
       entrance: { spread: tokenMs('--mw-star-spread', 8000) / 1000, fade: tokenMs('--mw-star-fade', 4000) / 1000 },
       credit: fullView ? 'always' : 'fullscreen',
       backdrop,
@@ -1013,6 +1014,7 @@
       words: S.words.map(w => w.trim()).filter(Boolean),
       phrases: phrasesFrom(S.back, 3),
       done: S.starsSeen,
+      onStage: (what) => { if (what === 'background') player.revealBackdrop(tokenMs('--mw-breath-beat', 3500) / 1000); else player.startStars(); },
       onDone: () => { S.starsSeen = true; if (onScreen('stars')) setPrimary(continueAction()); },
     }));
     content.push(ritual.element);
@@ -1224,7 +1226,8 @@
 
     // The credit sits in About. The toolkit footer's note takes more than a string.
     const about = [
-      'Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.',
+      'Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you share is posted. We use no analytics. ',
+      h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.',
       h('br'), h('br'),
       'Some of the questions here are adapted, with thanks, from ', extLink('https://yearcompass.com/gb', 'YearCompass'),
       ', a free booklet for reflecting on your year and planning the next. Do try the whole thing.',

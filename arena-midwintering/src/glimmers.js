@@ -11,8 +11,9 @@ import { driftField, starAt, entranceAlpha, DRIFT } from './drift.js';
 import { ASTERISK_PATH_D, drawChrome } from '../../shared/colour/stars.js';
 
 // entrance: { spread, fade } in seconds, to have the stars arrive softly on screen (files are never affected).
+// staged: start with the background and the stars both held back, until revealBackdrop(seconds) and startStars() are called.
 // credit: 'always', or 'fullscreen' when the page shows its own credit link and the canvas needn't.
-export function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always', backdrop = 'plain' }) {
+export function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always', backdrop = 'plain', staged = false }) {
   const frame = document.createElement('div');
   frame.className = 'glimmers-frame';
   const canvas = document.createElement('canvas');
@@ -40,6 +41,10 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
   let font;                  // the UI font, for the credit drawn on the canvas
   let arrived = 0;           // seconds of the entrance so far
   let entering = !!entrance && !paused;
+  const hold = staged && !paused;   // held back until asked
+  let starsOn = !hold;              // the entrance clock runs once this is true
+  let backdropAlpha = hold ? 0 : 1; // how much of the background shows
+  let backdropFade = 0;             // seconds the background takes to come up, once asked
   let kind = backdrop, image = null, look = {};   // the background, screen only
 
   function readTheme() {
@@ -65,7 +70,12 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
   function paint(g, w, hh, list, tt, { fading = false, marked = true, scenery = false } = {}) {
     g.fillStyle = theme.bg;
     g.fillRect(0, 0, w, hh);
-    if (scenery) paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look });
+    if (scenery) {
+      g.save();
+      g.globalAlpha = backdropAlpha;
+      paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look });
+      g.restore();
+    }
     const opts = { width: w, height: hh, T: DRIFT.T };
     for (const [i, s] of list.entries()) {
       const p = starAt(s, tt, opts);
@@ -100,7 +110,8 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
     if (!playing || document.hidden) return;
     const step = Math.min(0.1, (now - last) / 1000);
     t = (t + step) % DRIFT.T;
-    if (entering) { arrived += step; entering = arrived < entrance.spread + entrance.fade; }
+    if (entering && starsOn) { arrived += step; entering = arrived < entrance.spread + entrance.fade; }
+    if (backdropFade && backdropAlpha < 1) backdropAlpha = Math.min(1, backdropAlpha + step / backdropFade);
     last = now;
     draw();
     raf = requestAnimationFrame(frameLoop);
@@ -180,6 +191,9 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
     },
     play()  { this.setPlaying(true); },
     pause() { this.setPlaying(false); },
+    // Staged entrance: bring the background up over `seconds`, and set the stars arriving.
+    revealBackdrop(seconds = 3) { backdropFade = Math.max(0.01, seconds); },
+    startStars() { starsOn = true; },
     setBackdrop(next) { kind = next; draw(); },
     setImage(img) { image = img; draw(); },
     setSeed(n) {

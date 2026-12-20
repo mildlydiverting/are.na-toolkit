@@ -40,7 +40,7 @@ body {
   height: 100vh;
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   grid-template-columns: minmax(0, 1fr);
 }
 .stage__main {
@@ -67,18 +67,25 @@ body {
 
 .step-pane h1 {
   margin: 0;
-  font: var(--mw-title);
+  font: var(--mw-size-xxl);
+  font-weight: var(--mw-bold);
   letter-spacing: -0.01em;
   color: var(--text-heading);
   text-wrap: balance;
 }
-.step-pane > h2 {
+.step-pane h2 {
   margin: 0;
-  font: var(--text-ui-strong);
+  font: var(--mw-size-l);
+  font-weight: var(--mw-bold);
   color: var(--text-heading);
 }
+.step-pane h3 { font: var(--mw-size-m); font-weight: var(--mw-bold); }
 .step-pane > p { margin: 0; }
-.step-pane .lede { max-width: 34em; font: var(--mw-lede); }
+/* Text sizes by role: reading text m, questions and ledes l, notes and small print s. */
+.step-pane p { font: var(--mw-size-m); }
+.step-pane .lede { max-width: 34em; font: var(--mw-size-l); }
+.step-pane .muted a, .step-pane .reassure a { color: var(--text-secondary); }
+.step-pane .muted, .step-pane .reassure, .step-pane .words__status, .step-pane .wish-counter { font: var(--mw-size-s); }
 
 /* Bottom bar: Back, the dots and the way on, together in the middle. It has its own row, so nothing covers it.
    The outer columns are equal, so the dots stay centred when one side is empty. */
@@ -195,7 +202,7 @@ body {
   .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
   .flow-bar__back, .flow-bar__next { top: 0; }   /* the dots have their own row here */
-  .step-pane h1 { font: var(--mw-title-small); }
+  .step-pane h1 { font: var(--mw-size-xl); font-weight: var(--mw-bold); }
 }
 
 /* Welcome */
@@ -238,22 +245,26 @@ body {
   .arrive__tile { animation: none; opacity: var(--mw-tile-still); }
 }
 
+/* A quiet line under the bar, on every screen. */
+.mw-foot { padding: 0 var(--space-3) calc(var(--space-1) + env(safe-area-inset-bottom)); text-align: center; font: var(--mw-size-s); }
+.mw-foot a { color: var(--text-muted); }
+.is-full-view .mw-foot { display: none; }
+
 /* Writing. Content sits on the plain page colour, above any background stars. */
 .panel { position: relative; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--surface-page); }
 .panel > h2, .panel > p { margin: 0; }
 .freewrite { display: flex; flex-direction: column; gap: var(--space-2); }
-.freewrite__box { width: 100%; font: var(--mw-body); resize: vertical; }
+.freewrite__box { width: 100%; font: var(--mw-size-m); line-height: var(--mw-body-leading); resize: vertical; }
 /* Follow-up prompts gather under the box: the newest largest, the earlier ones quieter above it. */
 .freewrite__prompts { display: flex; flex-direction: column; gap: var(--space-1); min-height: 1.5em; margin: 0; padding: 0; list-style: none; }
-.freewrite__prompt { font: var(--mw-prompt-earlier); color: var(--text-secondary); animation: screen-fade var(--mw-line-fade) ease backwards; }
-.freewrite__prompt:last-child { font: var(--mw-prompt); color: var(--text-heading); }
+.freewrite__prompt { font: var(--mw-size-m); color: var(--text-muted); animation: screen-fade var(--mw-line-fade) ease backwards; }
+.freewrite__prompt:last-child { color: var(--text-heading); }
 
 /* The writing screens' sections arrive one after another. */
 .panel > * { animation: screen-fade var(--mw-section-fade) ease backwards; }
 .panel > :nth-child(2) { animation-delay: var(--mw-section-gap); }
 .panel > :nth-child(3) { animation-delay: calc(var(--mw-section-gap) * 2); }
 .panel > :nth-child(4) { animation-delay: calc(var(--mw-section-gap) * 3); }
-.step-pane .panel > .lede { font: var(--mw-question); }
 .panel > p { line-height: var(--mw-body-leading); }
 /* The scatter behind Looking back: the panel sits over it on plain page colour. */
 .arrive__scatter--behind { position: absolute; }
@@ -266,7 +277,7 @@ body {
 .words .atk-input.word {
   width: var(--mw-word-width);
   height: auto;
-  font: var(--mw-word);
+  font: var(--mw-size-xl);
   text-align: center;
   background: transparent;
   border: 0;
@@ -281,7 +292,7 @@ body {
 .words__status { min-height: 1.5em; }
 
 /* Your image */
-.chosen-words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-lede); }
+.chosen-words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-size-l); }
 .chosen-words.is-arriving { animation: float-up var(--mw-float) cubic-bezier(0.3, 0.1, 0.2, 1) backwards; }
 @keyframes float-up { from { transform: translateY(30vh); } }
 .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--mw-image-tile), 1fr)); gap: var(--space-2); }
@@ -324,14 +335,14 @@ body {
 .ritual { position: absolute; top: 0; left: 0; right: 0; bottom: var(--mw-foot-room); display: grid; place-items: center; padding: var(--space-3); text-align: center; pointer-events: none; }
 .ritual__block { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(34em, 100%); color: var(--text-heading); opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__block.is-on { opacity: 1; }
-.ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-question); }
+.ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-size-l); }
 /* The backing sits behind each line of text only, so the sky shows everywhere else. */
 .ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); background: color-mix(in srgb, var(--surface-page) 86%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .ritual__block span:empty { padding: 0; }
 .ritual__words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
 .ritual__words span { opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__words span.is-on { opacity: 1; }
-.ritual__block .ritual__phrase { font: italic var(--mw-lede); opacity: 0; transition: opacity var(--mw-phrase-fade) ease; }
+.ritual__block .ritual__phrase { font: italic var(--mw-size-l); opacity: 0; transition: opacity var(--mw-phrase-fade) ease; }
 .ritual__block .ritual__phrase.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .ritual__block, .ritual__words span, .ritual__block .ritual__phrase { transition: none; }

@@ -1,14 +1,17 @@
 // stars-ritual.js: what floats over the glimmers on the Stars screen, as one block: a few slow breaths, then
 // the three words one after another, then phrases from the person's own writing, then the closing prompt.
 //
-//   createStarsRitual({ words, phrases, done, onDone }) → { element, destroy() }
+//   createStarsRitual({ words, phrases, done, onDone, onStage }) → { element, destroy() }
+//
+// onStage('background') and onStage('stars') are called during the first breath, so the sky can arrive with it:
+// breathe in (blank screen), hold (background fades in), out (stars begin), hold. Then the breaths repeat.
 //
 // done: they have sat through it before, so show the words and the prompt at once. Timings are in tokens.css.
 import { tokenMs } from './freewrite.js';
 
 export const CARRY_PROMPT = 'As the year turns, what would you like to carry with you?';
 
-export function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) {
+export function createStarsRitual({ words, phrases, done = false, onDone = () => {}, onStage = () => {} }) {
   const element = document.createElement('div');
   element.className = 'ritual';
   const block = document.createElement('div');
@@ -63,18 +66,20 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
     later(() => showWords(at + 1), tokenMs('--mw-word-step', 2000));
   }
 
-  function breathe(left) {
+  // Four equal beats: in, hold, out, hold. The first time round, the sky arrives with the hold and the out.
+  function breathe(left, first = true) {
     if (!left) { breathText.textContent = ''; return showWords(0); }
-    // Four equal beats: in, hold, out, hold.
     const beat = tokenMs('--mw-breath-beat', 3500);
     say('Breathe in…');
     later(() => {
       say('…hold…');
+      if (first) onStage('background');
       later(() => {
         say('…and out.');
+        if (first) onStage('stars');
         later(() => {
           say('…and hold.');
-          later(() => breathe(left - 1), beat);
+          later(() => breathe(left - 1, false), beat);
         }, beat);
       }, beat);
     }, beat);
@@ -84,6 +89,7 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
   // Seen it, or prefers no motion: nothing to wait for.
   if (done || still) {
     spans.forEach(s => s.classList.add('is-on'));
+    onStage('background'); onStage('stars');
     queueMicrotask(finish);
   } else later(() => breathe(count), tokenMs('--mw-breath-start', 5000));   // let the stars arrive first
 

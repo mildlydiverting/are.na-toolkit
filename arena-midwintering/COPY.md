@@ -12,8 +12,8 @@ Edit anything here, then tell me and I'll put it into the tool. Editing this fil
 
 - Title: Midwintering
 - Lede: A gentle ritual for the turning year.
-- Intro: Find somewhere quiet, and a moment when you won’t be interrupted. It will take around ten minutes.
-- Privacy line: What you write as you think back over your year is sent anonymously to an EU-based AI service (Mistral, Cloudflare fallback) only to extract a few meaningful words to share back to you. It isn’t associated with your name or Are.na account, nor is it used for model training. Your notes are stored locally until you close the tab. You can choose to save them, and also choose to share a message back to are.na. Midwintering does not use analytics or cookies.
+- Intro: Find somewhere quiet, and around ten minutes when you won’t be interrupted.
+- Privacy line: Some of what you write is sent to an AI service to find a few words for you. It isn’t linked to your name or Are.na account. Your notes stay in this tab. More in About and privacy (a link, opens a new tab).
 - Main button (published page): Sign in with Are.na
 - Second button beside it (the main one on a local preview): Use an access token
 - Local preview only: “Sign in with Are.na” works on the published page.
@@ -28,8 +28,8 @@ Edit anything here, then tell me and I'll put it into the tool. Editing this fil
 Three lines appear one at a time:
 
 1. The ground lies cold now, whilst the days are short and dark.
-2. This is a time to look back, and understand what the year has given you.
-3. Remember, the light is about to slowly return.
+2. This is a time to look back, and understand what the year has shown you.
+3. Remember, the light is slowly returning…
 
 Status line underneath (changes as it works):
 
@@ -141,7 +141,7 @@ Search problems:
 What happens in the middle, in order:
 
 1. The stars arrive softly.
-2. Three slow breaths: Breathe in… / … / …and out.
+2. From a blank screen, four beats of 3.5 seconds, three times round: Breathe in… / …hold… / …and out. / …and hold. The first time round, the background fades in on the hold and the stars begin on the out, and both carry on after that.
 3. Your three words, one after another.
 4. Up to three phrases from your own writing, each drifting in and out once.
 5. The closing question: As the year turns, what would you like to carry with you?
@@ -224,8 +224,7 @@ While sending:
 - Text: Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.
 - The link itself, with a copy icon (screen readers: Copy your link)
 - Text links: Watch full screen, Download PNG, Download GIF, Save your notes (PDF), Save your notes (text)
-- In About: Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.
-  - KIM: this is now wrong, because Looking back goes to the AI word service. Suggested: Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Neither is stored, and we use no analytics. Only the wish you share is posted.
+- In About: Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you share is posted. We use no analytics. About and privacy (a link).
 - In About: Some of the questions here are adapted, with thanks, from YearCompass (https://yearcompass.com/gb), a free booklet for reflecting on your year and planning the next. Do try the whole thing.
 
 Pop-ups here: Link copied. / Couldn’t copy it. The link is in your address bar. / Couldn’t make the image. Try again. / GIF saved ({n} MB). / Couldn’t make the GIF. The PNG still works.
@@ -289,6 +288,31 @@ These go on the block itself, so people see them on are.na.
 ## The saved writing file (Markdown)
 
 Headings: Midwintering, {date} / Looking back / Your words / The coming year / Your wish
+
+## 13. About and privacy (a separate page)
+
+Linked from a line in the footer on every screen, from the Welcome privacy text, and from the About note on Sent. It opens in a new tab, so nothing you’ve written is lost.
+
+- Footer link: About and privacy
+- Welcome privacy line (replaces the long one): Some of what you write is sent to an AI service to find a few words for you. It isn’t linked to your name or Are.na account. Your notes stay in this tab. More in [About and privacy].
+- Page title: About and privacy
+- Back link: ← Back to Midwintering
+
+### About
+
+- Midwintering is a small ritual for the turning year, made from your Are.na. You look back, find three words, choose an image, think ahead, and, if you like, share one wish with everyone else’s glimmers.
+- It is part of Are.na Tools and Toys, built on the Are.na API by Kim Plowright. Not affiliated with or endorsed by Are.na.
+- Some of the questions are adapted, with thanks, from YearCompass, a free booklet for reflecting on your year and planning the next. Do try the whole thing.
+- Vibe-coded: built with an AI assistant. It works for me and is tested, but try it on something unimportant first. Source is on GitHub under the MIT licence. Found a bug? Let me know in GitHub issues. Be kind, I am a gentle soul.
+
+### Privacy
+
+- What is sent to an AI service: what you write in Looking back (the first 4,000 characters), once, to find a few meaningful words. It goes to an EU-based AI service (Mistral, with Cloudflare as a fallback). It isn’t linked to your name or Are.na account, and it isn’t used for model training.
+- What stays in your browser: everything you write, including Coming year and your wish. It is kept in this tab, and goes when you close it. You can save it as a PDF or text file at the end.
+- What is read from Are.na: your images from this year, and images found by your three words. Signed out, it reads a few public channels instead.
+- What is posted to Are.na: only the wish and glimmers you choose to send, from your account, and only when you press the button. Nothing else you’ve written goes with it.
+- Analytics and cookies: none.
+- KIM: please check three things I can’t see from the code: where the sign-in token is kept after “Sign in with Are.na”, what the word service keeps (if anything) in its logs, and the Cloudflare/Mistral training claim. I’ve used your wording from the Welcome screen.
 
 ---
 

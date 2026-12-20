@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About and privacy: Midwintering</title>
+<meta name="description" content="About Midwintering, and what happens to what you write.">
+<!-- Source for the words: COPY.md, section 13. Built by build.js into dist/arena-midwintering-about.html. -->
+<!-- @include shared/ui/tokens.css -->
+<!-- @include shared/ui/bundle.css -->
+<!-- @include ./tokens.css -->
+<!-- @include ./styles.css -->
+<style>
+  .about { max-width: 38em; margin: 0 auto; padding: var(--space-4) var(--space-3) var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
+  .about h1 { margin: 0; font: var(--mw-size-xl); font-weight: var(--mw-bold); color: var(--text-heading); }
+  .about h2 { margin: var(--space-4) 0 0; font: var(--mw-size-l); font-weight: var(--mw-bold); color: var(--text-heading); }
+  .about p, .about li { font: var(--mw-size-m); }
+  .about p { margin: 0; }
+  .about ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--space-2); }
+  .about a { color: var(--text-heading); }
+</style>
+</head>
+<body>
+  <header class="midwintering-header" id="header"></header>
+  <main class="about">
+    <p><a href="arena-midwintering.html">← Back to Midwintering</a></p>
+    <h1>About and privacy</h1>
+
+    <h2>About</h2>
+    <p>Midwintering is a small ritual for the turning year, made from your Are.na. You look back, find three words, choose an image, think ahead, and, if you like, share one wish with everyone else’s glimmers.</p>
+    <p>It is part of <a href="index.html">Are.na Tools and Toys</a>, built on the <a href="https://www.are.na/developers" target="_blank" rel="noopener">Are.na API</a> by <a href="https://www.mildlydiverting.com" target="_blank" rel="noopener">Kim Plowright</a>. Not affiliated with or endorsed by <a href="https://www.are.na" target="_blank" rel="noopener">Are.na</a>.</p>
+    <p>Some of the questions are adapted, with thanks, from <a href="https://yearcompass.com/gb" target="_blank" rel="noopener">YearCompass</a>, a free booklet for reflecting on your year and planning the next. Do try the whole thing.</p>
+    <p><em>Vibe-coded.</em> Built with an AI assistant. It works for me and is tested, but try it on something unimportant first. Source is on <a href="https://github.com/mildlydiverting/are.na-toolkit" target="_blank" rel="noopener">GitHub</a> under the <a href="https://github.com/mildlydiverting/are.na-toolkit/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>. Found a bug? Let me know in <a href="https://github.com/mildlydiverting/are.na-toolkit/issues" target="_blank" rel="noopener">GitHub issues</a>. Be kind, I am a gentle soul.</p>
+
+    <h2>Privacy</h2>
+    <ul>
+      <li><strong>Sent to an AI service.</strong> What you write in Looking back (the first 4,000 characters), once, to find a few meaningful words. It goes to an EU-based AI service (Mistral, with Cloudflare as a fallback). It isn’t linked to your name or Are.na account, and it isn’t used for model training.</li>
+      <li><strong>Kept in your browser.</strong> Everything you write, including Coming year and your wish. It is kept in this tab, and goes when you close it. You can save it as a PDF or text file at the end.</li>
+      <li><strong>Read from Are.na.</strong> Your images from this year, and images found by your three words. Signed out, it reads a few public channels instead.</li>
+      <li><strong>Posted to Are.na.</strong> Only the wish and glimmers you choose to send, from your account, and only when you press the button. Nothing else you’ve written goes with it.</li>
+      <li><strong>Analytics and cookies.</strong> None.</li>
+    </ul>
+  </main>
+  <!-- @include shared/ui/bundle.js -->
+  <script>
+    (function () {
+      const ATK = window.ArenaToolkit;
+      document.getElementById('header').append(ATK._el('span', null, ''), ATK.ThemeChooser());
+    })();
+  </script>
+</body>
+</html>

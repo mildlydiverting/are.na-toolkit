@@ -1498,9 +1498,13 @@
    Change the feel of the experience here; styles.css only refers to these. */
 :root {
   --mw-column: 760px;                 /* width of the screen's content */
-  --mw-title: 700 44px/52px var(--font-sans);
-  --mw-title-small: 700 34px/40px var(--font-sans);
-  --mw-lede: 400 20px/30px var(--font-sans);
+  /* Type sizes: the only sizes in the piece. Everything below refers to these. */
+  --mw-size-s:   400 14.4px/22px var(--font-sans);   /* small print, notes, controls */
+  --mw-size-m:   400 18px/28px var(--font-sans);     /* reading text, what they type, follow-up prompts */
+  --mw-size-l:   400 22px/32px var(--font-sans);     /* questions, headings, the words on Stars */
+  --mw-size-xl:  400 30px/40px var(--font-sans);     /* your three words, the small screen title */
+  --mw-size-xxl: 400 44px/52px var(--font-sans);     /* the screen title */
+  --mw-bold: 700;                                    /* put in front of a size: font-weight only */
   --mw-dot-target: 24px;              /* the clickable area round each stepper dot */
   --mw-bar-lift: 6.5px;               /* raises Back and Next so the foot of their text sits level with the foot of the dots */
   --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
@@ -1519,18 +1523,13 @@
   --mw-tile-still: 0.55;              /* how solid an image is when nothing moves (reduced motion) */
 
   /* Writing screens */
-  --mw-body: 400 20px/34px var(--font-sans);        /* what they type */
   --mw-body-leading: 1.7;
-  --mw-question: 400 24px/36px var(--font-sans);
-  --mw-prompt: 400 22px/32px var(--font-sans);      /* the newest follow-up prompt */
-  --mw-prompt-earlier: 400 17px/26px var(--font-sans);
   --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
   --mw-section-fade: 1.4s;
   --mw-section-gap: 0.9s;             /* between one section arriving and the next */
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
 
   /* Your words and Your image */
-  --mw-word: 400 30px/40px var(--font-sans);
   --mw-word-width: 7em;
   --mw-word-pop: 1.2s;
   --mw-word-gap: 0.5s;
@@ -1545,7 +1544,7 @@
   /* Stars */
   --mw-star-spread: 8s;               /* the stars start appearing over this long */
   --mw-star-fade: 4s;                 /* and each takes this long to arrive */
-  --mw-breath-start: 5s;              /* sky first, then the breathing */
+  --mw-breath-start: 1.5s;            /* a blank screen, then the first breath */
   --mw-breaths: 3;
   --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
   --mw-word-step: 2s;                 /* between one word appearing and the next */
@@ -1606,7 +1605,7 @@ body {
   height: 100vh;
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   grid-template-columns: minmax(0, 1fr);
 }
 .stage__main {
@@ -1633,18 +1632,25 @@ body {
 
 .step-pane h1 {
   margin: 0;
-  font: var(--mw-title);
+  font: var(--mw-size-xxl);
+  font-weight: var(--mw-bold);
   letter-spacing: -0.01em;
   color: var(--text-heading);
   text-wrap: balance;
 }
-.step-pane > h2 {
+.step-pane h2 {
   margin: 0;
-  font: var(--text-ui-strong);
+  font: var(--mw-size-l);
+  font-weight: var(--mw-bold);
   color: var(--text-heading);
 }
+.step-pane h3 { font: var(--mw-size-m); font-weight: var(--mw-bold); }
 .step-pane > p { margin: 0; }
-.step-pane .lede { max-width: 34em; font: var(--mw-lede); }
+/* Text sizes by role: reading text m, questions and ledes l, notes and small print s. */
+.step-pane p { font: var(--mw-size-m); }
+.step-pane .lede { max-width: 34em; font: var(--mw-size-l); }
+.step-pane .muted a, .step-pane .reassure a { color: var(--text-secondary); }
+.step-pane .muted, .step-pane .reassure, .step-pane .words__status, .step-pane .wish-counter { font: var(--mw-size-s); }
 
 /* Bottom bar: Back, the dots and the way on, together in the middle. It has its own row, so nothing covers it.
    The outer columns are equal, so the dots stay centred when one side is empty. */
@@ -1761,7 +1767,7 @@ body {
   .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
   .flow-bar__back, .flow-bar__next { top: 0; }   /* the dots have their own row here */
-  .step-pane h1 { font: var(--mw-title-small); }
+  .step-pane h1 { font: var(--mw-size-xl); font-weight: var(--mw-bold); }
 }
 
 /* Welcome */
@@ -1804,22 +1810,26 @@ body {
   .arrive__tile { animation: none; opacity: var(--mw-tile-still); }
 }
 
+/* A quiet line under the bar, on every screen. */
+.mw-foot { padding: 0 var(--space-3) calc(var(--space-1) + env(safe-area-inset-bottom)); text-align: center; font: var(--mw-size-s); }
+.mw-foot a { color: var(--text-muted); }
+.is-full-view .mw-foot { display: none; }
+
 /* Writing. Content sits on the plain page colour, above any background stars. */
 .panel { position: relative; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--surface-page); }
 .panel > h2, .panel > p { margin: 0; }
 .freewrite { display: flex; flex-direction: column; gap: var(--space-2); }
-.freewrite__box { width: 100%; font: var(--mw-body); resize: vertical; }
+.freewrite__box { width: 100%; font: var(--mw-size-m); line-height: var(--mw-body-leading); resize: vertical; }
 /* Follow-up prompts gather under the box: the newest largest, the earlier ones quieter above it. */
 .freewrite__prompts { display: flex; flex-direction: column; gap: var(--space-1); min-height: 1.5em; margin: 0; padding: 0; list-style: none; }
-.freewrite__prompt { font: var(--mw-prompt-earlier); color: var(--text-secondary); animation: screen-fade var(--mw-line-fade) ease backwards; }
-.freewrite__prompt:last-child { font: var(--mw-prompt); color: var(--text-heading); }
+.freewrite__prompt { font: var(--mw-size-m); color: var(--text-muted); animation: screen-fade var(--mw-line-fade) ease backwards; }
+.freewrite__prompt:last-child { color: var(--text-heading); }
 
 /* The writing screens' sections arrive one after another. */
 .panel > * { animation: screen-fade var(--mw-section-fade) ease backwards; }
 .panel > :nth-child(2) { animation-delay: var(--mw-section-gap); }
 .panel > :nth-child(3) { animation-delay: calc(var(--mw-section-gap) * 2); }
 .panel > :nth-child(4) { animation-delay: calc(var(--mw-section-gap) * 3); }
-.step-pane .panel > .lede { font: var(--mw-question); }
 .panel > p { line-height: var(--mw-body-leading); }
 /* The scatter behind Looking back: the panel sits over it on plain page colour. */
 .arrive__scatter--behind { position: absolute; }
@@ -1832,7 +1842,7 @@ body {
 .words .atk-input.word {
   width: var(--mw-word-width);
   height: auto;
-  font: var(--mw-word);
+  font: var(--mw-size-xl);
   text-align: center;
   background: transparent;
   border: 0;
@@ -1847,7 +1857,7 @@ body {
 .words__status { min-height: 1.5em; }
 
 /* Your image */
-.chosen-words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-lede); }
+.chosen-words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-size-l); }
 .chosen-words.is-arriving { animation: float-up var(--mw-float) cubic-bezier(0.3, 0.1, 0.2, 1) backwards; }
 @keyframes float-up { from { transform: translateY(30vh); } }
 .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--mw-image-tile), 1fr)); gap: var(--space-2); }
@@ -1890,14 +1900,14 @@ body {
 .ritual { position: absolute; top: 0; left: 0; right: 0; bottom: var(--mw-foot-room); display: grid; place-items: center; padding: var(--space-3); text-align: center; pointer-events: none; }
 .ritual__block { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(34em, 100%); color: var(--text-heading); opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__block.is-on { opacity: 1; }
-.ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-question); }
+.ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-size-l); }
 /* The backing sits behind each line of text only, so the sky shows everywhere else. */
 .ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); background: color-mix(in srgb, var(--surface-page) 86%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .ritual__block span:empty { padding: 0; }
 .ritual__words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
 .ritual__words span { opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__words span.is-on { opacity: 1; }
-.ritual__block .ritual__phrase { font: italic var(--mw-lede); opacity: 0; transition: opacity var(--mw-phrase-fade) ease; }
+.ritual__block .ritual__phrase { font: italic var(--mw-size-l); opacity: 0; transition: opacity var(--mw-phrase-fade) ease; }
 .ritual__block .ritual__phrase.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .ritual__block, .ritual__words span, .ritual__block .ritual__phrase { transition: none; }
@@ -1943,6 +1953,7 @@ a.atk-btn { text-decoration: none; }
   </main>
 
   <nav class="flow-bar" id="bar" aria-label="Back and continue"></nav>
+  <footer class="mw-foot"><a href="arena-midwintering-about.html" target="_blank" rel="noopener">About and privacy</a></footer>
   </div>
 
 <script>
@@ -4805,8 +4816,9 @@ function paintBackdrop(g, { kind, image, colours, seed, width, height, look }) {
 // it stopped with no jump. Plan: arena-midwintering-build-plan.md §6.
 
 // entrance: { spread, fade } in seconds, to have the stars arrive softly on screen (files are never affected).
+// staged: start with the background and the stars both held back, until revealBackdrop(seconds) and startStars() are called.
 // credit: 'always', or 'fullscreen' when the page shows its own credit link and the canvas needn't.
-function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always', backdrop = 'plain' }) {
+function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always', backdrop = 'plain', staged = false }) {
   const frame = document.createElement('div');
   frame.className = 'glimmers-frame';
   const canvas = document.createElement('canvas');
@@ -4834,6 +4846,10 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
   let font;                  // the UI font, for the credit drawn on the canvas
   let arrived = 0;           // seconds of the entrance so far
   let entering = !!entrance && !paused;
+  const hold = staged && !paused;   // held back until asked
+  let starsOn = !hold;              // the entrance clock runs once this is true
+  let backdropAlpha = hold ? 0 : 1; // how much of the background shows
+  let backdropFade = 0;             // seconds the background takes to come up, once asked
   let kind = backdrop, image = null, look = {};   // the background, screen only
 
   function readTheme() {
@@ -4859,7 +4875,12 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
   function paint(g, w, hh, list, tt, { fading = false, marked = true, scenery = false } = {}) {
     g.fillStyle = theme.bg;
     g.fillRect(0, 0, w, hh);
-    if (scenery) paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look });
+    if (scenery) {
+      g.save();
+      g.globalAlpha = backdropAlpha;
+      paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look });
+      g.restore();
+    }
     const opts = { width: w, height: hh, T: DRIFT.T };
     for (const [i, s] of list.entries()) {
       const p = starAt(s, tt, opts);
@@ -4894,7 +4915,8 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
     if (!playing || document.hidden) return;
     const step = Math.min(0.1, (now - last) / 1000);
     t = (t + step) % DRIFT.T;
-    if (entering) { arrived += step; entering = arrived < entrance.spread + entrance.fade; }
+    if (entering && starsOn) { arrived += step; entering = arrived < entrance.spread + entrance.fade; }
+    if (backdropFade && backdropAlpha < 1) backdropAlpha = Math.min(1, backdropAlpha + step / backdropFade);
     last = now;
     draw();
     raf = requestAnimationFrame(frameLoop);
@@ -4974,6 +4996,9 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
     },
     play()  { this.setPlaying(true); },
     pause() { this.setPlaying(false); },
+    // Staged entrance: bring the background up over `seconds`, and set the stars arriving.
+    revealBackdrop(seconds = 3) { backdropFade = Math.max(0.01, seconds); },
+    startStars() { starsOn = true; },
     setBackdrop(next) { kind = next; draw(); },
     setImage(img) { image = img; draw(); },
     setSeed(n) {
@@ -6368,13 +6393,16 @@ async function checkChannels(client, slugs, { wait = (ms) => new Promise(r => se
 // stars-ritual.js: what floats over the glimmers on the Stars screen, as one block: a few slow breaths, then
 // the three words one after another, then phrases from the person's own writing, then the closing prompt.
 //
-//   createStarsRitual({ words, phrases, done, onDone }) → { element, destroy() }
+//   createStarsRitual({ words, phrases, done, onDone, onStage }) → { element, destroy() }
+//
+// onStage('background') and onStage('stars') are called during the first breath, so the sky can arrive with it:
+// breathe in (blank screen), hold (background fades in), out (stars begin), hold. Then the breaths repeat.
 //
 // done: they have sat through it before, so show the words and the prompt at once. Timings are in tokens.css.
 
 const CARRY_PROMPT = 'As the year turns, what would you like to carry with you?';
 
-function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) {
+function createStarsRitual({ words, phrases, done = false, onDone = () => {}, onStage = () => {} }) {
   const element = document.createElement('div');
   element.className = 'ritual';
   const block = document.createElement('div');
@@ -6429,18 +6457,20 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     later(() => showWords(at + 1), tokenMs('--mw-word-step', 2000));
   }
 
-  function breathe(left) {
+  // Four equal beats: in, hold, out, hold. The first time round, the sky arrives with the hold and the out.
+  function breathe(left, first = true) {
     if (!left) { breathText.textContent = ''; return showWords(0); }
-    // Four equal beats: in, hold, out, hold.
     const beat = tokenMs('--mw-breath-beat', 3500);
     say('Breathe in…');
     later(() => {
       say('…hold…');
+      if (first) onStage('background');
       later(() => {
         say('…and out.');
+        if (first) onStage('stars');
         later(() => {
           say('…and hold.');
-          later(() => breathe(left - 1), beat);
+          later(() => breathe(left - 1, false), beat);
         }, beat);
       }, beat);
     }, beat);
@@ -6450,6 +6480,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   // Seen it, or prefers no motion: nothing to wait for.
   if (done || still) {
     spans.forEach(s => s.classList.add('is-on'));
+    onStage('background'); onStage('stars');
     queueMicrotask(finish);
   } else later(() => breathe(count), tokenMs('--mw-breath-start', 5000));   // let the stars arrive first
 
@@ -6676,8 +6707,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
     const content = [
       h('h1', null, 'Midwintering'),
       h('p', { className: 'lede' }, 'A gentle ritual for the turning year.'),
-      h('p', null, 'Find somewhere quiet, and a moment when you won’t be interrupted. It will take around ten minutes.'),
-      h('p', { className: 'muted' }, "What you write as you think back over your year is sent anonymously to an EU-based AI service (Mistral, Cloudflare fallback) only to extract a few meaningful words to share back to you. It isn’t associated with your name or Are.na account, nor is it used for model training. Your notes are stored locally until you close the tab. You can choose to save them, and also choose to share a message back to are.na. Midwintering does not use analytics or cookies."),
+      h('p', null, 'Find somewhere quiet, and around ten minutes when you won’t be interrupted.'),
+      h('p', { className: 'muted' }, ['Some of what you write is sent to an AI service to find a few words for you. It isn’t linked to your name or Are.na account. Your notes stay in this tab. More in ', h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.']),
     ];
     // The way on sits where the person is working: sign-in choices first, then Begin in their place.
     if (user) content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
@@ -6749,8 +6780,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
   function screenArriving() {
     arriving = createArriving({ lines: [
       'The ground lies cold now, whilst the days are short and dark.',
-      'This is a time to look back, and understand what the year has given you.',
-      'Remember, the light is about to slowly return.',
+      'This is a time to look back, and understand what the year has shown you.',
+      'Remember, the light is slowly returning…',
     ] });
     loadYear();
     return { content: [arriving.element], action: continueAction() };
@@ -7434,6 +7465,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       blockUrl: block.blockUrl,
       label: glimmersLabel(block),
       paused: S.paused,
+      staged: !S.starsSeen && !fullView && !S.visiting,   // the first time: blank, then the sky arrives with the breaths
       entrance: { spread: tokenMs('--mw-star-spread', 8000) / 1000, fade: tokenMs('--mw-star-fade', 4000) / 1000 },
       credit: fullView ? 'always' : 'fullscreen',
       backdrop,
@@ -7473,6 +7505,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
       words: S.words.map(w => w.trim()).filter(Boolean),
       phrases: phrasesFrom(S.back, 3),
       done: S.starsSeen,
+      onStage: (what) => { if (what === 'background') player.revealBackdrop(tokenMs('--mw-breath-beat', 3500) / 1000); else player.startStars(); },
       onDone: () => { S.starsSeen = true; if (onScreen('stars')) setPrimary(continueAction()); },
     }));
     content.push(ritual.element);
@@ -7684,7 +7717,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {} }) 
 
     // The credit sits in About. The toolkit footer's note takes more than a string.
     const about = [
-      'Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.',
+      'Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you share is posted. We use no analytics. ',
+      h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.',
       h('br'), h('br'),
       'Some of the questions here are adapted, with thanks, from ', extLink('https://yearcompass.com/gb', 'YearCompass'),
       ', a free booklet for reflecting on your year and planning the next. Do try the whole thing.',

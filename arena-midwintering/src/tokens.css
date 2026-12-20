@@ -2,9 +2,13 @@
    Change the feel of the experience here; styles.css only refers to these. */
 :root {
   --mw-column: 760px;                 /* width of the screen's content */
-  --mw-title: 700 44px/52px var(--font-sans);
-  --mw-title-small: 700 34px/40px var(--font-sans);
-  --mw-lede: 400 20px/30px var(--font-sans);
+  /* Type sizes: the only sizes in the piece. Everything below refers to these. */
+  --mw-size-s:   400 14.4px/22px var(--font-sans);   /* small print, notes, controls */
+  --mw-size-m:   400 18px/28px var(--font-sans);     /* reading text, what they type, follow-up prompts */
+  --mw-size-l:   400 22px/32px var(--font-sans);     /* questions, headings, the words on Stars */
+  --mw-size-xl:  400 30px/40px var(--font-sans);     /* your three words, the small screen title */
+  --mw-size-xxl: 400 44px/52px var(--font-sans);     /* the screen title */
+  --mw-bold: 700;                                    /* put in front of a size: font-weight only */
   --mw-dot-target: 24px;              /* the clickable area round each stepper dot */
   --mw-bar-lift: 6.5px;               /* raises Back and Next so the foot of their text sits level with the foot of the dots */
   --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
@@ -23,18 +27,13 @@
   --mw-tile-still: 0.55;              /* how solid an image is when nothing moves (reduced motion) */
 
   /* Writing screens */
-  --mw-body: 400 20px/34px var(--font-sans);        /* what they type */
   --mw-body-leading: 1.7;
-  --mw-question: 400 24px/36px var(--font-sans);
-  --mw-prompt: 400 22px/32px var(--font-sans);      /* the newest follow-up prompt */
-  --mw-prompt-earlier: 400 17px/26px var(--font-sans);
   --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
   --mw-section-fade: 1.4s;
   --mw-section-gap: 0.9s;             /* between one section arriving and the next */
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
 
   /* Your words and Your image */
-  --mw-word: 400 30px/40px var(--font-sans);
   --mw-word-width: 7em;
   --mw-word-pop: 1.2s;
   --mw-word-gap: 0.5s;
@@ -49,7 +48,7 @@
   /* Stars */
   --mw-star-spread: 8s;               /* the stars start appearing over this long */
   --mw-star-fade: 4s;                 /* and each takes this long to arrive */
-  --mw-breath-start: 5s;              /* sky first, then the breathing */
+  --mw-breath-start: 1.5s;            /* a blank screen, then the first breath */
   --mw-breaths: 3;
   --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
   --mw-word-step: 2s;                 /* between one word appearing and the next */
