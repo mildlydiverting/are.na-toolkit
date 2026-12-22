@@ -15,6 +15,27 @@
     Phase 3 — Glimmers canvas: drifting stars, theme, controls, full screen.
     Phase 4 (in progress) — Bookmarkable view: ?block, seed, c (colours), view=full; Copy link.
                             Plan: arena-midwintering-build-plan.md
+    Flow phase 1 (9 Dec 2026) — Full-screen shell and ten screens (plan §13): light header, bottom bar
+                            with Back, dots and Continue. Footer only on Sent.
+    Flow phase 2 (9 Dec 2026) — Welcome signs in first; Arriving gathers this year’s images and fades them
+                            in and out. Own sizes and timings in tokens.css.
+    Flow phase 3 (9 Dec 2026) — Looking back and Coming year: freewriting with nudges, image strip,
+                            faint background stars.
+    Flow phase 4 (9 Dec 2026) — Your words (from the word service) and Your image (are.na search);
+                            a pasted block or channel is still there underneath.
+    Flow phase 5 (9 Dec 2026) — Stars fills the screen: the words, phrases, breaths, then Continue.
+    Flow phases 6–7 (9 Dec 2026) — Reassurance on the wish screens; Sent keeps your glimmers and writing;
+                            you can finish without sending.
+    Review batch 1 (12 Dec 2026) — People who aren't signed in get random images from the public channels
+                            in channels.js, read-only.
+    Review batch 2 (13 Dec 2026) — Welcome’s sign-in choices give way to Begin; Back and Next are text
+                            links beside the dots; progress is a toast; errors stay beside what they’re about.
+    Review batch 3 (13 Dec 2026) — Larger scattered images behind Looking back; follow-up prompts gather;
+                            ten words with three shown; images drop in before the question.
+    Review batch 4 (13 Dec 2026) — Stars arrive softly; breaths, words, phrases and prompt in one block;
+                            Shuffle, Full screen and the block credit at the foot; difficult phrases left out.
+    Review batch 5 (13 Dec) — Ready to send as a block preview, GIF first, upload progress; signed out gets
+                            the piece to download; Sent tidied; YearCompass credit in About.
 
   API: Are.na REST API v3 — https://www.are.na/developers/explore
   Dependencies: Color Thief 3.5.0 and gifenc 1.0.3 (inlined from shared/third_party/)
@@ -1471,9 +1492,108 @@
 @keyframes atk-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .atk-toast { animation: none; } }
 
+/* Slider. A 2px line, filled up to a round dot, with the ends written underneath. The unfilled line is
+   --text-muted so it can still be seen on every theme. */
+.atk-slider { display: flex; flex-direction: column; }
+.atk-slider__label { font: var(--text-ui-strong); color: var(--text-heading); }
+.atk-slider__value { font-weight: 400; color: var(--text-muted); }
+.atk-slider__input { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; }
+.atk-slider__input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--accent-primary) var(--atk-slider-fill), var(--text-muted) var(--atk-slider-fill)); }
+.atk-slider__input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -10px; border: 0; border-radius: 50%; background: var(--accent-primary); }
+.atk-slider__input::-moz-range-track { height: 2px; background: var(--text-muted); }
+.atk-slider__input::-moz-range-progress { height: 2px; background: var(--accent-primary); }
+.atk-slider__input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--accent-primary); }
+.atk-slider__input:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+.atk-slider__ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+
+/* OptionList. A soft rail down the left, with a pill marking the choice, after are.na's filter lists. */
+.atk-options { margin: 0; padding: 0; border: 0; min-width: 0; }
+.atk-options__legend { float: left; width: 100%; padding: 0 0 var(--space-1); margin-bottom: var(--space-2); border-bottom: 1px solid var(--border-input); color: var(--text-muted); }
+.atk-options__list { clear: both; position: relative; }
+.atk-options__list::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; border-radius: 3px; background: var(--border-input); }
+.atk-options__option { display: block; position: relative; padding-left: 18px; font: var(--text-ui-strong); color: var(--text-muted); cursor: pointer; }
+.atk-options__option:hover { color: var(--text-primary); }
+.atk-options__input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.atk-options__option:has(:checked) { color: var(--text-heading); }
+.atk-options__option:has(:checked)::before { content: ''; position: absolute; left: 0; top: 50%; width: 6px; height: 10px; margin-top: -5px; border-radius: 3px; background: var(--text-muted); }
+.atk-options__option:has(:focus-visible) { outline: 2px solid var(--accent-focus); outline-offset: 1px; }
+
 </style>
 <style>
-/* Tool-local layout only. Everything else comes from shared/ui. */
+/* Midwintering's own tokens: sizes and timings. Colours, spacing and fonts come from shared/ui/tokens.css.
+   Change the feel of the experience here; styles.css only refers to these. */
+:root {
+  --mw-column: 760px;                 /* width of the screen's content */
+  /* Type sizes: the only sizes in the piece. Everything below refers to these. */
+  --mw-size-s:   400 14.4px/22px var(--font-sans);   /* small print, notes, controls */
+  --mw-size-m:   400 18px/28px var(--font-sans);     /* reading text, what they type, follow-up prompts */
+  --mw-size-l:   400 22px/32px var(--font-sans);     /* questions, headings, the words on Stars */
+  --mw-size-xl:  400 30px/40px var(--font-sans);     /* your three words, the small screen title */
+  --mw-size-xxl: 400 44px/52px var(--font-sans);     /* the screen title */
+  --mw-bold: 700;                                    /* put in front of a size: font-weight only */
+  --mw-dot-target: 24px;              /* the clickable area round each stepper dot */
+  --mw-bar-lift: 6.5px;               /* raises Back and Next so the foot of their text sits level with the foot of the dots */
+  --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
+
+  --mw-screen-fade: 0.9s;
+  --mw-veil: 80%;                     /* how solid the panel behind words over pictures is */
+
+  /* Arriving: the intro lines */
+  --mw-line-first: 0.4s;
+  --mw-line-gap: 2.5s;
+  --mw-line-fade: 1.5s;
+
+  /* Arriving: images fading up at random places */
+  --mw-tile-min: 110px;
+  --mw-tile-max: 260px;
+  --mw-tile-step: 4s;                 /* fading in, holding, and fading out each take this long */
+  --mw-tile-still: 0.55;              /* how solid an image is when nothing moves (reduced motion) */
+
+  /* Writing screens */
+  --mw-body-leading: 1.7;
+  --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
+  --mw-section-fade: 1.5s;
+  --mw-section-gap: 2s;             /* between one section arriving and the next */
+  --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
+
+  /* Your words and Your image */
+  --mw-word-width: 7em;
+  --mw-word-pop: 1.5s;
+  --mw-word-gap: 1.5s;
+  --mw-float: 3.5s;                   /* the words rising to the top */
+  --mw-image-tile: 120px;
+  --mw-image-fade: 1.4s;
+  --mw-image-stagger: 120ms;          /* between one image dropping in and the next */
+  --mw-image-drop: 32px;
+  --mw-offers-height: 80px;           /* room kept for the offered words, so nothing jumps */
+  --mw-image-dim: 0.3;                /* the unchosen images */
+
+  /* Stars */
+  --mw-star-spread: 8s;               /* the stars start appearing over this long */
+  --mw-star-fade: 4s;                 /* and each takes this long to arrive */
+  --mw-breath-start: 1.5s;            /* a blank screen, then the first breath */
+  --mw-breaths: 3;
+  --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
+  --mw-word-step: 2s;                 /* between one word appearing and the next */
+  --mw-phrase-every: 4s;              /* how long each phrase stays */
+  --mw-phrase-fade: 2s;
+  --mw-words-fade: 2s;
+  --mw-backing: color-mix(in srgb, var(--surface-page) 80%, transparent);  /* behind words on the sky */
+  --mw-soft: 18px;                    /* how far its edge fades out */
+  --mw-glow-cycle: 16s;               /* the soft colours drift round once in this long */
+  --mw-backdrop-tone: 0.55;           /* blur: how far it's pulled back to the page colour (0–1) */
+  --mw-backdrop-blur-pixels: 16;      /* fewer is blurrier */
+  --mw-backdrop-glow: 0.22;           /* glow strength (0–1) */
+  --mw-foot-room: 56px;               /* kept clear for the controls and credit */
+
+  /* Sent */
+  --mw-sent-fade: 6s;                 /* the sky fading back to the page colour */
+  --mw-keepsake: 320px;               /* the small sky that stays */
+}
+
+</style>
+<style>
+/* Tool-local layout only. Components and colours come from shared/ui; sizes and timings from tokens.css. */
 * { box-sizing: border-box; }
 
 body {
@@ -1491,6 +1611,7 @@ body {
   padding: var(--space-3);
 }
 .midwintering-header__end { display: flex; align-items: center; gap: var(--space-3); }
+.midwintering-header__end .atk-btn { white-space: nowrap; }
 
 .crumbs ol {
   display: flex;
@@ -1509,56 +1630,99 @@ body {
   font-weight: 400;
 }
 
-.page-title h1 {
-  margin: 0;
-  font: 700 44px/52px var(--font-sans);
-  letter-spacing: -0.01em;
-  color: var(--text-heading);
-  text-wrap: balance;
+/* ── The stage: header, current screen, bottom bar, filling the window ── */
+.stage {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
 }
-.lede {
-  max-width: 34em;
-  margin: var(--space-3) 0 0;
-  font: 400 20px/30px var(--font-sans);
-}
-
-.midwintering-main {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-3);
+.stage__main {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  overflow: auto;
+  padding: var(--space-4) var(--space-3);
 }
-
-.midwintering-layout {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: var(--space-8);
-  align-items: start;
-}
-
-.step-rail .atk-stepper__item { cursor: pointer; }
-.step-rail .atk-stepper__item.is-locked { cursor: default; opacity: 0.6; }
-
+/* Auto margins centre a short screen and let a tall one scroll from the top. */
 .step-pane {
+  width: 100%;
+  max-width: var(--mw-column);
+  margin: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
 }
+.step-pane > * { flex-shrink: 0; }
+.step-pane.is-entering { animation: screen-fade var(--mw-screen-fade) ease; }
+@keyframes screen-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .step-pane.is-entering { animation: none; } }
+
+.step-pane h1 {
+  margin: 0;
+  font: var(--mw-size-xxl);
+  font-weight: var(--mw-bold);
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+  text-wrap: balance;
+}
 .step-pane h2 {
   margin: 0;
-  font: var(--text-ui-strong);
+  font: var(--mw-size-l);
+  font-weight: var(--mw-bold);
   color: var(--text-heading);
 }
-.step-pane p { margin: 0; }
+.step-pane h3 { font: var(--mw-size-m); font-weight: var(--mw-bold); }
+.step-pane > p { margin: 0; }
+/* Text sizes by role: reading text m, questions and ledes l, notes and small print s. */
+.step-pane p { font: var(--mw-size-m); }
+.step-pane .lede { max-width: 34em; font: var(--mw-size-l); }
+.step-pane .muted a, .step-pane .reassure a { color: var(--text-secondary); }
+.step-pane .muted, .step-pane .reassure, .step-pane .words__status, .step-pane .wish-counter { font: var(--mw-size-s); }
 
-.step-nav {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: space-between;
+/* Bottom bar: Back, the dots and the way on, together in the middle. It has its own row, so nothing covers it.
+   The outer columns are equal, so the dots stay centred when one side is empty. */
+.flow-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--mw-bar-gap);
+  padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-card);
 }
+.flow-bar__back { justify-self: end; }
+.flow-bar__next { justify-self: start; }
+.flow-bar__back, .flow-bar__next { position: relative; top: calc(-1 * var(--mw-bar-lift)); }
+.flow-bar [hidden] { display: none; }
+.flow-bar { position: relative; }
+.flow-bar__tools { position: absolute; right: var(--space-3); top: 50%; translate: 0 -50%; display: flex; gap: var(--space-2); }
+.flow-bar__tools:empty { display: none; }
+@media (max-width: 760px) {
+  .flow-bar__tools { position: static; translate: none; grid-column: 1 / -1; justify-self: center; }
+}
+.flow-bar__steps { display: flex; flex-direction: column; align-items: center; }
+/* Back and Next as plain text links. */
+.flow-bar .flow-link { background: none; border-color: transparent; box-shadow: none; color: var(--text-heading); padding-inline: var(--space-1); text-decoration: underline; text-underline-offset: 0.2em; }
+.flow-bar .flow-link:disabled { color: var(--text-muted); text-decoration: none; }
+.flow-bar__back .flow-link:disabled { visibility: hidden; }
+
+/* Toasts: at the foot, above the bottom bar. */
+.atk-toast-stack { bottom: calc(var(--mw-bar-height, 0px) + var(--space-2)); }
+.flow-error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+
+.flow-dots__name { margin: 0; font: var(--text-ui); color: var(--text-muted); }
+
+/* The shared Stepper, laid on its side as dots (labels are in each dot's title and aria-label). */
+.flow-dots .atk-stepper { flex-direction: row; }
+.flow-dots .atk-stepper::before { left: calc(var(--mw-dot-target) / 2); right: calc(var(--mw-dot-target) / 2); top: 50%; bottom: auto; width: auto; height: 1px; }
+.flow-dots .atk-stepper__item { display: flex; align-items: center; justify-content: center; width: var(--mw-dot-target); height: var(--mw-dot-target); padding: 0; cursor: pointer; }
+.flow-dots .atk-stepper__track { padding: 0; }
+.flow-dots .atk-stepper__dot { display: block; }
+.flow-dots .atk-stepper__body { display: none; }
+.flow-dots .atk-stepper__item.is-locked { cursor: default; }
+.flow-dots .atk-stepper__item:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: -3px; border-radius: 50%; }
 
 .muted { color: var(--text-muted); }
 
@@ -1586,21 +1750,12 @@ body {
 }
 .pick-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
-.pick-chosen {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: var(--space-4);
-  margin: 0;
-  align-items: start;
-}
-.pick-chosen img { width: 100%; height: auto; display: block; background: var(--surface-media); }
-.pick-chosen figcaption { overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--space-1); }
-
 /* Glimmers: a square frame; in full screen it fills the display. */
 .glimmers-frame {
   position: relative;
   width: 100%;
-  max-width: 640px;
+  max-width: min(640px, max(240px, calc(100dvh - 330px)));
+  flex-shrink: 0;
   aspect-ratio: 1;
   background: var(--surface-page);
   outline: 1px solid var(--border-card);
@@ -1629,49 +1784,222 @@ body {
 /* ?view=full: the canvas alone, filling the window. */
 .is-full-view { overflow: hidden; }
 .is-full-view .midwintering-header,
-.is-full-view .page-title,
-.is-full-view .step-rail,
-.is-full-view footer,
+.is-full-view .flow-bar,
+.is-full-view .stars-foot,
+.is-full-view .ritual,
 .is-full-view .step-pane > :not(.glimmers-frame) { display: none; }
-.is-full-view .midwintering-main { display: block; max-width: none; padding: 0; }
-.is-full-view .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.is-full-view .step-pane.is-entering { animation: none; }
+.is-full-view .step-pane .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-gif-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .glimmers-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 @media (max-width: 760px) {
-  .midwintering-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .pick-chosen { grid-template-columns: minmax(0, 1fr); }
-  .page-title h1 { font-size: 34px; line-height: 40px; }
+  .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+  .flow-bar__back, .flow-bar__next { top: 0; }   /* the dots have their own row here */
+  .step-pane h1 { font: var(--mw-size-xl); font-weight: var(--mw-bold); }
 }
+
+/* Welcome */
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.welcome-anon { font: var(--text-ui); }
+
+/* Arriving. The words sit on the plain page colour, above the images, so they stay readable. */
+.arrive__scatter { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.arrive__words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: fit-content;
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--surface-page) var(--mw-veil), transparent);
+}
+.arrive__words p { margin: 0; }
+.arrive__line {
+  animation: screen-fade var(--mw-line-fade) ease backwards;
+  animation-delay: calc(var(--mw-line-first) + var(--line) * var(--mw-line-gap));
+}
+.arrive__tile {
+  --size: calc(var(--mw-tile-min) + var(--r-size) * (var(--mw-tile-max) - var(--mw-tile-min)));
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  left: calc(var(--r-x) * 100% - var(--size) / 2);   /* centred on the point, so edge ones are cut off */
+  top: calc(var(--r-y) * 100% - var(--size) / 2);
+  object-fit: contain;
+  opacity: 0;
+  animation: tile-breathe calc(var(--mw-tile-step) * 3) linear infinite;
+  animation-delay: calc(var(--r-delay) * var(--mw-tile-step) * 3);   /* shared out over one cycle */
+}
+/* A third each: in, hold, out. */
+@keyframes tile-breathe { 0%, 100% { opacity: 0; } 33.333%, 66.667% { opacity: 1; } }
+/* Still version: everything is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .arrive__line { animation: none; }
+  .arrive__tile { animation: none; opacity: var(--mw-tile-still); }
+}
+
+/* The way on, in the page. */
+.flow-onward { display: flex; justify-content: center; margin-top: var(--space-2); animation: screen-fade var(--mw-section-fade) ease backwards; }
+.arrive__words .flow-onward { justify-content: flex-start; animation-delay: calc(var(--mw-line-gap) * 3); }
+.step-pane:has(.stars-sky) > .flow-onward { position: absolute; left: 0; right: 0; bottom: var(--mw-foot-room); }
+.is-full-view .flow-onward { display: none; }
+
+/* A quiet line under the bar, on every screen. */
+.mw-foot { padding: 0 var(--space-3) calc(var(--space-1) + env(safe-area-inset-bottom)); text-align: center; font: var(--mw-size-s); }
+.mw-foot a { color: var(--text-muted); }
+.is-full-view .mw-foot { display: none; }
+
+/* Writing. Content sits on the plain page colour, above any background stars. */
+.panel { position: relative; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--surface-page); }
+.panel > h2, .panel > p { margin: 0; }
+.freewrite { display: flex; flex-direction: column; gap: var(--space-2); }
+.freewrite__box { width: 100%; font: var(--mw-size-m); line-height: var(--mw-body-leading); resize: vertical; }
+/* Follow-up prompts gather under the box: the newest largest, the earlier ones quieter above it. */
+.freewrite__prompts { display: flex; flex-direction: column; gap: var(--space-1); min-height: 1.5em; margin: 0; padding: 0; list-style: none; }
+.freewrite__prompt { font: var(--mw-size-m); color: var(--text-muted); animation: screen-fade var(--mw-line-fade) ease backwards; }
+.freewrite__prompt:last-child { color: var(--text-heading); }
+
+/* The writing screens' sections arrive one after another. */
+.panel > * { animation: screen-fade var(--mw-section-fade) ease backwards; }
+.panel > :nth-child(2) { animation-delay: var(--mw-section-gap); }
+/* From the third on (the box, its notes, Next) they arrive together. */
+.panel > :nth-child(n+3) { animation-delay: calc(var(--mw-section-gap) * 2); }
+.panel > .flow-onward.is-late { animation-delay: 0s; }   /* added once they've written: no wait */
+.panel.panel--together > :nth-child(n) { animation-delay: 0s; }
+.panel > p { line-height: var(--mw-body-leading); }
+/* The scatter behind Looking back: the panel sits over it on plain page colour. */
+.arrive__scatter--behind { position: absolute; }
+@media (prefers-reduced-motion: reduce) { .panel > *, .freewrite__prompt { animation: none; } }
+.ambient { position: absolute; inset: 0; opacity: var(--mw-ambient); pointer-events: none; }
+.ambient .glimmers-frame { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; outline: 0; }
+
+/* Your words */
+.words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
+.words .atk-input.word {
+  width: var(--mw-word-width);
+  height: auto;
+  font: var(--mw-size-xl);
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-input);
+  border-radius: 0;
+  animation: word-pop var(--mw-word-pop) cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  animation-delay: calc(var(--word) * var(--mw-word-gap));
+}
+.words .atk-input.word::-webkit-calendar-picker-indicator { display: none !important; }
+@keyframes word-pop { from { opacity: 0; transform: scale(0.85); } }
+.words__lede, .words__status { text-align: center; align-self: center; }
+.words__status { min-height: 1.5em; }
+
+/* Your image */
+.chosen-words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-size-l); }
+.chosen-words.is-arriving { animation: float-up var(--mw-float) cubic-bezier(0.3, 0.1, 0.2, 1) backwards; }
+@keyframes float-up { from { transform: translateY(30vh); } }
+.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--mw-image-tile), 1fr)); gap: var(--space-2); }
+.image-tile {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: var(--surface-media);
+  cursor: pointer;
+  transition: opacity var(--mw-image-fade) ease;
+}
+.image-tile img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.image-tile.is-picked { outline: 3px solid var(--accent-focus); outline-offset: 2px; }
+.image-tile:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 2px; }
+.image-grid.has-pick .image-tile:not(.is-picked) { opacity: var(--mw-image-dim); }
+.image-grid.is-arriving .image-tile { animation: drop-in var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tile) * var(--mw-image-stagger)); }
+@keyframes drop-in { from { opacity: 0; transform: translateY(calc(-1 * var(--mw-image-drop))); } }
+/* The question comes last, once the images have landed. */
+.image-prompt.is-arriving { animation: screen-fade var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tiles) * var(--mw-image-stagger) + var(--mw-image-fade)); }
+/* Words on offer, when one of the three boxes is in use. */
+.word-offers { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: var(--mw-offers-height); }
+.word-offers[hidden] { display: flex; visibility: hidden; }
+.own-image summary { cursor: pointer; color: var(--text-muted); }
+.own-image__body { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-3); }
+.own-image__body p { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .words .atk-input.word, .chosen-words.is-arriving, .image-grid.is-arriving .image-tile, .image-prompt.is-arriving { animation: none; }
+}
+
+/* Stars: the sky fills the screen; words float over it, each on a patch of plain page colour. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.glimmers-frame.stars-sky { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.glimmers-frame.stars-sky:fullscreen { width: 100vw; height: 100vh; }
+.stars-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) calc(var(--mw-soft) / 2) var(--mw-backing); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
+.stars-credit:hover, .stars-credit:focus-visible { text-decoration: underline; }
+.stars-credit svg { width: 26px; height: 16px; fill: currentColor; }
+/* One block in the middle of the sky, above the foot row. It appears with the first breath. */
+.ritual { position: absolute; top: 0; left: 0; right: 0; bottom: var(--mw-foot-room); display: grid; place-items: center; padding: var(--space-3); text-align: center; pointer-events: none; }
+.ritual__block { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(34em, 100%); color: var(--text-heading); opacity: 0; transition: opacity var(--mw-words-fade) ease; }
+.ritual__block.is-on { opacity: 1; }
+.ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-size-l); }
+/* The backing sits behind the words only, so the sky shows everywhere else. */
+.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) var(--mw-soft) var(--mw-backing); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* A phrase or question that wraps gets one soft block, so the backing of one line does not cross the next. */
+.ritual__phrase span, .ritual__breath span { display: inline-block; padding: var(--space-1) var(--space-3); text-wrap: balance; }
+.ritual__block span:empty { padding: 0; background: none; box-shadow: none; }
+.ritual__breath span.is-arriving { animation: screen-fade var(--mw-words-fade) ease backwards; }
+/* The phrases and the breaths share one fixed space, so nothing shifts as the lines change. */
+.ritual__block { display: grid; justify-items: center; gap: var(--space-6); }
+.ritual__block .ritual__phrase, .ritual__block .ritual__breath { grid-area: 2 / 1; min-height: 5em; }
+.ritual__words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
+.ritual__words span { opacity: 0; transition: opacity var(--mw-words-fade) ease; }
+.ritual__words span.is-on { opacity: 1; }
+.ritual__block .ritual__phrase { font: italic var(--mw-size-l); opacity: 0; transition: opacity var(--mw-phrase-fade) ease; }
+.ritual__block .ritual__phrase.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .ritual__block, .ritual__words span, .ritual__block .ritual__phrase { transition: none; }
+}
+
+/* Sent */
+.reassure { margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--accent-focus); color: var(--text-muted); }
+.ambient.is-leaving { animation: sky-leave var(--mw-sent-fade) ease forwards; }
+@keyframes sky-leave { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+.panel .glimmers-frame { max-width: var(--mw-keepsake); margin-inline: auto; }
+.panel .glimmers-frame:fullscreen { max-width: none; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .ambient.is-leaving { display: none; } }
 
 /* Wish and post */
 .wish-counter { text-align: right; margin: 0; min-height: 1.2em; }
-.wish-format { border: 0; padding: 0; margin: var(--space-4) 0; display: grid; gap: var(--space-2); }
-.wish-format legend { font-weight: 600; padding: 0; margin-bottom: var(--space-1); }
-.wish-preview { display: block; max-width: 100%; height: auto; border-radius: var(--radius-md, 6px); background: var(--surface-subtle, transparent); }
-.wish-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.wish-format { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); }
+/* Ready to send: laid out like a block page, picture beside its words; stacked when narrow. */
+.post-card { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+.post-card__picture.glimmers-frame { flex: 1 1 240px; max-width: var(--mw-keepsake); margin: 0 auto; }
+.post-card__text { flex: 1 1 220px; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-card__text h3 { margin-top: 0; }
+.post-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--border-subtle, currentColor); }
+.post-row p { margin: 0; }
+.post-actions { justify-content: center; }
+a.atk-btn { text-decoration: none; }
+.text-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin: var(--space-4) 0; }
+.text-link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--text-heading); font: var(--text-ui); text-decoration: underline; text-underline-offset: 3px; }
+.copy-link { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.copy-link__url { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--text-ui); color: var(--text-muted); }
+.copy-link__button { flex: none; display: inline-flex; padding: var(--space-1); background: none; border: 0; cursor: pointer; color: var(--text-heading); }
+.copy-link__button svg { width: 18px; height: 18px; }
 .signin-row { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
 
 </style>
 </head>
 <body>
+  <div class="stage">
   <header class="midwintering-header" id="header">
     <!-- breadcrumb, account and theme chooser mount here -->
   </header>
 
-  <main class="midwintering-main">
-    <div class="page-title">
-      <h1>Midwintering</h1>
-      <p class="lede">A tiny ritual for the turning of the year. Reflect on what brings you joy, then share some hopeful glimmers with others.</p>
-    </div>
-
-    <div class="midwintering-layout">
-      <aside class="step-rail" id="step-rail" aria-label="Steps"></aside>
-      <section class="step-pane" id="step-pane" aria-live="polite"></section>
-    </div>
+  <main class="stage__main" id="main">
+    <section class="step-pane" id="screen" aria-live="polite"></section>
   </main>
 
-  <footer id="footer"></footer>
+  <nav class="flow-bar" id="bar" aria-label="Back and continue"></nav>
+  <footer class="mw-foot"><a href="arena-midwintering-about.html" target="_blank" rel="noopener">About and privacy</a></footer>
+  </div>
 
 <script>
 /* ArenaToolkit — component bundle. Classic script, assigns window.ArenaToolkit. */
@@ -2457,6 +2785,46 @@ body {
     return h('label', { className: 'atk-radio' }, [input, ring, text]);
   }
 
+  // A range slider: a thin line filled up to the dot, with the two ends written underneath.
+  //   Slider({ label, min, max, step, value, format, onInput })
+  let sliderCount = 0;
+  function Slider({ label, min = 0, max = 100, step = 1, value = min, format = String, onInput } = {}) {
+    const h = el;
+    const id = 'atk-slider-' + (++sliderCount);
+    const out = h('span', { className: 'atk-slider__value' }, format(value));
+    const input = h('input', { type: 'range', id, className: 'atk-slider__input', min, max, step, value });
+    const fill = () => input.style.setProperty('--atk-slider-fill', (max > min ? (input.value - min) / (max - min) * 100 : 0) + '%');
+    fill();
+    input.addEventListener('input', () => {
+      fill();
+      out.textContent = format(+input.value);
+      if (onInput) onInput(+input.value);
+    });
+    return h('div', { className: 'atk-slider' }, [
+      h('label', { className: 'atk-slider__label', for: id }, [label + ': ', out]),
+      input,
+      h('div', { className: 'atk-slider__ends', 'aria-hidden': 'true' }, [h('span', null, format(min)), h('span', null, format(max))]),
+    ]);
+  }
+
+  // A short list to pick one thing from, all options showing, after are.na's View and Order filters.
+  // Native radios underneath, so arrow keys and screen readers behave as usual.
+  //   OptionList({ label, options: ['a', { value, label }], value, onChange })
+  let optionListCount = 0;
+  function OptionList({ label, options = [], value, onChange } = {}) {
+    const h = el;
+    const name = 'atk-options-' + (++optionListCount);
+    const rows = options.map(o => (typeof o === 'string' ? { value: o, label: o } : o)).map(o => {
+      const input = h('input', { type: 'radio', className: 'atk-options__input', name, value: o.value, checked: o.value === value });
+      input.addEventListener('change', () => { if (input.checked && onChange) onChange(o.value); });
+      return h('label', { className: 'atk-options__option' }, [input, h('span', null, o.label)]);
+    });
+    return h('fieldset', { className: 'atk-options' }, [
+      h('legend', { className: 'atk-options__legend' }, label),
+      h('div', { className: 'atk-options__list' }, rows),
+    ]);
+  }
+
   //   StatGrid({ items: [{ key, label, value = 0 }] })
   //   grid.update({ added: 3, failed: 0 })   changes the named counts in place
   function StatGrid({ items = [] } = {}) {
@@ -2682,6 +3050,8 @@ body {
     Menu: Menu,
     KeyChip: KeyChip,
     Select: Select,
+    Slider: Slider,
+    OptionList: OptionList,
     Textarea: Textarea,
     Tabs: Tabs,
     Stepper: Stepper,
@@ -3877,6 +4247,8 @@ function imageFromBlock(block, channel = '') {
   return {
     url:         block.image.small?.src || block.image.src,
     original:    block.image.src,
+    medium:      block.image.medium?.src,      // bigger, for screens that show images large
+    medium2x:    block.image.medium?.src_2x,   // and its version for high-DPI screens
     title:       block.title || '',
     description: block.description?.plain || block.description?.markdown || (typeof block.description === 'string' ? block.description : '') || '',
     channel,
@@ -4273,18 +4645,23 @@ function applyFloor(items, minProp) {
 // Are.na logo path (SVG viewBox 0 0 13 8)
 const LOGO_PATH_D = 'M12.8745 5.60598L11.0723 4.13301C10.962 4.04311 10.962 3.89549 11.0723 3.80532L12.8745 2.33271C12.9852 2.24262 13.0314 2.09042 12.9774 1.99467C12.9233 1.8992 12.7722 1.86521 12.642 1.91915L10.499 2.80685C10.3687 2.86134 10.246 2.78708 10.2265 2.64233L9.90419 0.263056C9.88431 0.118402 9.77971 0 9.67139 0C9.56359 0 9.45908 0.118402 9.43972 0.262966L9.11728 2.64242C9.09757 2.78717 8.97499 2.86125 8.84454 2.80694L6.737 1.93399C6.6063 1.87987 6.39338 1.87987 6.26302 1.93399L4.15514 2.80694C4.02478 2.86125 3.90203 2.78717 3.88249 2.64242L3.56048 0.262966C3.5406 0.118402 3.43617 0 3.32829 0C3.22006 0 3.11538 0.118402 3.09593 0.262966L2.77348 2.64242C2.75395 2.78717 2.63128 2.86125 2.50092 2.80694L0.358028 1.91942C0.227755 1.86521 0.076908 1.89938 0.0227932 1.99476C-0.0312351 2.0906 0.0148402 2.24289 0.125145 2.3328L1.92753 3.80541C2.03792 3.89558 2.03792 4.0432 1.92753 4.13319L0.125145 5.60598C0.0144945 5.69606 -0.0313216 5.85735 0.0226203 5.96415C0.0768216 6.07114 0.227669 6.11411 0.357769 6.05981L2.48147 5.17283C2.612 5.11862 2.73337 5.19243 2.75161 5.33717L3.05798 7.73721C3.07648 7.88169 3.19784 8 3.32769 8C3.45735 8 3.57881 7.88178 3.5974 7.73721L3.90428 5.33717C3.92243 5.19243 4.04432 5.1187 4.17416 5.17283L6.26302 6.0447C6.39321 6.09918 6.60621 6.09918 6.73649 6.0447L8.82501 5.17283C8.95502 5.11862 9.07656 5.19243 9.09515 5.33717L9.40203 7.73721C9.42035 7.88169 9.54181 8 9.67131 8C9.80115 8 9.9226 7.88178 9.94102 7.73721L10.2479 5.33717C10.2666 5.19243 10.3879 5.1187 10.518 5.17283L12.6419 6.05981C12.7716 6.11411 12.9229 6.07105 12.977 5.96424C13.0312 5.85762 12.9851 5.69633 12.8745 5.60625L12.8745 5.60598ZM8.28939 4.15171L6.70225 5.42249C6.59117 5.51149 6.40894 5.51149 6.29821 5.42249L4.71055 4.15171C4.59956 4.06271 4.59869 3.91617 4.70882 3.82581L6.29942 2.52285C6.40955 2.4325 6.59013 2.4325 6.70035 2.52285L8.29095 3.82581C8.40134 3.91608 8.40047 4.06262 8.28922 4.1518L8.28939 4.15171Z';
 
+// A Path2D that also remembers its path data, for writing SVG.
+function svgPath(d) {
+  return Object.assign(new Path2D(d), { svgD: d });
+}
+
 function drawLogoOnCanvas(ctx, x, y, w, h, colour) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(w / 13, h / 8);
   ctx.fillStyle = colour || '#000000';
-  ctx.fill(new Path2D(LOGO_PATH_D));
+  ctx.fill(svgPath(LOGO_PATH_D));
   ctx.restore();
 }
 
-function drawChrome(ctx, blockUrl, logoX, logoY, logoW, logoH, logoColour, textColour) {
+function drawChrome(ctx, blockUrl, logoX, logoY, logoW, logoH, logoColour, textColour, font = '400 28px Karla, sans-serif') {
   drawLogoOnCanvas(ctx, logoX, logoY, logoW, logoH, logoColour || '#000000');
-  ctx.font = '400 28px Karla, sans-serif';
+  ctx.font = font;
   ctx.fillStyle = textColour || '#000000';
   ctx.textBaseline = 'middle';
   ctx.fillText(blockUrl, logoX + logoW + 16, logoY + logoH / 2 - 2);
@@ -4448,6 +4825,82 @@ function starAt(star, t, { width, height, T = DRIFT.T }) {
   };
 }
 
+// How solid star `index` of `count` is, `elapsed` seconds after they started appearing: each begins a little
+// after the one before (in a jumbled order, so it isn't far-to-near), then fades up over `fade` seconds.
+function entranceAlpha(index, count, elapsed, { spread, fade }) {
+  const place = count > 1 ? ((index * 7) % count) / (count - 1) : 0;
+  const k = clamp((elapsed - place * spread) / fade, 0, 1);
+  return k * k * (3 - 2 * k);   // eases in and out
+}
+
+</script>
+<script>
+// backdrop.js: the background behind the stars (review D14). Glow is the one in use; blur and plain are kept in
+// case of a change of mind (set `backdrop` in app.js). Screen only: saved files stay plain.
+//
+//   glowSpots(colours, seed) → [{ x, y, r, hex }]   (fractions of the screen; r as a share of the long side)
+//   paintBackdrop(ctx, { kind, image, colours, seed, width, height, look })
+
+const BACKDROPS = ['plain', 'blur', 'glow'];
+
+// turn: 0–1 through the drift cycle. Each spot circles gently from its own starting point, and 0 and 1 match.
+function glowSpots(colours, seed, count = 5, turn = 0) {
+  const rand = pngRandom(seed);
+  const top = [...colours].sort((a, b) => (b.proportion || 0) - (a.proportion || 0)).slice(0, count);
+  return top.map((c, i) => {
+    const x = rand(), y = rand(), r = 0.3 + rand() * 0.3;
+    const angle = 2 * Math.PI * (turn + i / count);
+    return { hex: c.hex, r, x: x + 0.08 * Math.cos(angle), y: y + 0.08 * Math.sin(angle) };
+  });
+}
+
+// A blur by shrinking the picture to a few pixels and letting the browser smooth it back up. (ctx.filter isn't
+// available in Safari.)
+const small = new WeakMap();
+function shrunk(image, size) {
+  const key = `${size}`;
+  const made = small.get(image);
+  if (made?.key === key) return made.canvas;
+  const canvas = document.createElement('canvas');
+  const scale = size / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height);
+  canvas.width = Math.max(2, Math.round((image.naturalWidth || image.width) * scale));
+  canvas.height = Math.max(2, Math.round((image.naturalHeight || image.height) * scale));
+  const g = canvas.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(image, 0, 0, canvas.width, canvas.height);
+  small.set(image, { key, canvas });
+  return canvas;
+}
+
+// Draws over the already-filled page colour. look = { tone, glow, blurPixels, bg }.
+function paintBackdrop(g, { kind, image, colours, seed, width, height, look }) {
+  if (kind === 'blur' && image) {
+    const src = shrunk(image, look.blurPixels);
+    const scale = Math.max(width / src.width, height / src.height);
+    const w = src.width * scale, h = src.height * scale;
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, (width - w) / 2, (height - h) / 2, w, h);
+    g.globalAlpha = look.tone;            // pulled back towards the page colour, so words stay readable
+    g.fillStyle = look.bg;
+    g.fillRect(0, 0, width, height);
+    g.restore();
+  } else if (kind === 'glow') {
+    g.save();
+    g.globalAlpha = look.glow;
+    for (const s of glowSpots(colours, seed, 5, look.turn || 0)) {
+      const x = s.x * width, y = s.y * height, r = s.r * Math.max(width, height);
+      const fill = g.createRadialGradient(x, y, 0, x, y, r);
+      fill.addColorStop(0, s.hex);
+      fill.addColorStop(1, `${s.hex}00`);
+      g.fillStyle = fill;
+      g.fillRect(0, 0, width, height);
+    }
+    g.restore();
+  }
+}
+
 </script>
 <script>
 // glimmers.js: the live canvas for arena-midwintering (Phase 3). DOM and canvas only; the motion is in drift.js.
@@ -4459,7 +4912,10 @@ function starAt(star, t, { width, height, T = DRIFT.T }) {
 // debounce timer that is replaced, never stacked. Drift time is accumulated, so resuming carries on from where
 // it stopped with no jump. Plan: arena-midwintering-build-plan.md §6.
 
-function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen }) {
+// entrance: { spread, fade } in seconds, to have the stars arrive softly on screen (files are never affected).
+// staged: start with the background and the stars both held back, until revealBackdrop(seconds) and startStars() are called.
+// credit: 'always', or 'fullscreen' when the page shows its own credit link and the canvas needn't.
+function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFullscreen, chrome = true, entrance = null, credit = 'always', backdrop = 'plain', staged = false }) {
   const frame = document.createElement('div');
   frame.className = 'glimmers-frame';
   const canvas = document.createElement('canvas');
@@ -4484,6 +4940,15 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
   let last = 0;              // timestamp of the previous frame
   let raf = 0;
   let rebuildTimer = 0;
+  let font;                  // the UI font, for the credit drawn on the canvas
+  let arrived = 0;           // seconds of the entrance so far
+  let entering = !!entrance && !paused;
+  const hold = staged && !paused;   // held back until asked
+  let starsOn = !hold;              // the entrance clock runs once this is true
+  let backdropAlpha = hold ? 0 : 1; // how much of the background shows
+  let backdropFade = 0;             // seconds the background takes to come up, once asked
+  let glowClock = 0, glowCycle = 16;  // seconds, for the drifting background
+  let kind = backdrop, image = null, look = {};   // the background, screen only
 
   function readTheme() {
     const css = getComputedStyle(document.documentElement);
@@ -4491,6 +4956,10 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
       bg:  css.getPropertyValue('--surface-page').trim() || '#ffffff',
       ink: css.getPropertyValue('--text-primary').trim() || '#000000',
     };
+    const num = (name, fallback) => parseFloat(css.getPropertyValue(name)) || fallback;
+    look = { bg: theme.bg, tone: num('--mw-backdrop-tone', 0.55), glow: num('--mw-backdrop-glow', 0.22), blurPixels: num('--mw-backdrop-blur-pixels', 16) };
+    glowCycle = num('--mw-glow-cycle', 16);
+    font = `400 28px ${css.getPropertyValue('--font-sans').trim() || 'Arial, sans-serif'}`;
     draw();
   }
 
@@ -4502,13 +4971,20 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
 
   // Paints one frame (background, stars, then logo and URL) at time tt onto any 2D context, w by h in CSS-style units.
   // The live canvas and the PNG export both use it, so they cannot drift apart.
-  function paint(g, w, hh, list, tt) {
+  function paint(g, w, hh, list, tt, { fading = false, marked = true, scenery = false } = {}) {
     g.fillStyle = theme.bg;
     g.fillRect(0, 0, w, hh);
+    if (scenery) {
+      g.save();
+      g.globalAlpha = backdropAlpha;
+      paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look: { ...look, turn: glowClock / glowCycle } });
+      g.restore();
+    }
     const opts = { width: w, height: hh, T: DRIFT.T };
-    for (const s of list) {
+    for (const [i, s] of list.entries()) {
       const p = starAt(s, tt, opts);
       g.save();
+      if (fading) g.globalAlpha = entranceAlpha(i, list.length, arrived, entrance);
       g.translate(p.x, p.y);
       g.rotate(p.rotation);
       g.scale(s.h / 8, s.h / 8);
@@ -4518,24 +4994,29 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
       g.restore();
     }
     // Chrome is laid out on palette's 1200 px square, scaled to the short side and kept bottom left.
+    if (!chrome || !marked) return;
     const side = Math.min(w, hh);
     g.save();
     g.translate(0, hh - side);
     g.scale(side / 1200, side / 1200);
-    drawChrome(g, shownUrl, 100, 1110, 65, 40, theme.ink, theme.ink);
+    drawChrome(g, shownUrl, 100, 1110, 65, 40, theme.ink, theme.ink, font);
     g.restore();
   }
 
   function draw() {
     if (!width || !height) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paint(ctx, width, height, stars, t);
+    paint(ctx, width, height, stars, t, { scenery: true, fading: entering, marked: credit === 'always' || document.fullscreenElement === frame });
   }
 
   function frameLoop(now) {
     raf = 0;
     if (!playing || document.hidden) return;
-    t = (t + Math.min(0.1, (now - last) / 1000)) % DRIFT.T;
+    const step = Math.min(0.1, (now - last) / 1000);
+    t = (t + step) % DRIFT.T;
+    glowClock = (glowClock + step) % glowCycle;
+    if (entering && starsOn) { arrived += step; entering = arrived < entrance.spread + entrance.fade; }
+    if (backdropFade && backdropAlpha < 1) backdropAlpha = Math.min(1, backdropAlpha + step / backdropFade);
     last = now;
     draw();
     raf = requestAnimationFrame(frameLoop);
@@ -4577,6 +5058,7 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
 
   const onFullscreenChange = () => {
     const on = document.fullscreenElement === frame;
+    draw();
     if (onFullscreen) onFullscreen(on);
   };
   document.addEventListener('fullscreenchange', onFullscreenChange);
@@ -4614,6 +5096,11 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
     },
     play()  { this.setPlaying(true); },
     pause() { this.setPlaying(false); },
+    // Staged entrance: bring the background up over `seconds`, and set the stars arriving.
+    revealBackdrop(seconds = 3) { backdropFade = Math.max(0.01, seconds); },
+    startStars() { starsOn = true; },
+    setBackdrop(next) { kind = next; draw(); },
+    setImage(img) { image = img; draw(); },
     setSeed(n) {
       currentSeed = n;
       rebuild();
@@ -4918,8 +5405,9 @@ const LIMITS = { wish: 500, title: 60 };
 // are.na shows who posted, so there is no name field. The source title and URL go on every block (Kim, 29 Nov).
 const SOURCE_TITLE = 'midwintering (animated view)';
 const COPY = {
-  wishQuestion: 'What are you wishing or hoping for as the year turns?',
-  wishHint: 'Your wish will be posted with your glimmers.',
+  wishQuestion: 'As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?',
+  wishHint: 'Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.',
+  wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',
 };
 
@@ -4941,18 +5429,31 @@ function titleFrom(wish, blockTitle) {
 }
 
 const altTextFor = (blockTitle, blockId) =>
-  `Falling are.na asterisks, gentle as snow,  in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
+  `Falling Are.na asterisks, gentle as snow, in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
 
-// [wish] / Glimmers from [block title](url). With no wish it is only the credit line.
-// The wish is passed on as typed: are.na reads descriptions as markdown, and that is fine here (Kim, 29 Nov).
-function descriptionFor({ wish, blockTitle, blockUrl }) {
+// The title is the three words. With none, it falls back to the start of the wish.
+function postTitle({ words, wish, blockTitle }) {
+  const w = (words || []).map(x => String(x ?? '').trim()).filter(Boolean);
+  return w.length ? w.join(', ') : titleFrom(wish, blockTitle);
+}
+
+// The description as paragraphs, each a list of strings and links, so the preview can show what are.na will:
+// the wish, then where the glimmers came from, then where everyone else's wishes are.
+function descriptionParts({ wish, blockTitle, blockUrl, toolUrl, channelUrl }) {
+  const label = String(blockTitle || `block ${blockUrl.split('/').pop()}`).replace(/[[\]]/g, '');
   const parts = [];
   const w = cleanText(wish, LIMITS.wish);
-  if (w) parts.push(w);
-  const label = String(blockTitle || `block ${blockUrl.split('/').pop()}`).replace(/[[\]]/g, '');
-  parts.push(`Glimmers from [${label}](${blockUrl})`);
-  return parts.join('\n\n');
+  if (w) parts.push([w]);
+  parts.push(['A ', { text: 'midwintering glimmer', url: toolUrl }, ' from ', { text: label, url: blockUrl }]);
+  if (channelUrl) parts.push(['See everyone’s hope for the future at ', { text: 'Are.na midwintering channel', url: channelUrl }]);
+  return parts;
 }
+
+// Markdown, with a blank line between paragraphs so each shows on its own line. The wish is passed on as typed
+// (Kim, 29 Nov).
+const descriptionFor = (fields) => descriptionParts(fields)
+  .map(p => p.map(x => (typeof x === 'string' ? x : `[${x.text}](${x.url})`)).join(''))
+  .join('\n\n');
 
 // Provenance only (metadata isn't searchable). Empty values are left out; each value is kept under are.na's 2000-character limit.
 function metadataFor({ blockId, seed, colours, wish }) {
@@ -4969,12 +5470,12 @@ function metadataFor({ blockId, seed, colours, wish }) {
 // The public address of an uploaded object: the presigned address without its signature.
 const publicUrlFor = (uploadUrl) => uploadUrl.split('?')[0];
 
-function blockBody({ url, channel, blockId, blockTitle, blockUrl, bookmarkUrl, seed, colours, wish }) {
+function blockBody({ url, channel, blockId, blockTitle, blockUrl, bookmarkUrl, seed, colours, wish, words, toolUrl, channelUrl }) {
   return {
     value: url,
     channels: [{ id: channel }],
-    title: titleFrom(wish, blockTitle),
-    description: descriptionFor({ wish, blockTitle, blockUrl }),
+    title: postTitle({ words, wish, blockTitle }),
+    description: descriptionFor({ wish, blockTitle, blockUrl, toolUrl, channelUrl }),
     alt_text: altTextFor(blockTitle, blockId),
     original_source_url: bookmarkUrl,   // the link to the live, moving version
     original_source_title: SOURCE_TITLE,
@@ -5023,18 +5524,1126 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
 
 </script>
 <script>
-// app.js: the arena-midwintering wizard. Source, Pick image, Glimmers (with bookmarkable links), and Wish and post (sign-in, review, upload) are built.
+// flow.js: the ten screens of arena-midwintering and the rules for moving between them. Pure, no DOM.
+// Plan: arena-midwintering-build-plan.md §13.
+//
+// state = { furthest, hasGlimmers, posting, posted, finished }
+//   furthest     index of the furthest screen reached
+//   hasGlimmers  an image has been chosen and its colours taken
+//   posting      an upload is in progress
+//   posted       the glimmers have been sent
+//   finished     chose to finish without sending
+//   signedOut    nothing can be posted, so there is no Ready to send: Your wish goes straight to the last screen
+
+const SCREENS = [
+  { id: 'welcome',      label: 'Welcome' },
+  { id: 'arriving',     label: 'Arriving' },
+  { id: 'looking-back', label: 'Looking back' },
+  { id: 'words',        label: 'Your words' },
+  { id: 'image',        label: 'Your image' },
+  { id: 'stars',        label: 'Stars' },
+  { id: 'coming-year',  label: 'Coming year' },
+  { id: 'wish',         label: 'Your wish' },
+  { id: 'ready',        label: 'Ready to send' },
+  { id: 'sent',         label: 'Sent' },
+];
+
+const screenIndex = (id) => SCREENS.findIndex(s => s.id === id);
+
+// Whether a screen has what it needs, wherever the person has got to.
+function screenIsOpen(index, { hasGlimmers, posted, finished, signedOut }) {
+  const { id } = SCREENS[index];
+  if (id === 'sent') return !!(posted || ((finished || signedOut) && hasGlimmers));
+  if (id === 'ready' && signedOut) return false;
+  if (posted && (id === 'wish' || id === 'ready')) return false;   // sent once; no going round again
+  if (index > screenIndex('image')) return !!hasGlimmers;
+  return true;
+}
+
+// Whether the stepper may jump to a screen: it has been reached, and it has what it needs. Nothing moves while posting.
+function canReach(id, state) {
+  const index = screenIndex(id);
+  if (index < 0 || state.posting) return false;
+  return index <= state.furthest && screenIsOpen(index, state);
+}
+
+// Where Back goes: the nearest earlier screen that is open, or null.
+function previousScreen(id, state) {
+  if (state.posting) return null;
+  for (let i = screenIndex(id) - 1; i >= 0; i--) if (screenIsOpen(i, state)) return SCREENS[i].id;
+  return null;
+}
+
+// Where Continue goes, or null when it can't yet. Ready to send moves on only by posting.
+function nextScreen(id, state) {
+  const index = screenIndex(id);
+  if (index < 0 || state.posting || id === 'ready') return null;
+  let next = index + 1;
+  if (state.signedOut && SCREENS[next]?.id === 'ready') next++;
+  return next < SCREENS.length && screenIsOpen(next, state) ? SCREENS[next].id : null;
+}
+
+// Back from signing in: to Ready to send if the glimmers came back with the person. Otherwise on to Arriving
+// if it worked, or back to Welcome if it didn't.
+function screenAfterSignIn(restored, connected = false) {
+  if (restored) return 'ready';
+  return connected ? 'arriving' : 'welcome';
+}
+
+</script>
+<script>
+// year.js: gathers a spread of the person's own images from the last twelve months, for Arriving (and later Looking back).
+// Pure: the caller does the fetching.
+//
+// are.na has no "since this date" filter on a user's contents, so with the list newest first this looks for the last
+// page that still has recent images (a binary search, about 7 requests at most), then samples pages evenly up to it.
+// That gives an exact count and images from across the whole year, not only the latest few weeks.
+
+const YEAR_PAGES = { per: 100, maxPages: 100, samples: 6 };   // maxPages × per = are.na's 10,000 result limit
+
+function yearAgo(now = new Date()) {
+  const d = new Date(now);
+  d.setFullYear(d.getFullYear() - 1);
+  return d;
+}
+
+// The shape the scatter needs, from an image block; null for anything without a picture.
+function yearImage(block) {
+  const image = block?.image;
+  const src = image?.medium?.src || image?.small?.src || image?.src;
+  return src ? { id: block.id, src, src2x: image.medium?.src_2x, title: block.title || '' } : null;
+}
+
+// Up to `n` page numbers spread evenly from 1 to `last`, both ends included.
+function samplePages(last, n) {
+  if (last <= n) return Array.from({ length: last }, (_, i) => i + 1);
+  return Array.from({ length: n }, (_, i) => Math.round(1 + (i * (last - 1)) / (n - 1)));
+}
+
+// fetchPage(page) → { items, totalPages }, newest first. onProgress(images) fires as pages arrive.
+// Resolves to { images, count, capped }; capped means there are more than are.na will list.
+async function gatherYear({ fetchPage, since, onProgress = () => {}, isCancelled = () => false, per = YEAR_PAGES.per, maxPages = YEAR_PAGES.maxPages, samples = YEAR_PAGES.samples }) {
+  const cutoff = since.getTime();
+  const pages = new Map();   // page number → its recent blocks
+  let totalPages = 1;
+
+  const collected = () => [...pages.keys()].sort((a, b) => a - b).flatMap(p => pages.get(p)).map(yearImage).filter(Boolean);
+
+  async function recent(page) {
+    if (pages.has(page)) return pages.get(page);
+    const res = await fetchPage(page);
+    if (page === 1) totalPages = Math.max(1, Math.min(res.totalPages || 1, maxPages));
+    const list = (res.items || []).filter(b => Date.parse(b.created_at) >= cutoff);
+    pages.set(page, list);
+    if (!isCancelled()) onProgress(collected());
+    return list;
+  }
+
+  const first = await recent(1);
+  let last = 1;
+  if (first.length >= per) {
+    let hi = totalPages;
+    while (last < hi && !isCancelled()) {
+      const mid = Math.ceil((last + hi) / 2);
+      if ((await recent(mid)).length) last = mid;
+      else hi = mid - 1;
+    }
+  }
+  const onLast = (await recent(last)).length;
+
+  for (const page of samplePages(last, samples)) {
+    if (isCancelled()) break;
+    await recent(page);
+  }
+
+  return {
+    images: collected(),
+    count: first.length ? (last - 1) * per + onLast : 0,
+    capped: last === maxPages && onLast >= per,
+  };
+}
+
+// What Arriving says under its three lines.
+function yearStatus({ status, images = [], count = 0, capped = false }) {
+  if (status === 'signed-out') return 'Sign in on the first screen to see your own year here.';
+  if (status === 'error') return 'We couldn’t gather your images just now. You can carry on without them.';
+  if (status !== 'done') return images.length ? `Gathering your year… ${images.length} images so far` : 'Gathering your year…';
+  if (!count) return 'No images added this year. Don’t worry, it’s OK to be quiet.';
+  if (count === 1) return 'One image from your year.';
+  return `${capped ? 'More than ' : ''}${count.toLocaleString('en-GB')} images from your year.`;
+}
+
+</script>
+<script>
+// arriving.js: the Arriving screen's DOM, and the scatter of the person's images that it shares with Looking
+// back. All looks and timings are in styles.css and tokens.css; this only hands CSS random numbers from 0 to 1
+// (--r-x, --r-y, --r-size, --r-delay).
+//
+//   createScatter()            → { element, setImages(list), destroy() }   list: [{ src, src2x? }]
+//   createArriving({ lines })  → { element, setImages(list), destroy() }
+const SCATTER_SLOTS = 12;
+
+// Where a slot's picture is centred, as fractions of the screen. The slots share out the way round the edge,
+// so pictures can't bunch up, and many sit half off the screen. The middle is left to the words.
+function scatterPosition(slot, rng = Math.random, slots = SCATTER_SLOTS) {
+  const p = ((slot + rng()) / slots) * 4;   // 0–4: once round top, right, bottom, left
+  const side = Math.floor(p) % 4, along = p % 1;
+  const [x, y] = [[along, 0], [1, along], [1 - along, 1], [0, 1 - along]][side];
+  const inward = rng() * 0.18;
+  return { x: x + (0.5 - x) * inward, y: y + (0.5 - y) * inward };
+}
+
+// The order tiles are added in jumps about the slots, so neighbours don't arrive one after the other.
+const slotFor = (index) => (index * 5) % SCATTER_SLOTS;
+
+function createScatter() {
+  const element = document.createElement('div');
+  element.className = 'arrive__scatter';
+  element.setAttribute('aria-hidden', 'true');   // decoration
+
+  let images = [];
+  let next = 0;
+
+  // A new picture and a new place, set while the tile is invisible.
+  function place(tile) {
+    const image = images[next++ % images.length];
+    tile.srcset = image.src2x ? `${image.src} 1x, ${image.src2x} 2x` : '';
+    tile.src = image.src;
+    const { x, y } = scatterPosition(Number(tile.dataset.slot));
+    tile.style.setProperty('--r-x', x.toFixed(3));
+    tile.style.setProperty('--r-y', y.toFixed(3));
+    tile.style.setProperty('--r-size', Math.random().toFixed(3));
+  }
+
+  function addTile() {
+    const tile = document.createElement('img');
+    tile.className = 'arrive__tile';
+    tile.alt = '';
+    tile.referrerPolicy = 'no-referrer';
+    // Each starts an equal step after the last, so they never come in as a lump.
+    const index = element.children.length;
+    tile.dataset.slot = slotFor(index);
+    tile.style.setProperty('--r-delay', (index / SCATTER_SLOTS).toFixed(3));
+    tile.addEventListener('animationiteration', () => place(tile));
+    // A picture that won't load leaves a blank slot, so try another (not for ever).
+    let misses = 0;
+    tile.addEventListener('error', () => { if (misses++ < 3) place(tile); else tile.remove(); });
+    place(tile);
+    element.append(tile);
+  }
+
+  return {
+    element,
+    // The list grows as pages arrive; tiles are added until there are enough, then simply draw from it.
+    setImages(list) {
+      images = list;
+      while (images.length && element.children.length < Math.min(SCATTER_SLOTS, images.length)) addTile();
+    },
+    destroy() { element.remove(); },
+  };
+}
+
+function createArriving({ lines }) {
+  const element = document.createElement('div');
+  element.className = 'arrive';
+  const scatter = createScatter();
+  const words = document.createElement('div');
+  words.className = 'arrive__words';
+  lines.forEach((line, i) => {
+    const p = document.createElement('p');
+    p.className = 'lede arrive__line';
+    p.style.setProperty('--line', i);
+    p.textContent = line;
+    words.append(p);
+  });
+  element.append(scatter.element, words);
+
+  return {
+    element,
+    setImages(list) { scatter.setImages(list); },
+    destroy() { element.remove(); },
+  };
+}
+
+</script>
+<script>
+// difficult.js: which fragments of someone's writing are better not floated past them again. A plain word list,
+// run in the browser, so nothing is sent anywhere. It is crude on purpose and errs towards leaving things out.
+// Kim can change the list: whole words, or a stem ending in * to catch its endings. COPY.md shows it too.
+const DIFFICULT_WORDS = Object.freeze([
+  'die', 'died', 'dies', 'dying', 'dead', 'death*', 'funeral*', 'passed away', 'suicid*', 'kill*', 'murder*',
+  'cancer*', 'tumour*', 'tumor*', 'diagnos*', 'chemo*', 'hospital*', 'illness*', 'ill', 'sick*', 'pain*', 'surgery', 'miscarr*',
+  'grief', 'griev*', 'mourn*', 'loss', 'losing', 'lost', 'miss', 'missed', 'missing',
+  'divorce*', 'separat*', 'break-up', 'breakup', 'broke up', 'alone', 'lonely', 'loneliness',
+  'depress*', 'anxi*', 'panic*', 'stress*', 'breakdown', 'burnout', 'crying', 'cried', 'tears', 'scared', 'afraid', 'fear*',
+  'hurt*', 'harm*', 'abus*', 'assault*', 'violen*', 'attack*', 'war', 'wars', 'genocide', 'hate*', 'awful', 'terrible', 'horrible', 'worst', 'struggl*', 'hard year',
+  'redundan*', 'fired', 'debt*', 'evict*', 'homeless*',
+  'fuck*', 'shit*', 'bastard*', 'cunt*',
+]);
+
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const pattern = new RegExp(
+  `(?<![\\p{L}])(?:${DIFFICULT_WORDS.map(w => (w.endsWith('*') ? `${escape(w.slice(0, -1))}\\p{L}*` : escape(w))).join('|')})(?![\\p{L}])`,
+  'iu',
+);
+
+const isDifficult = (text) => pattern.test(String(text ?? ''));
+
+</script>
+<script>
+// writing.js: the words around the freewriting. Pure: nudges, phrases to float on the Stars screen, and the
+// file of everything someone wrote. Nudge copy is a first draft for Kim to rewrite.
+
+const NUDGES = Object.freeze({
+  back: [
+    'What everyday moments come to mind?',
+    'Who were you with?',
+    'Where were you?',
+    'How did it feel?',
+    'What could you see, hear, smell or taste?',
+    'What were you doing?',
+    'When did you feel calm, content, or safe?',
+    'What discoveries felt generative, or hopeful for you?',
+    'Pay attention to the images around you. What else are they bringing to mind?',
+  ],
+  ahead: [
+    'What would be good change for you?',
+    'And for the people you love?',
+    'For your neighbours?',
+    'For the wider world?',
+    'For the creatures and plants around you?',
+    'For the earth?',
+    'What do you want to remember?',
+    'What have you learned?',
+  ],
+});
+
+// Follow-up prompts gather under the writing, one for each pause or Return, up to this many.
+const MAX_PROMPTS = 9;
+const promptsShown = (list, count) => list.slice(0, Math.min(Math.max(1, count), MAX_PROMPTS, list.length));
+
+const wordCount = (text) => String(text ?? '').trim().split(/\s+/).filter(Boolean).length;
+
+// Short fragments of someone's own writing, for floating past on the Stars screen.
+function phrasesFrom(text, max = 6) {
+  const phrases = String(text ?? '')
+    .split(/[.!?;,:\n]+/)
+    .map(p => p.trim().replace(/\s+/g, ' '))
+    .filter(p => { const n = wordCount(p); return n >= 3 && n <= 12 && !isDifficult(p); });
+  if (phrases.length <= max) return phrases;
+  return Array.from({ length: max }, (_, i) => phrases[Math.floor((i * phrases.length) / max)]);
+}
+
+const hasWriting = ({ back = '', ahead = '', wish = '' } = {}) => !!(back.trim() || ahead.trim() || wish.trim());
+
+const longDate = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+// Everything the person wrote, in order, as [title, body]. Empty ones are left out.
+function writingSections({ back = '', words = [], ahead = '', wish = '' } = {}) {
+  return [
+    ['Looking back', back],
+    ['Your words', words.map(w => w.trim()).filter(Boolean).join(', ')],
+    ['The coming year', ahead],
+    ['Your wish', wish],
+  ].filter(([, body]) => body.trim());
+}
+
+// The same, as one Markdown file.
+function writingDocument({ date = new Date(), ...written } = {}) {
+  const sections = writingSections(written).map(([title, body]) => `## ${title}\n\n${body.trim()}`);
+  return [`# Midwintering, ${longDate(date)}`, ...sections].join('\n\n') + '\n';
+}
+
+</script>
+<script>
+// notes-store.js: keeps what someone has written in sessionStorage, so a reload doesn't lose it.
+// It goes when the tab closes, and never leaves the browser. Pure: storage is passed in, so Node can test it.
+const NOTES_KEY = 'arena_midwintering_notes';
+const FIELDS = ['back', 'ahead', 'wish'];
+
+function saveNotes(storage, notes) {
+  try {
+    const kept = {};
+    for (const f of FIELDS) if (typeof notes?.[f] === 'string' && notes[f]) kept[f] = notes[f];
+    if (Object.keys(kept).length) storage.setItem(NOTES_KEY, JSON.stringify(kept));
+    else storage.removeItem(NOTES_KEY);
+  } catch { /* storage full or blocked: carry on in memory */ }
+}
+
+// { back, ahead, wish }: strings, empty where nothing was kept.
+function loadNotes(storage) {
+  const out = { back: '', ahead: '', wish: '' };
+  try {
+    const kept = JSON.parse(storage.getItem(NOTES_KEY) || 'null');
+    if (kept && typeof kept === 'object') for (const f of FIELDS) if (typeof kept[f] === 'string') out[f] = kept[f];
+  } catch { /* unreadable: start empty */ }
+  return out;
+}
+
+</script>
+<script>
+// keepsake-pdf.js: everything someone wrote, with their stars, as a PDF to download. No library: each A4 page is
+// drawn on a canvas (so accents and emoji come out as typed) and the pictures are wrapped in a small PDF.
+// The text in the file is therefore not selectable; "Save as text" on the same screen covers copying.
+
+const PAGE = Object.freeze({ width: 1240, height: 1754, margin: 130 });   // A4 at 150 dpi
+
+const STYLES = {
+  title:   { size: 56, line: 70, weight: 700 },
+  date:    { size: 26, line: 40, weight: 400, colour: '#666666' },
+  words:   { size: 36, line: 52, weight: 400, before: 30 },
+  heading: { size: 30, line: 46, weight: 700, before: 56 },
+  body:    { size: 25, line: 39, weight: 400 },
+};
+
+// The published address, and its QR code (made once with `qrencode -l M`; remake both if the address changes).
+const PDF_LINK = 'https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html';
+const PDF_QR = Object.freeze([
+  '1111111000010111010001011110101111111',
+  '1000001001000011110010100001001000001',
+  '1011101011001111100001110011101011101',
+  '1011101010001010110000101111001011101',
+  '1011101010100100011100010010101011101',
+  '1000001010100001110010101111001000001',
+  '1111111010101010101010101010101111111',
+  '0000000010000010111111010011100000000',
+  '1011111000101001100100111111001111100',
+  '0001000011100011001010010000100100110',
+  '0000011000111101101101001111110011011',
+  '1001110000110111000111110001011000001',
+  '1110001111101001110100111110011011111',
+  '1010100111011000100110111100100100000',
+  '1111011101011111101011000001111111011',
+  '1100100000111111100001010011011110010',
+  '0001011100101010001110101110011110110',
+  '0110000010111111100001110000100101110',
+  '1000001011101110011011100011100100111',
+  '0001010110100100101001001011111000001',
+  '0011001110110110010000111110111011100',
+  '1110100110111010011111010110100001000',
+  '1100111101101101110001101111010111011',
+  '1100000011010101011111010001100110010',
+  '1011111101001111100100111110011010110',
+  '1001010100101011001010010010100101100',
+  '1010001100000011100101001101110110011',
+  '1011110010111001000111011001101110001',
+  '1001011101000011011100101110111110100',
+  '0000000011011000101100110011100011000',
+  '1111111000000111001001100010101010111',
+  '1000001010001010100101101000100011001',
+  '1011101010101100001000110111111110111',
+  '1011101011110101110001010001011010001',
+  '1011101011111110010001100010000001011',
+  '1000001000101010101011100001101011001',
+  '1111111010000110010100101111011011111',
+]);
+
+// Breaks one paragraph into lines no wider than maxWidth. A word too long for a line is split.
+function wrapLine(text, measure, maxWidth) {
+  const lines = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (measure(next) <= maxWidth) { line = next; continue; }
+    if (line) lines.push(line);
+    line = '';
+    for (const ch of word) {
+      if (line && measure(line + ch) > maxWidth) { lines.push(line); line = ''; }
+      line += ch;
+    }
+  }
+  lines.push(line);   // an empty paragraph stays as a blank line
+  return lines;
+}
+
+// Places everything on pages. measure(text, style) → width. Returns [[{ y, text, style } | { y, picture, size }]].
+function layoutKeepsake({ date, words, sections, pictureSize = 0 }, measure) {
+  const width = PAGE.width - PAGE.margin * 2;
+  const bottom = PAGE.height - PAGE.margin;
+  const pages = [[]];
+  let y = PAGE.margin;
+  const turn = () => { pages.push([]); y = PAGE.margin; };
+  function add(text, name, keep = 0) {
+    const style = STYLES[name];
+    for (const para of String(text).split('\n')) {
+      for (const line of wrapLine(para, (t) => measure(t, style), width)) {
+        if (y + style.line + keep > bottom) turn();
+        if (!line && y === PAGE.margin) continue;   // no blank line at the top of a page
+        pages.at(-1).push({ y, text: line, style });
+        y += style.line;
+      }
+    }
+  }
+  const space = (name) => { if (y > PAGE.margin) y += STYLES[name].before || 0; };
+
+  add('Midwintering', 'title');
+  add(date, 'date');
+  if (words) { space('words'); add(words, 'words'); }
+  if (pictureSize) {
+    y += 40;
+    if (y + pictureSize > bottom) turn();
+    pages.at(-1).push({ y, picture: true, size: pictureSize });
+    y += pictureSize;
+  }
+  for (const [title, body] of sections) {
+    space('heading');
+    add(title, 'heading', STYLES.body.line * 2);   // a heading never sits alone at the foot
+    add(body.trim(), 'body');
+  }
+  return pages;
+}
+
+// Wraps one JPEG per page into an A4 PDF. jpegs: [Uint8Array], each pixel.width × pixel.height.
+function pdfFromJpegs(jpegs, pixels = PAGE) {
+  const [w, h] = [595.28, 841.89];
+  const encode = (s) => new TextEncoder().encode(s);
+  const parts = [encode('%PDF-1.4\n%âãÏÓ\n')];
+  const offsets = [];
+  let length = parts[0].length;
+  const push = (bytes) => { parts.push(bytes); length += bytes.length; };
+  function object(id, dict, stream) {
+    offsets[id] = length;
+    push(encode(`${id} 0 obj\n${dict}\n`));
+    if (stream) { push(encode('stream\n')); push(stream); push(encode('\nendstream\n')); }
+    push(encode('endobj\n'));
+  }
+  const pageId = (i) => 3 + i * 3;
+  object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  object(2, `<< /Type /Pages /Count ${jpegs.length} /Kids [${jpegs.map((_, i) => `${pageId(i)} 0 R`).join(' ')}] >>`);
+  jpegs.forEach((jpeg, i) => {
+    const id = pageId(i);
+    const content = encode(`q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`);
+    object(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Im0 ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`);
+    object(id + 1, `<< /Length ${content.length} >>`, content);
+    object(id + 2, `<< /Type /XObject /Subtype /Image /Width ${pixels.width} /Height ${pixels.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>`, jpeg);
+  });
+  const xref = length;
+  const count = offsets.length;
+  push(encode(`xref\n0 ${count}\n0000000000 65535 f \n${offsets.slice(1).map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`));
+  push(encode(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`));
+  const out = new Uint8Array(length);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+// Browser only. picture is a square canvas (the stars); fontFamily is the page's own.
+async function keepsakePdf({ date, words, sections, picture, fontFamily = 'Arial, sans-serif' }) {
+  const canvas = document.createElement('canvas');
+  canvas.width = PAGE.width; canvas.height = PAGE.height;
+  const g = canvas.getContext('2d');
+  const font = (s) => `${s.weight} ${s.size}px ${fontFamily}`;
+  const measure = (text, style) => { g.font = font(style); return g.measureText(text).width; };
+  const pages = layoutKeepsake({ date, words, sections, pictureSize: picture ? 620 : 0 }, measure);
+  const jpegs = [];
+  for (const items of pages) {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, PAGE.width, PAGE.height);
+    g.textBaseline = 'middle';
+    for (const item of items) {
+      if (item.picture) {
+        const x = (PAGE.width - item.size) / 2;
+        g.drawImage(picture, x, item.y, item.size, item.size);
+        g.strokeStyle = '#dddddd';
+        g.strokeRect(x, item.y, item.size, item.size);
+      } else {
+        g.font = font(item.style);
+        g.fillStyle = item.style.colour || '#111111';
+        g.fillText(item.text, PAGE.margin, item.y + item.style.line / 2);
+      }
+    }
+    // Foot of the page, inside the bottom margin: the address, with its code to the right.
+    const cell = 3, side = PDF_QR.length * cell;
+    const left = PAGE.width - PAGE.margin - side, top = PAGE.height - PAGE.margin + 4;
+    g.fillStyle = '#000000';
+    PDF_QR.forEach((row, y) => [...row].forEach((v, x) => { if (v === '1') g.fillRect(left + x * cell, top + y * cell, cell, cell); }));
+    g.font = font({ weight: 400, size: 20 });
+    g.fillStyle = '#666666';
+    g.fillText(PDF_LINK.replace('https://', ''), PAGE.margin, top + side / 2);
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('No JPEG'))), 'image/jpeg', 0.92));
+    jpegs.push(new Uint8Array(await blob.arrayBuffer()));
+  }
+  return new Blob([pdfFromJpegs(jpegs)], { type: 'application/pdf' });
+}
+
+</script>
+<script>
+// freewrite.js: DOM for the writing screens: a quiet text box with follow-up prompts gathering under it.
+// Looks are in styles.css; timings come from tokens.css.
+//
+//   createFreewrite({ value, label, placeholder, prompts, shown, onInput, onShown }) → { element, destroy() }
+
+// A time token such as "12s" or "800ms", in milliseconds.
+function tokenMs(name, fallback = 1000) {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const n = parseFloat(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return raw.endsWith('ms') ? n : n * 1000;
+}
+
+// shown: how many prompts they have had already, so coming back keeps them.
+function createFreewrite({ value = '', label, placeholder = '', prompts, shown = 1, onInput, onShown = () => {} }) {
+  const element = document.createElement('div');
+  element.className = 'freewrite';
+  const box = window.ArenaToolkit.Textarea({ rows: 6, value, onInput: (e) => { onInput(e.target.value); wait(); } });
+  box.classList.add('freewrite__box');
+  box.setAttribute('aria-label', label);
+  box.placeholder = placeholder;
+  const list = document.createElement('ul');
+  list.className = 'freewrite__prompts';
+  list.setAttribute('aria-live', 'polite');   // each new prompt is read once, without interrupting
+  element.append(box, list);
+
+  let count = 0;
+  function showUpTo(n) {
+    const texts = promptsShown(prompts, n);
+    for (const text of texts.slice(count)) {
+      const item = document.createElement('li');
+      item.className = 'freewrite__prompt';
+      item.textContent = text;
+      list.append(item);
+    }
+    if (texts.length > count) { count = texts.length; onShown(count); }
+  }
+
+  // One more after a pause (and only one until they type again), or on Return.
+  let timer = 0;
+  let last = 0;
+  function next() {
+    if (count >= MAX_PROMPTS || Date.now() - last < 1000) return;
+    last = Date.now();
+    showUpTo(count + 1);
+  }
+  function wait() {
+    clearTimeout(timer);
+    timer = setTimeout(next, tokenMs('--mw-nudge-pause', 10000));
+  }
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && box.value.trim()) next(); });
+  showUpTo(shown);
+  wait();
+
+  return { element, destroy() { clearTimeout(timer); } };
+}
+
+</script>
+<script>
+// config.js: settings that may differ between environments, in one place so they are easy to change.
+// Never put keys or tokens here: this file is built into a public page. The Worker holds the AI provider keys.
+const MIDWINTERING_CONFIG = Object.freeze({
+  // Cloudflare Worker that turns free writing into three single words.
+  // For now it is the spike's Worker (arena-reflective-search-spikes/worker); deploys are manual.
+  wordsEndpoint: 'https://arena-reflective-words.mildlydiverting.workers.dev',
+  // Where "See other wishes" goes. The channel stays private until release (plan §9.3).
+  wishesUrl: 'https://www.are.na/kim-plowright/midwintering',
+});
+
+</script>
+<script>
+// words.js: free writing → three steering words, through the Worker (plan §11).
+// The Worker holds the AI provider keys; this file only knows its URL, from config.js.
+// Worker contract: POST { text } → 200 { terms: [three single lowercase words] }, or { error } with
+// 400 (too short / bad JSON), 403 (origin not allowed), 413 (too long), 429 (busy), 502 (provider trouble).
+// Parsing and checks are pure; requestSteeringWords takes fetch as an argument so Node can test it.
+
+// Same limits as the Worker, so we don't send what it would refuse.
+const REFLECTION = Object.freeze({ min: 30, max: 4000, count: 3, offered: 10, maxMessage: 200 });
+
+const WORDS_COPY = Object.freeze({
+  tooShort: 'Write a little more, and the robot oracle will have something to work with.',
+  tooLong: `That’s more than ${REFLECTION.max.toLocaleString('en-GB')} characters. The robot oracle will only read the first ${REFLECTION.max.toLocaleString('en-GB')} signs.`,
+  busy: 'A lot of words are being shared, and the robot oracle is overwhelmed. Wait a moment, then try again.',
+  notAllowed: 'This page can’t reach the robot oracle. Perhaps you have offended it.',
+  offline: 'The robot oracle couldn’t be reached. It may be down, or your connection may be. Try again in a moment.',
+  unavailable: 'The robot oracle is having trouble just now. Try again in a moment.',
+  unexpected: 'The robot oracle sent back something unexpected. Try again.',
+  notConfigured: 'The robot oracle hasn’t been set up on this page.',
+});
+
+class WordsError extends Error {
+  constructor(kind, message, status = null) {
+    super(message);
+    this.name = 'WordsError';
+    this.kind = kind;     // tooShort | tooLong | busy | notAllowed | offline | unavailable | unexpected | notConfigured
+    this.status = status;
+  }
+}
+
+// The Worker's rule: letters, with one optional internal apostrophe.
+const STEERING_WORD = /^\p{L}+(?:['’]\p{L}+)?$/u;
+
+// Tidies line endings and trims, as the Worker does before measuring.
+function cleanReflection(text) {
+  return String(text ?? '').replace(/\r\n?/g, '\n').trim();
+}
+
+// null if the writing can be sent, otherwise 'tooShort'. Longer writing is fine: only the first REFLECTION.max characters are sent.
+function reflectionProblem(text) {
+  const t = cleanReflection(text);
+  if (t.length < REFLECTION.min) return 'tooShort';
+  return null;
+}
+
+// The Worker's own error text, if it is a short plain string; otherwise null.
+function workerMessage(body) {
+  const m = body?.error;
+  return typeof m === 'string' && m.trim() && m.length <= REFLECTION.maxMessage ? m.trim() : null;
+}
+
+// HTTP status and parsed body (or null) → three to ten words (the first three are shown), or a WordsError.
+// A Worker that hasn't been redeployed still answers with three.
+function parseWordsResponse(status, body) {
+  if (status >= 200 && status < 300) {
+    const terms = body?.terms;
+    if (!Array.isArray(terms) || terms.length < REFLECTION.count || terms.length > REFLECTION.offered) throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
+    const words = terms.map(t => (typeof t === 'string' ? t.trim().toLowerCase() : ''));
+    if (words.some(w => !STEERING_WORD.test(w)) || new Set(words).size !== words.length) {
+      throw new WordsError('unexpected', WORDS_COPY.unexpected, status);
+    }
+    return words;
+  }
+  if (status === 400) throw new WordsError('tooShort', workerMessage(body) || WORDS_COPY.tooShort, status);
+  if (status === 413) throw new WordsError('tooLong', workerMessage(body) || WORDS_COPY.tooLong, status);
+  if (status === 429) throw new WordsError('busy', workerMessage(body) || WORDS_COPY.busy, status);
+  if (status === 403) throw new WordsError('notAllowed', WORDS_COPY.notAllowed, status);
+  throw new WordsError('unavailable', WORDS_COPY.unavailable, status);
+}
+
+// Sends the writing to the Worker and resolves to three words. An AbortError (signal) is passed on untouched.
+// Nothing is sent if the writing is too short; longer writing is cut to the first REFLECTION.max characters.
+async function requestSteeringWords(text, {
+  endpoint = MIDWINTERING_CONFIG.wordsEndpoint,
+  fetchImpl = (...a) => globalThis.fetch(...a),
+  signal = undefined,
+} = {}) {
+  if (!endpoint) throw new WordsError('notConfigured', WORDS_COPY.notConfigured);
+  const problem = reflectionProblem(text);
+  if (problem) throw new WordsError(problem, WORDS_COPY[problem]);
+
+  let res;
+  try {
+    res = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ text: cleanReflection(text).slice(0, REFLECTION.max), count: REFLECTION.offered }),
+      signal,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    throw new WordsError('offline', WORDS_COPY.offline);
+  }
+
+  let body = null;
+  try { body = await res.json(); } catch { body = null; }
+  return parseWordsResponse(res.status, body);
+}
+
+// The offered words that aren't in one of the three boxes.
+function unusedWords(offered, chosen) {
+  const taken = new Set(chosen.map(w => String(w).trim().toLowerCase()));
+  return offered.filter(w => !taken.has(w));
+}
+
+</script>
+<script>
+// word-search.js: up to three words → one grid of are.na images (plan §11).
+// No DOM. Every request goes through the shared client from createArenaClient({ throttle }), so it is
+// paced to the account's tier and backs off on 429. The client already carries the sign-in token.
+// Search: GET /v3/search (query, type, scope, sort, seed, per, page). It needs a Premium or supporter account.
+
+const WORD_SEARCH = Object.freeze({
+  maxWords: 3,
+  perWord: 15,      // fetched per word; leaves room for dropped and duplicate images
+  limit: 25,        // the grid of possibilities
+  minSide: 300,     // drop images with either side under this (px, original size)
+  maxSeed: 2147483647,
+  // Our names for the sort orders we test, and the API's.
+  sorts: Object.freeze({ relevance: 'score_desc', random: 'random' }),
+  // Tiers that certainly can't search. Any other tier (or none) tries, and a 403 decides,
+  // so a renamed tier (supporter → "Plus Plus") isn't refused by mistake.
+  refusedTiers: Object.freeze(['guest', 'free']),
+});
+
+const WORD_SEARCH_COPY = Object.freeze({
+  noWords: 'Add a word to suggest images.',
+  notSingle: word => `“${word}” needs to be a single word.`,
+  tooMany: `Use up to ${WORD_SEARCH.maxWords} words.`,
+  signedOut: 'Sign in with Are.na to search for images.',
+  needsTier: 'Searching Are.na needs a premium account.',
+  slowDown: FETCH_RATE_LIMIT_MESSAGE,
+  failed: 'are.na search didn’t work just now. Try again in a moment.',
+});
+
+class WordSearchError extends Error {
+  constructor(kind, message, status = null) {
+    super(message);
+    this.name = 'WordSearchError';
+    this.kind = kind;       // noWords | notSingle | tooMany | signedOut | needsTier | slowDown | failed
+    this.status = status;
+  }
+}
+
+// The Worker's rule: letters, with one optional internal apostrophe.
+const SINGLE_WORD = /^\p{L}+(?:['’]\p{L}+)?$/u;
+
+// Trims, lowercases, drops blanks and repeats. Throws WordSearchError if a word isn't single or there are too many.
+function cleanSearchWords(words) {
+  const cleaned = [];
+  for (const raw of Array.isArray(words) ? words : []) {
+    const word = String(raw ?? '').trim().toLowerCase();
+    if (!word) continue;
+    if (!SINGLE_WORD.test(word)) throw new WordSearchError('notSingle', WORD_SEARCH_COPY.notSingle(word));
+    if (!cleaned.includes(word)) cleaned.push(word);
+  }
+  if (!cleaned.length) throw new WordSearchError('noWords', WORD_SEARCH_COPY.noWords);
+  if (cleaned.length > WORD_SEARCH.maxWords) throw new WordSearchError('tooMany', WORD_SEARCH_COPY.tooMany);
+  return cleaned;
+}
+
+// 'relevance' | 'random' → the API's sort. Anything else is a programming mistake.
+function apiSortFor(sort) {
+  const api = WORD_SEARCH.sorts[sort];
+  if (!api) throw new Error(`Unknown sort "${sort}"`);
+  return api;
+}
+
+// A seed for random order: an integer from 1 to maxSeed.
+function newSeed(rng = Math.random) {
+  return 1 + Math.floor(rng() * WORD_SEARCH.maxSeed);
+}
+
+// Query parameters for one word. scope 'all' is explicit: the default appears to favour your own blocks.
+function searchParamsFor(word, { sort = 'relevance', seed = null, per = WORD_SEARCH.perWord } = {}) {
+  const params = { query: word, type: 'Image', scope: 'all', sort: apiSortFor(sort), per, page: 1 };
+  if (sort === 'random' && Number.isInteger(seed)) params.seed = seed;
+  return params;
+}
+
+// A public, available image block with somewhere to load it from, and not tiny.
+// Missing dimensions are given the benefit of the doubt; only known-small images are dropped.
+function isUsableImage(block, minSide = WORD_SEARCH.minSide) {
+  if (!block || block.type !== 'Image' || !block.image) return false;
+  if (block.visibility !== 'public') return false;
+  if (block.state && block.state !== 'available') return false;
+  if (!(block.image.small?.src || block.image.src)) return false;
+  const { width, height } = block.image;
+  if (Number.isFinite(width) && width < minSide) return false;
+  if (Number.isFinite(height) && height < minSide) return false;
+  return true;
+}
+
+// The image shape the Pick step already uses (imageFromBlock), plus its size and the word that found it.
+function imageFromSearch(block, word) {
+  return {
+    ...imageFromBlock(block, ''),
+    width: Number.isFinite(block.image.width) ? block.image.width : null,
+    height: Number.isFinite(block.image.height) ? block.image.height : null,
+    word,
+  };
+}
+
+// lists: [{ word, blocks }], each in the API's order. Takes one from each word in turn, so every word
+// is represented, skipping unusable images and blocks already taken, until `limit`.
+function mergeWordResults(lists, { limit = WORD_SEARCH.limit, minSide = WORD_SEARCH.minSide } = {}) {
+  const queues = lists.map(({ word, blocks }) => ({ word, blocks: (blocks || []).filter(b => isUsableImage(b, minSide)), next: 0 }));
+  const seen = new Set();
+  const images = [];
+  let progressed = true;
+  while (images.length < limit && progressed) {
+    progressed = false;
+    for (const q of queues) {
+      if (images.length >= limit) break;
+      while (q.next < q.blocks.length) {
+        const block = q.blocks[q.next++];
+        if (seen.has(block.id)) continue;
+        seen.add(block.id);
+        images.push(imageFromSearch(block, q.word));
+        progressed = true;
+        break;
+      }
+    }
+  }
+  return images;
+}
+
+// Any failure → a WordSearchError with a plain message. 429 here means still 429 after the throttle's backoffs.
+function searchFailure(err) {
+  if (err instanceof WordSearchError) return err;
+  if (err instanceof ArenaError) {
+    if (err.status === 401) return new WordSearchError('signedOut', WORD_SEARCH_COPY.signedOut, 401);
+    if (err.status === 403) return new WordSearchError('needsTier', WORD_SEARCH_COPY.needsTier, 403);
+    if (err.status === 429) return new WordSearchError('slowDown', WORD_SEARCH_COPY.slowDown, 429);
+    return new WordSearchError('failed', WORD_SEARCH_COPY.failed, err.status);
+  }
+  return new WordSearchError('failed', WORD_SEARCH_COPY.failed);   // network errors and the like
+}
+
+// Checks /me (which also tells the throttle the account's tier). Resolves to { allowed, tier }.
+async function checkSearchAccess(client) {
+  let me;
+  try {
+    me = await client.getCurrentUser();
+  } catch (err) {
+    throw searchFailure(err);
+  }
+  const tier = String(me?.tier || '').toLowerCase() || 'unknown';
+  return { allowed: !WORD_SEARCH.refusedTiers.includes(tier), tier };
+}
+
+// The whole search. Words go one after another (the throttle paces them).
+// options: sort 'relevance' | 'random'; seed (random only; made if missing); checkAccess false skips /me
+// when the page already knows the account can search; perWord, limit, minSide to experiment with; rng for tests.
+// Resolves to { images, words, sort, seed, found: { word: usable results } }.
+async function searchWordImages(client, words, {
+  sort = 'relevance', seed = null, checkAccess = true,
+  perWord = WORD_SEARCH.perWord, limit = WORD_SEARCH.limit, minSide = WORD_SEARCH.minSide, rng = Math.random,
+} = {}) {
+  const cleaned = cleanSearchWords(words);
+  apiSortFor(sort);
+  const useSeed = sort === 'random' ? (Number.isInteger(seed) ? seed : newSeed(rng)) : null;
+
+  if (checkAccess) {
+    const { allowed } = await checkSearchAccess(client);
+    if (!allowed) throw new WordSearchError('needsTier', WORD_SEARCH_COPY.needsTier);
+  }
+
+  const lists = [];
+  for (const word of cleaned) {
+    let body;
+    try {
+      body = await client.request('/search', searchParamsFor(word, { sort, seed: useSeed, per: perWord }));
+    } catch (err) {
+      throw searchFailure(err);
+    }
+    lists.push({ word, blocks: Array.isArray(body?.data) ? body.data : [] });
+  }
+
+  const found = Object.fromEntries(lists.map(({ word, blocks }) => [word, blocks.filter(b => isUsableImage(b, minSide)).length]));
+  return { images: mergeWordResults(lists, { limit, minSide }), words: cleaned, sort, seed: useSeed, found };
+}
+
+</script>
+<script>
+// channels.js: the public are.na channels that people who aren't signed in get their images from.
+//
+// HOW TO CHANGE THEM
+//   1. Add, remove or reorder the links below. One link per line, in quotes, with a comma at the end.
+//      The links are treated as one pool, in no particular order.
+//   2. Use public channels only, and ones that have images in them.
+//   3. Rebuild: in the arena-midwintering folder, run   node build.js
+//   4. To check every channel still works, open the built page with ?check=channels on the end
+//      and look in the browser's console.
+//
+// This is a .js file, not .json, only because the build can inline .js files and not .json ones.
+// It is still just a list of links.
+// 
+//  'https://www.are.na/ryan-yan/2026-new-year-s-resolutions',
+//  'https://www.are.na/travess-smalley/2026-in-review',
+
+const FALLBACK_CHANNELS = [
+  'https://www.are.na/yenny-shim/sedimentary-aesthetic',
+  'https://www.are.na/adolfo-alvarez-dumont/archaelogy',
+  'https://www.are.na/marcie-lacerte/vintage-chinese-ephemera',
+  'https://www.are.na/elliott-cost/public-domain-clouds',
+  'https://www.are.na/noona-paul/ad-landscape-nature',
+  'https://www.are.na/sleepy-revelations/cycles-seasons-spirals',
+  'https://www.are.na/kim-plowright/nature-jfovzsfqxk4',
+  'https://www.are.na/hugh-man/landscape-j2v8_fzaw50',
+  'https://www.are.na/morgan-sutherland/sublime',
+  'https://www.are.na/kat-su/the-sublime--2',
+  'https://www.are.na/oskar-radon/design-2026-bv-ytnsvax8',
+  'https://www.are.na/spencer-dwight/graphic-design-2026-86sj7vd7hui',
+  'https://www.are.na/brixton/beauts',
+  'https://www.are.na/isabelle-cordero/tumblr-type-shit-aesthetic',
+  'https://www.are.na/drew-m-4w0xmb5khf4/sunny-oonoj4iaqws',
+  'https://www.are.na/drake-harris/unnamed-innovation',
+  'https://www.are.na/kim-plowright/chromatic-vwdupl8d0lk',
+];
+
+</script>
+<script>
+// fallback.js: images for people who aren't signed in. A handful drawn at random from the public channels
+// listed in ../channels.js. Read-only: nothing here writes to are.na.
+//
+//   channelSlugs(urls)                         → { slugs, invalid }
+//   fetchFallbackImages(client, slugs, count)  → images (the shape imageFromBlock gives)
+//   checkChannels(client, slugs)               → [{ slug, ok, problem?, title?, images? }]
+
+const FALLBACK_COUNT = 10;
+const READABLE = ['public', 'closed'];
+
+// Links in, channel slugs out. Anything that isn't a channel link is reported, not dropped silently.
+function channelSlugs(urls) {
+  const slugs = [], invalid = [];
+  for (const url of urls) {
+    const parsed = parseSourceInput(url);
+    if (parsed.kind === 'channel' && !slugs.includes(parsed.slug)) slugs.push(parsed.slug);
+    else if (parsed.kind !== 'channel') invalid.push(url);
+  }
+  return { slugs, invalid };
+}
+
+const shuffle = (list, rng) => list.map(v => [rng(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+
+// One image from each of `count` different channels, chosen at random. A channel that fails (gone, private,
+// empty) is skipped and the next one tried; `metas` is a Map that remembers what was already fetched.
+// onProgress gets the images so far, so they can appear as they arrive.
+async function fetchFallbackImages(client, slugs, count = FALLBACK_COUNT, {
+  rng = Math.random, exclude = null, metas = new Map(), onProgress = () => {}, isCancelled = () => false,
+} = {}) {
+  const images = [];
+  for (const slug of shuffle(slugs, rng)) {
+    if (images.length >= count || isCancelled()) break;
+    try {
+      if (!metas.has(slug)) metas.set(slug, await fetchChannelMeta(client, slug));
+      const [image] = await fetchChannelImages(client, slug, 1, { rng, meta: metas.get(slug), exclude });
+      images.push(image);
+      onProgress(images.slice());
+    } catch (err) {
+      if (err?.status === 429) throw err;   // slow down; the caller says so
+    }
+  }
+  return images;
+}
+
+// For Kim, after editing channels.js: is each one public, and does it give back an image?
+// Signed out, are.na allows about 30 reads a minute and this makes two per channel, so when it is told to
+// slow down it waits and tries that channel again (`wait` is injectable for tests).
+async function checkChannels(client, slugs, { wait = (ms) => new Promise(r => setTimeout(r, ms)), onResult = () => {} } = {}) {
+  const results = [];
+  for (const slug of slugs) {
+    let result;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const meta = await fetchChannelMeta(client, slug);
+        if (meta.visibility && !READABLE.includes(meta.visibility)) {   // 'closed' is readable by anyone; only adding is limited
+          result = { slug, ok: false, problem: `not public (${meta.visibility})` };
+          break;
+        }
+        const [image] = await fetchChannelImages(client, slug, 1, { meta });
+        result = { slug, ok: true, title: meta.title, images: meta.counts?.contents ?? 0, sample: image.blockUrl };
+        break;
+      } catch (err) {
+        result = { slug, ok: false, problem: err.message };
+        if (err?.status !== 429) break;
+        await wait(20000);
+      }
+    }
+    results.push(result);
+    onResult(result);
+  }
+  return results;
+}
+
+</script>
+<script>
+// stars-ritual.js: what floats over the glimmers on the Stars screen, as one block: a few slow breaths, then
+// the three words one after another, then phrases from the person's own writing, then the closing prompt.
+//
+//   createStarsRitual({ words, phrases, done, onDone, onStage }) → { element, destroy() }
+//
+// onStage('background') and onStage('stars') are called during the first breath, so the sky can arrive with it:
+// breathe in (blank screen), hold (background fades in), out (stars begin), hold. Then the breaths repeat.
+//
+// done: they have sat through it before, so show the words and the prompt at once. Timings are in tokens.css.
+
+const CARRY_PROMPT = 'As the year turns, what would you like to carry with you?';
+
+function createStarsRitual({ words, phrases, done = false, onDone = () => {}, onStage = () => {} }) {
+  const element = document.createElement('div');
+  element.className = 'ritual';
+  const block = document.createElement('div');
+  block.className = 'ritual__block';
+  element.append(block);
+  const line = (className) => {
+    const p = document.createElement('p');
+    p.className = className;
+    block.append(p);
+    return p;
+  };
+  const wordLine = line('ritual__words');
+  const spans = words.map((word) => {
+    const span = document.createElement('span');
+    span.textContent = word;
+    wordLine.append(span);
+    return span;
+  });
+  // The text of these sits in a span, so the backing hugs the words and not the whole width.
+  const inner = (p) => p.appendChild(document.createElement('span'));
+  const phrase = line('ritual__phrase');
+  phrase.setAttribute('aria-hidden', 'true');   // their own writing, drifting by
+  const phraseText = inner(phrase);
+  const breath = line('ritual__breath');
+  const breathText = inner(breath);
+
+  const timers = new Set();
+  const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const say = (text) => { breathText.textContent = text; block.classList.add('is-on'); };
+
+  function finish() {
+    phrase.classList.remove('is-on');
+    breathText.classList.add('is-arriving');
+    say(CARRY_PROMPT);
+    onDone();
+  }
+
+  // Each phrase drifts in and out once.
+  function showPhrases(at) {
+    if (at >= phrases.length) return finish();
+    phraseText.textContent = phrases[at];
+    phrase.classList.add('is-on');
+    later(() => {
+      phrase.classList.remove('is-on');
+      later(() => showPhrases(at + 1), tokenMs('--mw-phrase-fade', 2000));
+    }, tokenMs('--mw-phrase-every', 4000));
+  }
+
+  function showWords(at) {
+    if (at >= spans.length) return later(() => showPhrases(0), tokenMs('--mw-word-step', 2000));
+    spans[at].classList.add('is-on');
+    later(() => showWords(at + 1), tokenMs('--mw-word-step', 2000));
+  }
+
+  // Four equal beats: in, hold, out, hold. The first time round, the sky arrives with the hold and the out.
+  function breathe(left, first = true) {
+    if (!left) { breathText.textContent = ''; return showWords(0); }
+    const beat = tokenMs('--mw-breath-beat', 3500);
+    say('Breathe in…');
+    later(() => {
+      say('…hold…');
+      if (first) onStage('background');
+      later(() => {
+        say('…and out.');
+        if (first) onStage('stars');
+        later(() => {
+          say('…and hold.');
+          later(() => breathe(left - 1, false), beat);
+        }, beat);
+      }, beat);
+    }, beat);
+  }
+
+  const count = Number(getComputedStyle(document.documentElement).getPropertyValue('--mw-breaths')) || 3;
+  // Seen it, or prefers no motion: nothing to wait for.
+  if (done || still) {
+    spans.forEach(s => s.classList.add('is-on'));
+    onStage('background'); onStage('stars');
+    queueMicrotask(finish);
+  } else later(() => breathe(count), tokenMs('--mw-breath-start', 5000));   // let the stars arrive first
+
+  return { element, destroy() { timers.forEach(clearTimeout); timers.clear(); } };
+}
+
+</script>
+<script>
+// app.js: the arena-midwintering experience: one full-window stage, ten screens (flow.js, plan §13).
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
   const h = (tag, attrs, kids) => ATK._el(tag, attrs, kids);
 
-  const STEPS = [
-    { id: 'source',   label: 'Source',        description: 'Choose an image block, or a channel to draw one from.' },
-    { id: 'pick',     label: 'Pick image',    description: 'Choose the image to represent your joy' },
-    { id: 'glimmers', label: 'Glimmers',      description: 'Watch the colours fall.' },
-    { id: 'wish',     label: 'Wish and post', description: 'Add a hope for the year, and post it if you like.' },
-  ];
   const GRID_SIZE = 12;
   const IMAGE_ERROR = 'Couldn’t read that image. The host may not allow it to be read for colour; try another.';
 
@@ -5047,20 +6656,43 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     image:       null,    // { index, block, img } once chosen (img is the loaded element)
     colours:     [],      // [{ hex, proportion, role? }] ≤ 16, taken from the chosen image
     seed:        Math.floor(Math.random() * 1e9),
-    wish:        '',      // Wish and post: kept in memory only; never in the URL or localStorage
-    format:      'png',   // 'png' or 'gif'
-    wishStage:   'form',  // 'form' → 'review' → 'posting' → 'done'
+    prompts:     { back: 1, ahead: 1 },   // how many follow-up prompts each writing screen has shown
+    back:        '',      // Looking back: private; kept in sessionStorage (first 4,000 characters sent once to the word service)
+    ahead:       '',      // Coming year: private, never leaves the browser; kept in sessionStorage
+    saved:       false,   // the writing has been downloaded since it last changed
+    words:       ['', '', ''],   // three words, from the writing or typed
+    offered:     [],             // every word the service suggested; the ones not in a box are on offer
+    wordsFrom:   '',      // the writing the words were made from, so it is only sent once
+    search:      { status: 'idle', key: '', images: [], message: '' },   // images for the words
+    fallback:    { status: 'idle', images: [] },   // random images for people who aren't signed in
+    route:       null,    // 'anon' once someone has chosen to continue without signing in
+    signInError: '',      // why signing in failed, shown beside the sign-in buttons
+    ownOpen:     false,   // Your image: the "block or channel of your own" section is open
+    starsSeen:   false,   // the breaths on Stars have been sat through
+    visiting:    false,   // arrived by a bookmark link: just the glimmers, no ritual
+    wish:        '',      // Wish and post: kept in sessionStorage until it is posted; never in the URL or localStorage
+    format:      'gif',   // 'gif' or 'png'
+    posting:     false,   // an upload is in progress
     postError:   null,
+    finished:    false,   // chose to finish without sending
+    sentWish:    '',      // the wish as posted, kept for the writing download
     posted:      null,    // { url, channelTitle } once posted
-    step:        0,
-    furthest:    0,
+    screen:      'welcome',
+    furthest:    0,       // index of the furthest screen reached
+    year:        { status: 'idle', images: [], count: 0, capped: false },   // this year's images, for Arriving
     paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
 
+  // What they've written survives a reload, and goes when the tab closes.
+  const kept = loadNotes(sessionStorage);
+  S.back = kept.back; S.ahead = kept.ahead; S.wish = kept.wish;
+  const persist = () => saveNotes(sessionStorage, { back: S.back, ahead: S.ahead, wish: S.wish });
+
   const els = {
     header: document.getElementById('header'),
-    rail:   document.getElementById('step-rail'),
-    pane:   document.getElementById('step-pane'),
+    main:   document.getElementById('main'),
+    pane:   document.getElementById('screen'),
+    bar:    document.getElementById('bar'),
   };
 
   // One throttled are.na client for every read (150 ms apart; backs off on 429).
@@ -5070,59 +6702,170 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
   const client = createArenaClient({ throttle });
   const imageCache = createImageCache(loadImageElement);
 
-  let fetching = false;                          // Source: a fetch is in flight
-  let gridLoading = false, gridError = null, gridGen = 0;   // Pick: loading the grid (gen drops stale results)
-  let imageStatus = null, imageError = null;     // Pick: 'Loading image…' / 'Taking colours…', or why that failed
+  let fetching = false;                          // Your image: a fetch is in flight
+  let gridLoading = false, gridError = null, gridGen = 0;   // Your image: loading the grid (gen drops stale results)
+  let imageStatus = null, imageError = null;     // Your image: 'Loading image…' / 'Taking colours…', or why that failed
   let refreshingAll = false;
-  let autoForward = false;                       // a lone block source skips straight past Pick
-  let glimmers = null;                           // the live canvas player on step 3
+  let autoForward = false;                       // a ?block link goes straight on to Stars
+  let glimmers = null;                           // the live canvas player on Stars
   let glimmersLink = null;                       // its link to the block, relabelled if the title arrives late
   let fullViewCleanup = null;                    // removes the full-view key handler
   let fullView = false;                          // opened from a ?view=full link: the canvas alone, filling the window
+  // The Stars background (D14): 'glow'. 'blur' and 'plain' are still built (backdrop.js), so to change, edit this word.
+  const backdrop = 'glow';
 
-  /* ── Navigation ───────────────────────────────────────────── */
-  const canEnter = (i) => i <= S.furthest;
+  /* ── Navigation (the rules are in flow.js) ────────────────── */
+  const flowState = () => ({
+    furthest: S.furthest, hasGlimmers: !!(S.image && S.colours.length), posting: S.posting, posted: !!S.posted, finished: S.finished, signedOut: !auth.getUser(),
+  });
+  const onScreen = (id) => S.screen === id;
 
-  function go(i) {
-    if (i < 0 || i >= STEPS.length || !canEnter(i)) return;
-    if (i < S.step) autoForward = false;   // going back cancels a pending skip past Pick
-    S.step = i;
+  // Shows a screen, and remembers it as reached.
+  function show(id) {
+    S.screen = id;
+    S.furthest = Math.max(S.furthest, screenIndex(id));
     render();
   }
 
-  // Something went wrong while skipping Pick, so show Pick with its message.
-  function fallBackToPick() {
+  function go(id) {
+    if (!canReach(id, flowState())) return;
+    if (screenIndex(id) < screenIndex(S.screen)) autoForward = false;   // going back cancels a pending skip to Stars
+    show(id);
+  }
+
+  function goBack() {
+    const id = previousScreen(S.screen, flowState());
+    if (!id) return;
     autoForward = false;
-    S.furthest = Math.max(S.furthest, 1);
-    go(1);
+    show(id);
   }
 
   function advance() {
-    S.furthest = Math.max(S.furthest, S.step + 1);
-    go(S.step + 1);
+    const id = nextScreen(S.screen, flowState());
+    if (id) show(id);
   }
 
-  function renderRail() {
-    const items = STEPS.map((s, i) => ({
-      label: s.label,
-      description: s.description,
-      state: i === S.step ? 'current' : i < S.step ? 'done' : 'upcoming',
-    }));
-    const stepper = ATK.Stepper({ items });
-    stepper.querySelectorAll('.atk-stepper__item').forEach((item, i) => {
-      if (!canEnter(i)) item.classList.add('is-locked');
-      item.addEventListener('click', () => go(i));
-    });
-    els.rail.replaceChildren(stepper);
+  /* ── Bottom bar ───────────────────────────────────────────── */
+  // Back and the main button are made once and only relabelled, so keyboard focus stays put between screens.
+  let primaryAction = null;
+  const backButton = ATK.Button({ variant: 'ghost', children: '← Back', onClick: goBack });
+  backButton.classList.add('flow-link');
+  const primaryButton = ATK.Button({ variant: 'primary', children: 'Continue', onClick: () => primaryAction?.() });
+  const dots = h('nav', { className: 'flow-dots', 'aria-label': 'Steps' });
+  const barTools = h('div', { className: 'flow-bar__tools' });   // a screen's own controls, if it has any
+  const screenName = h('p', { className: 'flow-dots__name' });
+
+  // The way on is also offered in the page, near where the person is working, once they're ready for it.
+  let onwardAction = null;
+  const onwardButton = ATK.Button({ variant: 'primary', children: 'Next →', onClick: () => onwardAction?.onClick?.() });
+  const onward = h('div', { className: 'flow-onward' }, onwardButton);
+  const READY_WHEN = {
+    'looking-back': () => S.back.trim(),
+    words:          () => S.words.every(w => w.trim()),
+    image:          () => S.image?.img,
+    'coming-year':  () => S.ahead.trim(),
+    wish:           () => S.wish.trim(),
+  };
+  function syncOnward(e) {
+    const check = READY_WHEN[S.screen];
+    const ready = onwardAction && !onwardAction.disabled && S.screen !== 'welcome' && (!check || !!check());
+    if (!ready) { onward.remove(); return; }
+    onwardButton.textContent = onwardAction.label;
+    const host = els.pane.querySelector('.panel, .arrive__words') || els.pane;
+    if (onward.parentNode === host) return;
+    onward.classList.toggle('is-late', !!e);   // e: they've just typed or chosen
+    host.append(onward);
   }
 
-  function nav({ back = true, next = null } = {}) {
-    const row = h('div', { className: 'step-nav' });
-    row.append(
-      back ? ATK.Button({ variant: 'ghost', children: '← Back', onClick: () => go(S.step - 1) }) : h('span'),
-      next ? ATK.Button({ variant: 'primary', children: next.label, disabled: next.disabled, onClick: next.onClick }) : h('span'),
+  function mountBar() {
+    // After the screen's own handlers have run.
+    els.pane.addEventListener('input', syncOnward);
+    els.pane.addEventListener('click', syncOnward);
+    els.bar.append(
+      h('div', { className: 'flow-bar__back' }, backButton),
+      h('div', { className: 'flow-bar__steps' }, [dots, screenName]),
+      h('div', { className: 'flow-bar__next' }, primaryButton),
+      barTools,
     );
-    return row;
+  }
+
+  // The main button for this screen: { label, disabled, onClick, plain }, or null for none. plain: a text link.
+  function setPrimary(action) {
+    primaryAction = action?.onClick || null;
+    primaryButton.hidden = !action;
+    primaryButton.textContent = action?.label || '';
+    primaryButton.disabled = !!action?.disabled;
+    primaryButton.classList.toggle('flow-link', !!action?.plain);
+    onwardAction = action;
+    syncOnward();
+  }
+
+  const continueAction = () => ({ label: 'Next →', plain: true, disabled: !nextScreen(S.screen, flowState()), onClick: advance });
+
+  /* ── Messages ─────────────────────────────────────────────── */
+  // Progress is a toast that stays until the step finishes. Worked out from the state, so call it after any change.
+  const progressToasts = new Map();   // key → { message, handle }
+  function syncToasts() {
+    const want = new Map();
+    if (onScreen('arriving') && S.year.status === 'loading') want.set('year', 'Gathering your year…');
+    if (onScreen('words') && wordsStatus.busy) want.set('words', 'Finding your words…');
+    if (onScreen('image')) {
+      if (S.search.status === 'loading' || S.fallback.status === 'loading') want.set('search', 'Looking for images…');
+      if (imageStatus && imageStatus !== 'Taking colours…') want.set('image', imageStatus);   // the colours are a surprise
+      if (gridLoading) want.set('grid', 'Fetching images…');
+    }
+    if (postStage) want.set('post', postStage);
+    for (const [key, shown] of progressToasts) {
+      if (want.get(key) !== shown.message) { shown.handle.dismiss(); progressToasts.delete(key); }
+    }
+    for (const [key, message] of want) {
+      if (!progressToasts.has(key)) progressToasts.set(key, { message, handle: ATK.Toast.show({ message, variant: 'info', duration: 0 }) });
+    }
+  }
+
+  // An error the person has to act on sits in the page, by the buttons it is about, until they try again or move on.
+  function inlineError(message) {
+    els.pane.querySelector('.flow-error')?.remove();
+    const node = ATK.StatusMessage({ tone: 'error', children: ` ${message}` });
+    node.classList.add('flow-error');
+    const tools = [...els.pane.querySelectorAll('.glimmers-tools')].pop();
+    if (tools) tools.after(node); else els.pane.append(node);
+  }
+
+  const errorWithRetry = (label, message, button, onClick) => h('div', { className: 'flow-error' }, [
+    ATK.StatusMessage({ tone: 'error', label, children: ` ${message}` }),
+    ATK.Button({ variant: 'secondary', children: button, onClick }),
+  ]);
+
+  const screenLabel = (id) => (id === 'sent' && !S.posted ? 'Yours to keep' : SCREENS[screenIndex(id)].label);
+
+  function renderBar(action) {
+    const state = flowState();
+    // Signed out there is no Ready to send, and the last screen is named for what it holds.
+    const screens = state.signedOut ? SCREENS.filter(s => s.id !== 'ready' || S.screen === 'ready') : SCREENS;
+    const current = screens.findIndex(s => s.id === S.screen);
+    const stepper = ATK.Stepper({
+      items: screens.map((s, i) => ({ label: screenLabel(s.id), state: i === current ? 'current' : i < current ? 'done' : 'upcoming' })),
+    });
+    const hadFocus = dots.contains(document.activeElement);
+    stepper.querySelectorAll('.atk-stepper__item').forEach((item, i) => {
+      const { id } = screens[i];
+      const label = screenLabel(id);
+      const open = canReach(id, state);
+      item.title = label;
+      item.setAttribute('role', 'button');
+      item.setAttribute('aria-label', label);
+      if (i === current) item.setAttribute('aria-current', 'step');
+      if (!open) { item.classList.add('is-locked'); item.setAttribute('aria-disabled', 'true'); return; }
+      item.tabIndex = 0;
+      item.addEventListener('click', () => go(id));
+      item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(id); } });
+    });
+    dots.replaceChildren(stepper);
+    if (hadFocus) dots.querySelector('[aria-current]')?.focus();
+    screenName.textContent = screenLabel(S.screen);
+    backButton.disabled = !previousScreen(S.screen, state);
+    setPrimary(action);
   }
 
   // A link that opens in a new tab, only ever to an http(s) address.
@@ -5136,7 +6879,320 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     return a;
   }
 
-  /* ── Step 1: Source ───────────────────────────────────────── */
+  /* ── Welcome ──────────────────────────────────────────────── */
+
+  // Signing in comes first. Someone who'd rather not can still carry on, and use a pasted block later.
+  function screenWelcome() {
+    const user = auth.getUser();
+    const live = isRegisteredPage(location);
+    const content = [
+      h('h1', null, 'Midwintering'),
+      h('p', { className: 'lede' }, 'A gentle ritual for the turning year.'),
+      h('p', null, 'Find somewhere quiet, and around ten minutes when you won’t be interrupted.'),
+      h('p', { className: 'muted' }, ['Some of what you write is sent to an AI service to find a few words for you. It isn’t linked to your name or Are.na account. Your notes stay in this tab. More in ', h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.']),
+    ];
+    // The way on sits where the person is working: sign-in choices first, then Begin in their place.
+    if (user) content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
+    if (user || S.route) {
+      content.push(h('div', { className: 'welcome-actions' }, ATK.Button({ variant: 'primary', children: 'Begin', onClick: advance })));
+      return { content, action: null };
+    }
+    const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Continue without Are.na' });
+    onwards.classList.add('welcome-anon');
+    // Show Arriving as open, then go: advance() needs the choice made first.
+    onwards.addEventListener('click', (e) => { e.preventDefault(); S.route = 'anon'; render(); els.pane.querySelector('.welcome-actions button')?.focus(); });
+    content.push(h('div', { className: 'welcome-actions' }, [
+      live ? ATK.Button({ variant: 'primary', children: 'Sign in with Are.na', onClick: signIn }) : null,
+      ATK.Button({ variant: live ? 'secondary' : 'primary', children: 'Use an access token', onClick: openConnect }),
+    ].filter(Boolean)));
+    if (!live) content.push(h('p', { className: 'muted' }, '“Sign in with Are.na” works on the published page.'));
+    if (S.signInError) content.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
+    content.push(h('p', null, onwards));
+    return { content, action: null };
+  }
+
+  /* ── Arriving: the year gathers behind three lines ────────── */
+  let arriving = null;     // the view, while Arriving is on screen
+  let yearGen = 0;         // drops results that belong to someone who has since signed out
+
+  const yearDone = () => S.year.status !== 'loading';
+
+  function showYear() {
+    backScatter?.setImages(S.year.images);
+    if (!arriving) return;
+    const status = auth.getUser() ? S.year.status : 'signed-out';
+    if (status === 'signed-out') {
+      arriving.setImages(backImages());   // the public channels stand in for their own year
+      if (S.fallback.status === 'idle') startFallback();
+    } else arriving.setImages(S.year.images);
+    setPrimary({ ...continueAction(), disabled: !yearDone() });
+    syncToasts();
+    // The count, or why there isn't one, follows the progress toast. Once for each visit.
+    if (status !== 'loading' && status !== 'idle' && !arriving.told) {
+      arriving.told = true;
+      ATK.Toast.show({ message: yearStatus({ ...S.year, status }), variant: 'info', duration: 8000 });
+    }
+  }
+
+  // Updates the screen in place, so the lines and images aren't restarted by a redraw.
+  async function loadYear() {
+    const user = auth.getUser();
+    if (!user || S.year.status !== 'idle') return;
+    const gen = ++yearGen;
+    S.year = { status: 'loading', images: [], count: 0, capped: false };
+    try {
+      const result = await gatherYear({
+        since: yearAgo(),
+        isCancelled: () => gen !== yearGen,
+        onProgress: (images) => { S.year.images = images; showYear(); },
+        fetchPage: async (page) => {
+          const body = await client.request(`/users/${encodeURIComponent(user.id)}/contents`, { type: 'Image', sort: 'created_at_desc', per: YEAR_PAGES.per, page });
+          return { items: body?.data || [], totalPages: body?.meta?.total_pages };
+        },
+      });
+      if (gen !== yearGen) return;
+      S.year = { status: 'done', ...result };
+    } catch (err) {
+      if (gen !== yearGen) return;
+      console.warn('arena-midwintering: couldn’t gather this year’s images', err);
+      S.year = { ...S.year, status: 'error' };
+    }
+    showYear();
+  }
+
+  function forgetYear() {
+    yearGen++;
+    S.year = { status: 'idle', images: [], count: 0, capped: false };
+  }
+
+  function screenArriving() {
+    arriving = createArriving({ lines: [
+      'The ground lies cold now, whilst the days are short and dark.',
+      'This is a time to look back, and understand what the year has shown you.',
+      'Remember, the light is slowly returning…',
+    ] });
+    loadYear();
+    return { content: [arriving.element], action: continueAction() };
+  }
+
+  /* ── Writing: private, held in memory only ────────────────── */
+  let cleanups = [];   // timers and players belonging to the screen on show; render() runs them
+  const keep = (view) => { cleanups.push(() => view.destroy()); return view; };
+
+  // Their own images scattered behind the writing; signed out, the random ones from the public channels.
+  let backScatter = null;
+  const backImages = () => auth.getUser() ? shuffled(S.year.images)
+    : S.fallback.images.map(b => ({ src: b.medium || b.url, src2x: b.medium2x }));
+  function addScatter() {
+    const view = createScatter();
+    view.element.classList.add('arrive__scatter--behind');
+    view.setImages(backImages());
+    els.main.prepend(view.element);
+    backScatter = view;
+    cleanups.push(() => { view.destroy(); backScatter = null; });
+  }
+
+  function screenLookingBack() {
+    loadYear();
+    addScatter();
+    if (!auth.getUser() && S.fallback.status === 'idle') queueMicrotask(startFallback);
+    const box = keep(createFreewrite({
+      value: S.back, label: 'What has brought you connection or joy this year?', placeholder: 'Write freely, whatever comes to mind. There’s no getting this wrong.',
+      prompts: NUDGES.back, shown: S.prompts.back, onShown: (n) => { S.prompts.back = n; }, onInput: (v) => { S.back = v; S.saved = false; persist(); },
+    }));
+    return { content: [
+      h('div', { className: 'panel' }, [
+        h('h2', null, 'Let’s look back at the year that’s closing'),
+        h('p', { className: 'lede' }, 'What has brought you connection or joy this year?'),
+        box.element,
+        h('p', { className: 'muted' }, 'When you carry on, this writing is sent to a robot oracle to find a few meaningful words in it.'),
+      ]),
+    ], action: continueAction() };
+  }
+
+  const shuffled = (list) => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+
+  /* ── Your words, and the search that starts behind them ───── */
+  let wordsView = null;                    // updates the screen in place while it is showing
+  let wordsStatus = { busy: false, message: '' };
+  let wordsGen = 0, searchGen = 0;
+
+  async function requestWords() {
+    const text = cleanReflection(S.back);
+    if (text === S.wordsFrom && !wordsStatus.message) return;
+    const gen = ++wordsGen;
+    if (reflectionProblem(text)) {
+      wordsStatus = { busy: false, message: S.words.some(Boolean) ? '' : 'Type three words of your own.' };
+      return;
+    }
+    wordsStatus = { busy: true, message: 'Finding your words…' };
+    try {
+      const words = await requestSteeringWords(text);
+      if (gen !== wordsGen) return;
+      S.offered = words;
+      S.words = words.slice(0, 3);
+      S.wordsFrom = text;
+      wordsStatus = { busy: false, message: '' };
+      startSearch();
+    } catch (err) {
+      if (gen !== wordsGen) return;
+      console.warn('arena-midwintering: words failed', err.kind || err);
+      wordsStatus = { busy: false, failed: true, message: `${err.message} You can type three words of your own.` };
+    }
+    wordsView?.();
+  }
+
+  // Signed out: a handful from the public channels in channels.js, read-only. Asking again gives others.
+  const fallbackMetas = new Map();   // channels already looked up, so 'Show me others' costs fewer requests
+  let fallbackGen = 0;
+
+  function forgetFallback() {
+    fallbackGen++;
+    S.fallback = { status: 'idle', images: [] };
+  }
+
+  async function startFallback() {
+    if (auth.getUser() || S.fallback.status === 'loading') return;
+    const gen = ++fallbackGen;
+    const seen = new Set(S.fallback.images.map(b => b.id));   // not the same ones again
+    S.fallback = { status: 'loading', images: [] };
+    syncToasts();
+    const { slugs } = channelSlugs(FALLBACK_CHANNELS);
+    try {
+      const images = await fetchFallbackImages(client, slugs, FALLBACK_COUNT, {
+        metas: fallbackMetas,
+        exclude: seen,
+        isCancelled: () => gen !== fallbackGen,
+        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; backScatter?.setImages(backImages()); arriving?.setImages(backImages()); } },
+      });
+      if (gen !== fallbackGen) return;
+      S.fallback = { status: 'done', images };
+    } catch (err) {
+      if (gen !== fallbackGen) return;
+      console.warn('arena-midwintering: couldn’t get images from the public channels', err);
+      S.fallback = { status: 'error', images: S.fallback.images };
+    }
+    if (onScreen('image')) render();
+  }
+
+  function forgetSearch() {
+    searchGen++;
+    S.search = { status: 'idle', key: '', images: [], message: '' };
+  }
+
+  // Runs as soon as the words are known, and again if one changes.
+  async function startSearch() {
+    if (!auth.getUser()) return;
+    let words;
+    try { words = cleanSearchWords(S.words); } catch (err) {
+      forgetSearch();
+      if (err.kind !== 'noWords') S.search = { status: 'error', key: '', images: [], message: err.message };
+      return;
+    }
+    const key = words.join(' ');
+    if (key === S.search.key && S.search.status !== 'error') return;
+    const gen = ++searchGen;
+    S.search = { status: 'loading', key, images: [], message: '' };
+    syncToasts();
+    try {
+      const { images } = await searchWordImages(client, words);
+      if (gen !== searchGen) return;
+      S.search = { status: 'done', key, images, message: images.length ? '' : 'Nothing came back for those words. Try changing one.' };
+    } catch (err) {
+      if (gen !== searchGen) return;
+      S.search = { status: 'error', key, images: [], message: err.message };
+    }
+    if (onScreen('image')) render();
+  }
+
+  function screenWords() {
+    requestWords();
+    // The other suggestions appear while one of the boxes is in use; picking one puts it in that box.
+    let active = null;
+    const offers = h('div', { className: 'word-offers', role: 'group', 'aria-label': 'Other words' });
+    offers.addEventListener('focusout', (e) => { if (!inputs.includes(e.relatedTarget) && !offers.contains(e.relatedTarget)) { active = null; offer(); } });
+    const suggestions = h('datalist', { id: 'word-list' });
+    function offer() {
+      const spare = unusedWords(S.offered, S.words);
+      suggestions.replaceChildren(...spare.map(w => h('option', { value: w })));
+      offers.hidden = active === null || !spare.length;
+      offers.replaceChildren(...spare.map((word) => {
+        const button = ATK.Button({ variant: 'secondary', size: 'sm', children: word, onClick: () => {
+          if (active === null) return;
+          S.words[active] = word;
+          inputs[active].value = word;
+          inputs[active].focus();
+          startSearch();
+          offer();
+        } });
+        button.addEventListener('mousedown', (e) => e.preventDefault());   // keep the box focused while clicking
+        return button;
+      }));
+    }
+    const inputs = S.words.map((word, i) => {
+      const input = ATK.Input({ value: word, onInput: (e) => { S.words[i] = e.target.value; } });
+      input.classList.add('word');
+      input.style.setProperty('--word', i);
+      input.setAttribute('aria-label', `Word ${i + 1}`);
+      input.setAttribute('autocomplete', 'off');
+      input.setAttribute('list', 'word-list');   // typing completes from the words on offer
+      input.addEventListener('change', () => { startSearch(); offer(); });
+      input.addEventListener('input', () => offer());   // a word deleted goes straight back on offer
+      input.addEventListener('focus', () => { active = i; offer(); });
+      // Put the offers away once focus has left the boxes and the offers themselves.
+      input.addEventListener('focusout', (e) => { if (!inputs.includes(e.relatedTarget) && !offers.contains(e.relatedTarget)) { active = null; offer(); } });
+      return input;
+    });
+    const status = h('p', { className: 'muted words__status', role: 'status' });
+    const failure = h('div', null);
+    wordsView = () => {
+      inputs.forEach((input, i) => { input.value = S.words[i]; input.disabled = wordsStatus.busy; });
+      status.textContent = wordsStatus.busy || wordsStatus.failed ? '' : wordsStatus.message;
+      failure.replaceChildren(...(wordsStatus.failed && !wordsStatus.busy
+        ? [errorWithRetry('No words yet', wordsStatus.message, 'Try again', () => { S.wordsFrom = ''; requestWords(); wordsView?.(); })] : []));
+      offer();
+      syncToasts();
+      syncOnward();
+    };
+    wordsView();
+    cleanups.push(() => { wordsView = null; });
+    startSearch();
+    return { content: [
+      h('p', { className: 'lede words__lede' }, 'Three words for your year.'),
+      h('div', { className: 'words' }, inputs),
+      offers,
+      suggestions,
+      status,
+      failure,
+      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right to you. You can change them, if you want. Carry them forward as a reminder of what matters to you.'),
+    ], action: continueAction() };
+  }
+
+  // Faint glimmers behind the writing, to carry the feeling through.
+  function addAmbient(extra = '') {
+    const player = createGlimmers({ colours: S.colours, seed: S.seed, blockUrl: '', label: '', paused: S.paused, chrome: false });
+    const layer = h('div', { className: `ambient ${extra}`.trim(), 'aria-hidden': 'true' }, player.element);
+    els.main.prepend(layer);
+    cleanups.push(() => { player.destroy(); layer.remove(); });
+  }
+
+  function screenComingYear() {
+    addAmbient();
+    const box = keep(createFreewrite({
+      value: S.ahead, label: 'What will good change look like?', placeholder: 'This is just for you. It won’t be posted.',
+      prompts: NUDGES.ahead, shown: S.prompts.ahead, onShown: (n) => { S.prompts.ahead = n; }, onInput: (v) => { S.ahead = v; S.saved = false; persist(); },
+    }));
+    return { content: [
+      h('div', { className: 'panel' }, [
+        h('h2', null, 'Think about the coming year'),
+        h('p', { className: 'lede' }, 'What will good change look like? What hopes do you hold?'),
+        box.element,
+        h('p', { className: 'muted' }, 'This never leaves your browser. You can save it at the end.'),
+      ]),
+    ], action: continueAction() };
+  }
+
+  /* ── Your image: paste a block or channel, then choose ────── */
   function describeSource(src) {
     if (src.kind === 'block') return `Block ${src.id}: ${src.meta.title || 'Untitled'}`;
     const n = src.meta.counts?.contents;
@@ -5146,7 +7202,8 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
   // New source means a new grid, and anything built from the old one is stale.
   function clearFromSource() {
     gridGen++;
-    Object.assign(S, { source: null, sourceError: null, grid: [], image: null, colours: [], furthest: 0 });
+    Object.assign(S, { source: null, sourceError: null, grid: [] });
+    if (S.image?.own !== false) Object.assign(S, { image: null, colours: [] });
     gridLoading = false; gridError = null; imageStatus = null; imageError = null; refreshingAll = false;
     autoForward = false;
   }
@@ -5173,25 +7230,20 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     render();
   }
 
-  // A single block needs no choosing, so Pick is skipped: stay on Source while the image loads, then go straight on.
-  function continueFromSource() {
-    if (S.source?.kind !== 'block') { autoForward = false; return advance(); }
-    if (S.image?.img && S.colours.length) { S.furthest = Math.max(S.furthest, 2); return go(2); }
-    autoForward = true;
-    if (S.grid.length) selectImage(0);
-    else if (!gridLoading) loadGrid();
-    render();
-  }
-
-  function stepSource() {
+  // The box and its button, at the top of Your image.
+  function sourceBox() {
     const input = ATK.Input({
       value: S.input,
       placeholder: 'Block link or number, channel slug or channel link',
-      disabled: autoForward,
       onInput: (e) => {
         S.input = e.target.value;
-        // Editing the box means what was fetched no longer matches it.
-        if (S.source || S.sourceError) { clearFromSource(); refreshAction(); }
+        // Editing the box means what was fetched no longer matches it. Clear what's below, leaving the box (and the cursor) alone.
+        if (S.source || S.sourceError) {
+          clearFromSource();
+          const row = input.parentElement;
+          while (row.nextSibling) row.nextSibling.remove();
+          renderBar(continueAction());
+        }
       },
     });
     input.setAttribute('aria-label', 'Image block or channel');
@@ -5202,42 +7254,15 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       const parsed = parseSourceInput(input.value);
       if (parsed.kind === 'channel' && parsed.slug !== input.value.trim()) { input.value = parsed.slug; S.input = parsed.slug; }
     });
-
-    // One button: Fetch until something has been fetched, then Continue. It sits on its own line, right aligned.
-    const messages = h('div', { className: 'stack' });
-    const action = h('div', { className: 'source-action' });
-    function act() {
-      if (fetching || autoForward) return;
-      if (S.source) return continueFromSource();
-      S.input = input.value;
-      fetchSource();
-    }
+    const act = () => { if (fetching) return; S.input = input.value; fetchSource(); };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') act(); });
-    function refreshAction() {
-      action.replaceChildren(ATK.Button({
-        variant: 'primary',
-        children: fetching ? 'Fetching…' : autoForward ? 'Fetching image…' : S.source ? 'Continue →' : 'Fetch',
-        disabled: fetching || autoForward,
-        onClick: act,
-      }));
-      messages.replaceChildren(...[
-        S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
-        S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
-        autoForward ? ATK.StatusMessage({ tone: 'info', children: imageStatus || 'Fetching image…' }) : null,
-      ].filter(Boolean));
-    }
-    refreshAction();
-
-    return [
-      h('h2', null, 'Source'),
-      h('p', { className: 'muted' }, 'Paste an are.na image block, or a channel to draw an image from. Private channels need you to connect first (top right).'),
-      h('div', { className: 'source-row' }, [input]),
-      messages,
-      action,
-    ];
+    return h('div', { className: 'source-row' }, [
+      input,
+      ATK.Button({ variant: 'secondary', children: fetching ? 'Fetching…' : 'Fetch', disabled: fetching, onClick: act }),
+    ]);
   }
 
-  /* ── Step 2: Pick image ───────────────────────────────────── */
+  /* ── Your image: the grid ─────────────────────────────────── */
   async function loadGrid() {
     const gen = ++gridGen;
     gridLoading = true; gridError = null;
@@ -5254,27 +7279,29 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       gridError = err.message;
     }
     gridLoading = false;
-    if (autoForward && gridError) return fallBackToPick();
-    if (S.step <= 1) render();
-    if (autoForward && S.grid.length === 1) selectImage(0);
+    if (gridError) autoForward = false;
+    if (onScreen('image')) render();
+    if (S.grid.length === 1 && src.kind === 'block') selectImage(S.grid[0].block);
   }
 
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
-  async function selectImage(i) {
-    const entry = S.grid[i];
-    if (!entry) return;
-    const chosen = { index: i, block: entry.block, img: null };
+  const isChosen = (block) => S.image?.block.id === block.id;
+
+  // own: from the pasted block or channel, not the word search.
+  async function selectImage(block, own = true) {
+    const chosen = { block, img: null, own };
+    S.visiting = false;
+    S.starsSeen = false;   // a new image is a new sky
     S.image = chosen;
     S.colours = [];
-    S.furthest = Math.min(S.furthest, 1);
     imageStatus = 'Loading image…'; imageError = null;
-    if (S.step <= 1) render();
+    if (onScreen('image')) render();
     try {
-      const img = await imageCache.get(entry.block.original);
+      const img = await imageCache.get(block.original);
       if (S.image !== chosen) return;   // another image was chosen meanwhile
       imageStatus = 'Taking colours…';
-      if (S.step <= 1) render();
+      if (onScreen('image')) render();
       await nextFrame();                // let the message show before the (synchronous) extraction
       if (S.image !== chosen) return;
       const colours = extractColours(img);
@@ -5284,8 +7311,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       imageStatus = null;
       if (autoForward) {
         autoForward = false;
-        S.furthest = Math.max(S.furthest, 2);
-        return go(2);
+        return show('stars');
       }
     } catch (err) {
       console.error('arena-midwintering: image failed', err);
@@ -5293,16 +7319,15 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       S.image = null;
       imageStatus = null;
       imageError = IMAGE_ERROR;
-      if (autoForward) return fallBackToPick();
+      autoForward = false;
     }
-    if (S.step <= 1) render();
+    if (onScreen('image')) render();
   }
 
   // Swapping the chosen image's slot means nothing is chosen any more.
   function dropSelectionIf(entry) {
-    if (!S.image || S.grid[S.image.index] !== entry) return;
+    if (!S.image?.own || !isChosen(entry.block)) return;
     S.image = null; S.colours = []; imageStatus = null; imageError = null;
-    S.furthest = Math.min(S.furthest, 1);
   }
 
   async function refreshSlot(i) {
@@ -5310,7 +7335,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     if (!entry || entry.busy || refreshingAll || S.source?.kind !== 'channel') return;
     const gen = gridGen;
     entry.busy = true;
-    if (S.step === 1) render();
+    if (onScreen('image')) render();
     try {
       const exclude = new Set(S.grid.map(e => e.block.id));
       const [block] = await fetchChannelImages(client, S.source.slug, 1, { meta: S.source.meta, exclude });
@@ -5319,9 +7344,9 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       entry.block = block;
     } catch (err) {
       if (gen !== gridGen) return;
-      ATK.Toast.show({ message: `Couldn’t refresh that image: ${err.message}`, variant: 'warning', duration: 6000 });
+      imageError = `Couldn’t refresh that image: ${err.message}`;
     } finally {
-      if (gen === gridGen) { entry.busy = false; if (S.step === 1) render(); }
+      if (gen === gridGen) { entry.busy = false; if (onScreen('image')) render(); }
     }
   }
 
@@ -5330,7 +7355,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     const gen = gridGen;
     refreshingAll = true;
     S.grid.forEach(e => { e.busy = true; });
-    if (S.step === 1) render();
+    if (onScreen('image')) render();
     try {
       const exclude = new Set(S.grid.map(e => e.block.id));
       const blocks = await fetchChannelImages(client, S.source.slug, S.grid.length, { meta: S.source.meta, exclude });
@@ -5338,19 +7363,21 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       blocks.forEach((block, n) => { dropSelectionIf(S.grid[n]); S.grid[n].block = block; });
     } catch (err) {
       if (gen !== gridGen) return;
-      ATK.Toast.show({ message: `Couldn’t refresh the images: ${err.message}`, variant: 'warning', duration: 6000 });
+      imageError = `Couldn’t refresh the images: ${err.message}`;
     } finally {
-      if (gen === gridGen) { refreshingAll = false; S.grid.forEach(e => { e.busy = false; }); if (S.step === 1) render(); }
+      if (gen === gridGen) { refreshingAll = false; S.grid.forEach(e => { e.busy = false; }); if (onScreen('image')) render(); }
     }
   }
 
-  function stepPick() {
+  let shownSearch = '';
+
+  function screenImage() {
     // Start the load after this render finishes, so loadGrid's own renders don't nest inside it.
     if (S.source && !S.grid.length && !gridLoading && !gridError) { gridLoading = true; queueMicrotask(loadGrid); }
 
     const tiles = S.grid.map((entry, i) => {
       const b = entry.block;
-      const selected = S.image?.index === i;
+      const selected = isChosen(b);
       const actions = S.source?.kind === 'channel'
         ? [{ label: 'Refresh', disabled: entry.busy || refreshingAll, onClick: () => refreshSlot(i) }]
         : null;
@@ -5362,7 +7389,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
         'aria-pressed': String(selected),
         'aria-label': `Use ${b.title || 'this image'}${b.channel ? ` from ${b.channel}` : ''}`,
         disabled: entry.busy || !!imageStatus,
-        onclick: () => selectImage(i),
+        onclick: () => selectImage(b),
       });
       cell.querySelector('img').after(select);
       if (selected) cell.classList.add('is-selected');
@@ -5377,30 +7404,76 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       ])
       : null;
 
-    const chosen = S.image?.img ? S.image : null;
-    return [
-      h('h2', null, 'Pick image'),
-      h('p', { className: 'muted' }, 'Choose the image to take colours from.'),
-      !S.source ? ATK.StatusMessage({ tone: 'info', children: 'Add a block or channel on Source first.' }) : null,
-      gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
-      gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
-      gridLoading ? ATK.StatusMessage({ tone: 'info', children: 'Fetching images…' }) : null,
-      refreshRow,
-      tiles.length ? h('div', { className: 'pick-grid', role: 'group', 'aria-label': 'Images to choose from' }, tiles) : null,
-      imageStatus ? ATK.StatusMessage({ tone: 'info', children: imageStatus }) : null,
+    // The words float up, and the images fade in, the first time each set of results is seen.
+    const set = auth.getUser() ? (S.search.status === 'done' ? S.search.key : '') : (S.fallback.status === 'done' ? S.fallback.images.map(b => b.id).join() : '');
+    const fresh = !!set && shownSearch !== set;
+    if (fresh) shownSearch = set;
+
+    const words = S.words.map(w => w.trim()).filter(Boolean);
+    const signedIn = !!auth.getUser();
+    if (!signedIn && S.fallback.status === 'idle') queueMicrotask(startFallback);
+    const pool = signedIn ? S.search.images : S.fallback.status === 'loading' ? [] : S.fallback.images;
+    const found = pool.map((b, i) => {
+      const picked = isChosen(b);
+      const tile = h('button', {
+        type: 'button', className: `image-tile${picked ? ' is-picked' : ''}`, 'aria-pressed': String(picked),
+        'aria-label': b.title || `Image ${i + 1}`, onclick: () => selectImage(b, false),
+      }, h('img', { src: safeUrl(b.url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }));
+      if (safeUrl(b.medium) && safeUrl(b.medium2x)) tile.firstChild.srcset = `${safeUrl(b.medium)} 1x, ${safeUrl(b.medium2x)} 2x`;
+      tile.style.setProperty('--tile', i);
+      return tile;
+    });
+    const anyPicked = pool.some(isChosen);
+
+    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'People saved and shared these images this year on Are.na.' : '')
+      : S.search.status === 'idle' ? 'Add three words on the last screen to see images here.'
+      : '';
+    let searchError = null;
+    if (!signedIn && S.fallback.status === 'error') {
+      searchError = errorWithRetry('No images', 'Couldn’t reach the public channels just now. You can also paste a block or channel of your own below.', 'Try again', () => { S.fallback.status = 'idle'; startFallback(); });
+    } else if (signedIn && S.search.status === 'error') {
+      searchError = errorWithRetry('No images', S.search.message, 'Try again', () => { startSearch(); });
+    } else if (signedIn && S.search.status === 'done' && !S.search.images.length) {
+      searchError = errorWithRetry('No images', S.search.message, 'Change your words', () => go('words'));
+    }
+    if (auth.getUser() && S.search.status === 'idle') startSearch();
+
+    const own = h('details', { className: 'own-image' }, [
+      h('summary', null, 'Use a block or channel of your own'),
+      h('div', { className: 'own-image__body' }, [
+        h('p', { className: 'muted' }, 'Paste a link to an Are.na image block or channel to use.'),
+        sourceBox(),
+        S.sourceError ? ATK.StatusMessage({ tone: 'error', label: 'Couldn’t read that', children: S.sourceError }) : null,
+        S.source ? ATK.StatusMessage({ tone: 'success', children: describeSource(S.source) }) : null,
+        gridError ? ATK.StatusMessage({ tone: 'error', label: 'No images', children: gridError }) : null,
+        gridError ? ATK.Button({ variant: 'secondary', children: 'Try again', onClick: () => { gridError = null; render(); } }) : null,
+        refreshRow,
+        tiles.length ? h('div', { className: 'pick-grid', role: 'group', 'aria-label': 'Images to choose from' }, tiles) : null,
+      ].filter(Boolean)),
+    ]);
+    // Open it when it is the only way to choose, or is in use.
+    own.open = S.ownOpen || !!S.source || !!S.sourceError || S.search.status === 'error' || (!signedIn && S.fallback.status === 'error');
+    own.addEventListener('toggle', () => { S.ownOpen = own.open; });
+
+    const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'Which image chimes with how you feel in this moment?');
+    const withTiles = (el, n) => { el.style.setProperty('--tiles', n); return el; };
+    withTiles(prompt, found.length);
+
+    const content = [
+      words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
+      prompt,
+      searchNote ? withTiles(h('p', { className: `muted words__lede${fresh ? ' image-prompt is-arriving' : ''}`, role: 'status' }, searchNote), found.length) : null,
+      searchError,
+      found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
+      !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
-      chosen ? h('figure', { className: 'pick-chosen' }, [
-        h('img', { src: safeUrl(chosen.block.url), alt: chosen.block.title || 'Selected image' }),
-        h('figcaption', null, [
-          chosen.block.title ? h('strong', null, chosen.block.title) : null,
-          extLink(chosen.block.blockUrl, 'view on are.na ↗', `View ${chosen.block.title || 'this image'} on are.na (opens in new tab)`),
-        ].filter(Boolean)),
-      ]) : null,
-      nav({ back: true, next: { label: 'Continue →', disabled: !S.colours.length, onClick: advance } }),
+      S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'View on Are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
+      own,
     ].filter(Boolean);
+    return { content, action: continueAction() };
   }
 
-  /* ── Step 3: Glimmers ─────────────────────────────────────── */
+  /* ── Stars ─────────────────────────────────────── */
   const glimmersLabel = (block) => `Glimmers: falling stars in ${S.colours.length} colours from ${block.title || 'an are.na image'}`;
   const viewLabel = (block) => `View ${block.title || 'this image'} on are.na (opens in new tab)`;
   const currentTheme = () => new URLSearchParams(location.search).get('theme');
@@ -5421,23 +7494,25 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     glimmersLink?.setAttribute('aria-label', viewLabel(block));
   }
 
-  // Keep the address bar in step with what is on screen: the whole state on Glimmers, only the theme elsewhere.
+  // Keep the address bar in step with what is on screen: the whole state on Stars, only the theme elsewhere.
   function syncUrl() {
-    const showing = S.step === 2 && S.image && S.colours.length;
+    const showing = onScreen('stars') && S.image && S.colours.length;   // Copy your link on Sent builds its own
     const search = serialiseState(showing
       ? { block: S.image.block.id, seed: S.seed, colours: S.colours, full: fullView, theme: currentTheme() }
       : { theme: currentTheme() });
     try { history.replaceState(null, '', location.pathname + search + location.hash); } catch (err) { /* a sandboxed frame may refuse */ }
   }
 
+  // The link that brings these glimmers back.
+  const keepsakeLink = () => location.href.split(/[?#]/)[0] + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, full: true, theme: currentTheme() });   // full: the stars on their own
+
   async function copyLink() {
-    const base = location.href.split(/[?#]/)[0];
-    const link = base + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() });
+    const link = keepsakeLink();
     try {
       await navigator.clipboard.writeText(link);
       ATK.Toast.show({ message: 'Link copied.', variant: 'success', duration: 3000 });
     } catch (err) {
-      ATK.Toast.show({ message: 'Couldn’t copy it. The link is in your address bar.', variant: 'warning', duration: 6000 });
+      inlineError('Couldn’t copy it. The link is in your address bar.');
     }
   }
 
@@ -5456,7 +7531,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (err) {
       console.error('arena-midwintering: PNG export failed', err);
-      ATK.Toast.show({ message: 'Couldn’t make the image. Try again.', variant: 'warning', duration: 6000 });
+      inlineError('Couldn’t make the image. Try again.');
     }
   }
 
@@ -5499,7 +7574,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     const showWarning = () => {
       box.replaceChildren(
         h('p', null, `This makes one ${DRIFT.T}-second loop as a GIF: ${spec.size} × ${spec.size} px, ${spec.fps} frames a second, about 13 MB.`),
-        h('p', { className: 'muted' }, 'It takes under a minute here, and the page may feel slow meanwhile. Large GIFs are slow to upload to are.na, so the PNG is the better one to post.'),
+        h('p', { className: 'muted' }, 'It takes under a minute here, and the page may feel slow meanwhile.'),
       );
       foot.replaceChildren(
         ATK.Button({ variant: 'secondary', children: 'Cancel', onClick: finish }),
@@ -5521,7 +7596,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
         close();
       } catch (err) {
         console.error('arena-midwintering: GIF export failed', err);
-        ATK.Toast.show({ message: 'Couldn’t make the GIF. The PNG still works.', variant: 'warning', duration: 6000 });
+        inlineError('Couldn’t make the GIF. The PNG still works.');
         close();
       } finally {
         running = false;
@@ -5554,11 +7629,25 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     fullViewCleanup = () => { document.removeEventListener('keydown', onKey); };
   }
 
-  function stepGlimmers() {
-    const block = S.image?.block;
-    if (!block || !S.colours.length) {
-      return [h('h2', null, 'Glimmers'), ATK.StatusMessage({ tone: 'info', children: 'Choose an image first.' }), nav({ back: true })];
-    }
+  // The glimmers fill the screen. Downloads live on Sent.
+  // The are.na mark and the block's address, as on the saved picture, but a link.
+  function creditLink(block) {
+    const url = safeUrl(block.blockUrl);
+    if (!url) return null;
+    const ns = 'http://www.w3.org/2000/svg';
+    const mark = document.createElementNS(ns, 'svg');
+    mark.setAttribute('viewBox', '0 0 13 8');
+    mark.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', LOGO_PATH_D);
+    mark.append(path);
+    const a = h('a', { className: 'stars-credit', href: url, target: '_blank', rel: 'noopener', 'aria-label': viewLabel(block) });
+    a.append(mark, url.replace(/^https?:\/\/(www\.)?/, ''));
+    return a;
+  }
+
+  function screenStars() {
+    const block = S.image.block;
     let fsButton = null;
     const player = glimmers = createGlimmers({
       colours: S.colours,
@@ -5566,52 +7655,54 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       blockUrl: block.blockUrl,
       label: glimmersLabel(block),
       paused: S.paused,
+      staged: !S.starsSeen && !fullView && !S.visiting,   // the first time: blank, then the sky arrives with the breaths
+      entrance: { spread: tokenMs('--mw-star-spread', 8000) / 1000, fade: tokenMs('--mw-star-fade', 4000) / 1000 },
+      credit: fullView ? 'always' : 'fullscreen',
+      backdrop,
       onFullscreen: (on) => { if (fsButton) fsButton.textContent = on ? 'Exit full screen' : 'Full screen'; },
     });
+    player.element.classList.add('stars-sky');
 
-    // The label says what pressing will do, so no aria-pressed (a changing label and a state would double up).
-    const playButton = ATK.Button({
-      variant: 'secondary',
-      children: S.paused ? 'Play' : 'Pause',
-      onClick: () => {
-        S.paused = !S.paused;
-        player.setPlaying(!S.paused);
-        playButton.textContent = S.paused ? 'Play' : 'Pause';
-      },
-    });
     const shuffleButton = ATK.Button({
-      variant: 'secondary',
-      children: 'Shuffle',
+      variant: 'ghost', size: 'sm', children: 'Shuffle',
       onClick: () => { S.seed = Math.floor(Math.random() * 1e9); player.setSeed(S.seed); syncUrl(); },
     });
     if (document.fullscreenEnabled) {
-      fsButton = ATK.Button({ variant: 'secondary', children: 'Full screen', onClick: () => player.toggleFullscreen() });
+      fsButton = ATK.Button({ variant: 'ghost', size: 'sm', children: 'Full screen', onClick: () => player.toggleFullscreen() });
     }
-    const copyButton = ATK.Button({ variant: 'secondary', children: 'Copy link', onClick: copyLink });
-    const pngButton = ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) });
-    const gifButton = ATK.Button({ variant: 'secondary', children: 'Download GIF…', onClick: () => downloadGif(player, block) });
-    const another = ATK.Link({ variant: 'muted', href: '#', children: 'Choose another image' });
-    another.addEventListener('click', (e) => { e.preventDefault(); go(1); });
-
-    const shownUrl = (block.blockUrl || '').replace(/^https?:\/\/(www\.)?/, '');
-    glimmersLink = extLink(block.blockUrl, shownUrl, viewLabel(block));
+    glimmersLink = creditLink(block);
     if (fullView) {
       addFullViewControls(player, () => {
         S.paused = !S.paused;
         player.setPlaying(!S.paused);
       });
     }
-    return [
-      h('h2', null, 'Glimmers'),
-      h('p', { className: 'muted' }, STEPS[2].description),
+
+    const content = [
+      h('h2', { className: 'visually-hidden' }, 'Your glimmers'),
       player.element,
-      h('div', { className: 'glimmers-tools' }, [playButton, shuffleButton, fsButton, copyButton, pngButton, gifButton, another].filter(Boolean)),
-      h('p', { className: 'muted' }, [glimmersLink]),
-      nav({ back: true, next: { label: 'Make a wish →', onClick: advance } }),
+      h('div', { className: 'stars-foot' }, [glimmersLink].filter(Boolean)),
     ];
+    // Only blur draws the picture. A bookmark has to fetch it first.
+    if (backdrop === 'blur') {
+      if (S.image.img) player.setImage(S.image.img);
+      else if (block.original) imageCache.get(block.original).then(img => player.setImage(img)).catch(() => {});
+    }
+    const tools = [shuffleButton, fsButton].filter(Boolean);
+    if (S.visiting) return { content, tools, action: continueAction() };
+
+    const ritual = keep(createStarsRitual({
+      words: S.words.map(w => w.trim()).filter(Boolean),
+      phrases: phrasesFrom(S.back, 3),
+      done: S.starsSeen,
+      onStage: (what) => { if (what === 'background') player.revealBackdrop(tokenMs('--mw-breath-beat', 3500) / 1000); else player.startStars(); },
+      onDone: () => { S.starsSeen = true; if (onScreen('stars')) setPrimary(continueAction()); },
+    }));
+    content.push(ritual.element);
+    return { content, tools, action: S.starsSeen ? continueAction() : null };
   }
 
-  /* ── Step 4: wish and post ─────────────────────────────────── */
+  /* ── Your wish, Ready to send, Sent ───────────────────────── */
   // The file for posting or saving, made off-screen so the live canvas is untouched. Resolves to { blob, filename, contentType } or null if cancelled.
   async function makeFile(format, { onProgress, isCancelled } = {}) {
     const block = S.image.block;
@@ -5632,77 +7723,97 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
   }
 
   // Posts always link to the published page, so a post made from a local preview still opens.
-  const bookmarkLink = () => OAUTH.liveOrigin + OAUTH.livePath + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours });
+  const bookmarkLink = () => OAUTH.liveOrigin + OAUTH.livePath + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, full: true });
   const postFields = () => ({
     blockId: S.image.block.id, blockTitle: S.image.block.title, blockUrl: S.image.block.blockUrl,
-    bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish,
+    bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish, words: S.words,
+    toolUrl: OAUTH.liveOrigin + OAUTH.livePath, channelUrl: safeUrl(MIDWINTERING_CONFIG.wishesUrl),
   });
 
   let postChannel = null;       // { id, slug, title } once looked up
   let postProgress = null;      // the live Progress while posting
   let postCancel = null;
-  let stillUrl = null, stillKey = null;   // object URL of the review preview, and what it was made from
+  let postStage = '';           // the progress toast while posting
 
-  function stepWish() {
-    const block = S.image?.block;
-    if (!block || !S.colours.length) {
-      return [h('h2', null, 'Wish and post'), ATK.StatusMessage({ tone: 'info', children: 'Make some glimmers first.' }), nav({ back: true })];
-    }
-    return S.wishStage === 'done' ? wishDone()
-      : S.wishStage === 'posting' ? wishPosting()
-      : S.wishStage === 'review' ? wishReview()
-      : wishForm();
-  }
-
-  function wishForm() {
+  function screenWish() {
     const counter = h('p', { className: 'muted wish-counter', 'aria-live': 'polite' });
     const count = () => {
       const n = Array.from(S.wish).length;
       counter.textContent = n >= LIMITS.wish * 0.8 ? `${n} of ${LIMITS.wish}` : '';
     };
-    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; count(); } });
+    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; persist(); count(); } });
     wish.maxLength = LIMITS.wish;
+    wish.classList.add('freewrite__box');
     wish.setAttribute('aria-label', COPY.wishQuestion);
     count();
-    return [
-      h('h2', null, 'Wish and post'),
-      h('p', null, [h('strong', null, COPY.wishQuestion), ' ', h('span', { className: 'muted' }, COPY.wishHint)]),
-      wish, counter,
-      h('fieldset', { className: 'wish-format' }, [
-        h('legend', null, 'Post as'),
-        ATK.Radio({ label: 'PNG (a still image)', description: 'Quick to post. Its source link opens the moving version.', value: 'png', name: 'format', checked: S.format === 'png', onChange: (v) => { S.format = v; } }),
-        ATK.Radio({ label: 'GIF (animated)', description: 'About 13 MB, so slow to upload on some connections.', value: 'gif', name: 'format', checked: S.format === 'gif', onChange: (v) => { S.format = v; } }),
+    // Set out like the other writing screens, so the question and the typing are the same size.
+    return { content: [
+      h('div', { className: 'panel' }, [
+        h('h2', null, 'Hope for the turning year'),
+        h('p', { className: 'lede' }, COPY.wishQuestion),
+        h('div', { className: 'stack' }, [wish, counter]),
+        h('p', { className: auth.getUser() ? 'reassure' : 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
       ]),
-      h('p', { className: 'muted' }, COPY.publicNote),
-      nav({ back: true, next: { label: 'Review →', onClick: () => { S.postError = null; S.wishStage = 'review'; render(); } } }),
-    ];
+    ], action: continueAction() };
   }
 
-  function wishReview() {
+  // A moving (GIF) or still (PNG) square of the finished piece.
+  function finishedPreview() {
     const block = S.image.block;
-    const f = postFields();
-    const channelLine = h('p', null, ['Posting to ', h('strong', null, postChannel?.title || POST_CHANNEL), ' on are.na']);
+    const player = glimmers = createGlimmers({ colours: S.colours, seed: S.seed, blockUrl: block.blockUrl, label: glimmersLabel(block), paused: S.format === 'png' || S.paused });
+    player.element.classList.add('post-card__picture');
+    return player;
+  }
+
+  const formatChoice = (value, label) => ATK.Radio({ label, value, name: 'format', checked: S.format === value,
+    onChange: (v) => { S.format = v; render(); els.pane.querySelector(`input[value="${v}"]`)?.focus(); } });
+
+  // Read-only visitors have nothing to post, so they get the piece to keep.
+  function screenKeep() {
+    const block = S.image.block;
+    const player = finishedPreview();
+    const out = [
+      h('h2', null, 'Yours to keep'),
+      player.element,
+      h('div', { className: 'glimmers-tools post-actions' }, [
+        ATK.Button({ variant: 'primary', children: 'Download GIF', onClick: () => downloadGif(player, block) }),
+        ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) }),
+      ]),
+      h('p', { className: 'muted' }, 'The GIF moves and is about 13 MB. The PNG is a still.'),
+    ];
+    if (S.signInError) out.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
+    return { content: out, action: { label: 'Finish →', plain: true, onClick: () => { S.finished = true; show('sent'); } } };
+  }
+
+  function screenReady() {
+    if (S.posting) return screenPosting();
+    if (!auth.getUser()) return screenKeep();
+    const channelName = h('strong', null, postChannel?.title || POST_CHANNEL);
     if (!postChannel) {
-      resolveChannel(client, POST_CHANNEL).then((c) => { postChannel = c; channelLine.replaceChildren('Posting to ', h('strong', null, c.title), ' on are.na'); }).catch(() => {});
+      resolveChannel(client, POST_CHANNEL).then((c) => { postChannel = c; channelName.textContent = c.title; }).catch(() => {});
     }
-    const preview = h('img', { className: 'wish-preview', alt: `A still of the glimmers made from ${block.title || 'the image'}`, width: 240, height: 240 });
-    const key = `${block.id}:${S.seed}:${S.colours.map(c => c.hex).join('')}`;
-    if (stillKey !== key) { if (stillUrl) URL.revokeObjectURL(stillUrl); stillUrl = null; stillKey = key; }   // a new seed or image needs a new still
-    if (stillUrl) preview.src = stillUrl;
-    else makeFile('png').then((file) => { if (stillKey !== key) return; stillUrl = URL.createObjectURL(file.blob); preview.src = stillUrl; }).catch(() => {});
-    const title = titleFrom(f.wish, f.blockTitle);
-    const body = descriptionFor(f);
-    const size = S.format === 'gif' ? 'An animated GIF, about 13 MB.' : 'A still PNG, 1200 × 1200 px. Its source link opens the moving version.';
+    const f = postFields();
+    const player = finishedPreview();
+    // Laid out like a block on are.na: the picture, then its title and description as they'll read there.
+    const description = descriptionParts(f).map(parts => h('p', null, parts.map(x => (typeof x === 'string' ? x : extLink(x.url, x.text)))));
 
     const out = [
-      h('h2', null, 'Review'),
-      h('p', { className: 'muted' }, 'Nothing is posted until you press Post.'),
-      preview,
-      h('p', null, [h('strong', null, title)]),
-      h('p', { className: 'wish-body' }, body),
-      h('p', { className: 'muted' }, size),
-      channelLine,
-      h('p', { className: 'muted' }, COPY.publicNote),
+      h('h2', null, 'Ready to send'),
+      h('article', { className: 'post-card' }, [
+        player.element,
+        h('div', { className: 'post-card__text' }, [h('h3', null, postTitle(f)), ...description]),
+      ]),
+      h('div', { className: 'post-row' }, [
+        h('fieldset', { className: 'wish-format' }, [
+          h('legend', { className: 'visually-hidden' }, 'Post as'),
+          formatChoice('gif', 'GIF, moving'),
+          formatChoice('png', 'PNG, still'),
+        ]),
+        h('p', null, ['to ', channelName]),
+      ]),
+      h('p', { className: 'muted' }, S.format === 'gif'
+        ? 'The GIF is about 13 MB, so it takes a little while to make and send.'
+        : 'The PNG is much quicker to send. Its source link opens the moving version.'),
     ];
     if (S.postError) {
       out.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t post', children: ` ${S.postError}` }));
@@ -5711,43 +7822,117 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
         ATK.Button({ variant: 'secondary', children: 'Copy wish', onClick: copyWish }),
       ]));
     }
-    const user = auth.getUser();
-    const back = ATK.Button({ variant: 'ghost', children: '← Edit', onClick: () => { S.wishStage = 'form'; render(); } });
-    const row = h('div', { className: 'step-nav' });
-    if (!user) {
-      out.push(ATK.StatusMessage({ tone: 'info', children: isRegisteredPage(location) ? 'Sign in with are.na to post. Your wish stays here while you do.' : 'Connect a token with write access to post. “Sign in with are.na” works on the published page.' }));
-      row.append(back, ATK.Button({ variant: 'primary', children: isRegisteredPage(location) ? 'Sign in with are.na' : 'Connect a token', onClick: () => (isRegisteredPage(location) ? signIn() : openConnect()) }));
-    } else {
-      const post = ATK.Button({ variant: 'primary', children: 'Post', onClick: doPost });
-      row.append(back, post);
-      // Checked once per token; a read-only token is caught here, before anything is uploaded.
-      auth.ensureWrite().then((ok) => {
-        if (ok === false) {
-          post.disabled = true;
-          row.before(ATK.StatusMessage({ tone: 'error', label: 'Read-only token', children: ' This token can’t write. Sign in with are.na, or connect one with the write scope ticked.' }));
-        }
-      }).catch(() => {});
-    }
-    out.push(row);
-    return out;
+    out.push(
+      h('div', { className: 'text-links' }, [
+        textButton('Change my wish', () => go('wish')),
+        textButton('Finish without sending', () => { S.finished = true; show('sent'); }),
+      ]),
+      h('p', { className: 'reassure' }, 'Send it out posts this, in public on are.na. Nothing else you’ve written goes with it.'),
+    );
+
+    // Checked once per token; a read-only token is caught here, before anything is uploaded.
+    const shown = renderCount;
+    auth.ensureWrite().then((ok) => {
+      if (ok !== false || shown !== renderCount) return;
+      primaryButton.disabled = true;
+      onward.remove();
+      els.pane.append(ATK.StatusMessage({ tone: 'error', label: 'Read-only token', children: ' This token can’t write. Sign in with are.na, or connect one with the write scope ticked.' }));
+    }).catch(() => {});
+    return { content: out, action: { label: 'Send it out', onClick: doPost } };
   }
 
-  function wishPosting() {
-    return [
-      h('h2', null, 'Posting'),
+  function screenPosting() {
+    return { content: [
+      h('h2', null, 'Sending'),
       postProgress,
       postCancel ? ATK.Button({ variant: 'secondary', children: 'Cancel', onClick: () => postCancel() }) : null,
-    ].filter(Boolean);
+    ].filter(Boolean), action: { label: 'Sending…', disabled: true } };
   }
 
-  function wishDone() {
+  function saveWriting() {
+    const text = writingDocument({ back: S.back, words: S.words, ahead: S.ahead, wish: S.wish || S.sentWish });
+    saveBlob(new Blob([text], { type: 'text/markdown' }), `midwintering-${new Date().getFullYear()}.md`);
+    S.saved = true;
+  }
+
+  // All their notes, with the stars they made. The words go under the title, so they aren't a section too.
+  async function savePdf(player) {
+    const words = S.words.map(w => w.trim()).filter(Boolean).join(', ');
+    try {
+      await document.fonts?.ready;
+      const blob = await keepsakePdf({
+        date: longDate(new Date()), words,
+        sections: writingSections({ back: S.back, ahead: S.ahead, wish: S.wish || S.sentWish }),
+        picture: player.snapshot(1200),
+        fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() || undefined,
+      });
+      saveBlob(blob, `midwintering-${new Date().getFullYear()}.pdf`);
+      S.saved = true;
+    } catch (err) {
+      console.warn('arena-midwintering: couldn’t make the PDF', err);
+      inlineError('Couldn’t make the PDF. Try saving it as text instead.');
+    }
+  }
+
+  // The sky behind fades back to the page colour; a small one stays, to keep.
+  function screenSent() {
     const p = S.posted;
-    return [
-      h('h2', null, 'Posted'),
-      ATK.StatusMessage({ tone: 'success', children: ` Your glimmers are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}. Thank you for adding them.` }),
-      h('p', null, [extLink(p.url, 'See your block on are.na', 'Your block on are.na')]),
-      nav({ back: true }),
-    ];
+    const block = S.image.block;
+    const signedIn = !!auth.getUser();
+    addAmbient('is-leaving');
+    const player = glimmers = createGlimmers({ colours: S.colours, seed: S.seed, blockUrl: block.blockUrl, label: glimmersLabel(block), paused: S.paused });
+    const wrote = hasWriting({ back: S.back, ahead: S.ahead, wish: S.wish || S.sentWish });
+    const wishes = safeUrl(MIDWINTERING_CONFIG.wishesUrl);
+
+    const linkButton = (href, label, variant) => {
+      const a = h('a', { className: `atk-btn atk-btn--${variant}`, href, target: '_blank', rel: 'noopener' }, label);
+      return a;
+    };
+    const main = [
+      p && safeUrl(p.url) ? linkButton(safeUrl(p.url), 'See your block on are.na', 'primary') : null,
+      wishes && (p || signedIn) ? linkButton(wishes, 'See everyone’s wishes', 'secondary') : null,
+    ].filter(Boolean);
+    const more = [
+      document.fullscreenEnabled ? textButton('Watch full screen', () => player.toggleFullscreen()) : null,
+      textButton('Download PNG', () => downloadPng(player, block)),
+      textButton('Download GIF', () => downloadGif(player, block)),
+      wrote ? textButton('Save your notes (PDF)', () => savePdf(player)) : null,
+      wrote ? textButton('Save your notes (text)', saveWriting) : null,
+    ].filter(Boolean);
+
+    const copy = h('button', { type: 'button', className: 'copy-link__button', 'aria-label': 'Copy your link' });
+    copy.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM3 10.5h-.5v-8h8V3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+    copy.addEventListener('click', copyLink);
+    const url = keepsakeLink();
+
+    // Midwintering's own footer: the toolkit's standard paragraphs say data only goes to are.na, which isn't true here.
+    const about = h('footer', { className: 'atk-footer' }, [
+      h('h2', { className: 'atk-footer__title' }, 'About'),
+      h('p', null, 'Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you choose to share is posted. We use no analytics.'),
+      h('p', null, [
+        '‘Glimmers’ were first proposed by ', extLink('https://www.rhythmofregulation.com/glimmers', 'Deb Dana'),
+        '. Some of the questions in Midwintering are adapted from ', extLink('https://yearcompass.com/', 'YearCompass'),
+        '. More in ', h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.',
+      ]),
+      h('p', null, [
+        'Midwintering is built on the ', extLink('https://www.are.na/developers', 'Are.na API'),
+        ' by ', extLink('https://www.mildlydiverting.com/', 'Kim Plowright'), '. ',
+        h('em', null, 'It is not affiliated with or endorsed by Are.na.'),
+      ]),
+    ]);
+    return { content: [
+      h('div', { className: 'panel panel--together' }, [
+        h('h2', null, p ? 'You sent your hope out into the dark' : 'Yours to keep'),
+        p ? ATK.StatusMessage({ tone: 'success', children: ` Your glimmers and your wish are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}, among everyone else’s.` }) : null,
+        main.length ? h('div', { className: 'glimmers-tools post-actions' }, main) : null,
+        h('p', null, 'Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.'),
+        player.element,
+        h('div', { className: 'copy-link' }, [h('a', { href: url, className: 'copy-link__url', target: '_blank', rel: 'noopener' }, url), copy]),
+        h('div', { className: 'text-links' }, more),
+      ].filter(Boolean)),
+      // The footer, with the credits, appears only here.
+      about,
+    ], action: null };
   }
 
   async function downloadInstead() {
@@ -5755,7 +7940,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       const file = await makeFile(S.format, {});
       if (file) saveBlob(file.blob, file.filename);
     } catch (err) {
-      ATK.Toast.show({ message: 'Couldn’t make the file. Try again.', variant: 'warning', duration: 6000 });
+      inlineError('Couldn’t make the file. Try again.');
     }
   }
 
@@ -5764,65 +7949,97 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       await navigator.clipboard.writeText(cleanText(S.wish, LIMITS.wish));
       ATK.Toast.show({ message: 'Wish copied.', variant: 'success', duration: 3000 });
     } catch (err) {
-      ATK.Toast.show({ message: 'Couldn’t copy it. Select the text and copy it by hand.', variant: 'warning', duration: 6000 });
+      inlineError('Couldn’t copy it. Select the text and copy it by hand.');
     }
   }
+
+  // A button that reads as a link, for the quieter choices.
+  const textButton = (label, onClick) => {
+    const b = h('button', { type: 'button', className: 'flow-link text-link' }, label);
+    b.addEventListener('click', onClick);
+    return b;
+  };
+
+  // fetch can't report an upload's progress, so the PUT goes through XMLHttpRequest.
+  const putWithProgress = (onProgress) => (url, { method, headers, body }) => new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded, e.total); };
+    xhr.onload = () => resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status });
+    xhr.onerror = () => reject(new Error('network error'));
+    xhr.send(body);
+  });
 
   async function doPost() {
     let cancelled = false;
     S.postError = null;
-    S.wishStage = 'posting';
+    S.posting = true;
     postProgress = ATK.Progress({ label: 'Getting ready…' });
     postCancel = S.format === 'gif' ? () => { cancelled = true; } : null;
     render();
     try {
       const file = await makeFile(S.format, { onProgress: (p) => postProgress.update(p), isCancelled: () => cancelled });
-      if (!file) { S.wishStage = 'review'; return; }   // cancelled
+      if (!file) return;   // cancelled
       postCancel = null;
       render();
-      postProgress.update({ label: 'Uploading…', value: null, detail: S.format === 'gif' ? 'This can take a while for a GIF.' : '' });
+      postStage = 'Uploading…';
+      syncToasts();
+      postProgress.update({ label: 'Uploading…', value: null, detail: '' });
       const channel = postChannel || await resolveChannel(client, POST_CHANNEL);
       postChannel = channel;
       const block = await postGlimmers({
-        client, fetchImpl: (...a) => fetch(...a), blob: file.blob, filename: file.filename, contentType: file.contentType,
+        client, blob: file.blob,
+        fetchImpl: putWithProgress((sent, total) => postProgress.update({ label: 'Uploading…', value: sent, max: total, detail: `${(sent / 1048576).toFixed(1)} of ${(total / 1048576).toFixed(1)} MB` })), filename: file.filename, contentType: file.contentType,
         channel: channel.id, fields: postFields(),
-        onStage: (stage) => postProgress.update({ label: stage === 'create' ? 'Making the block…' : 'Uploading…', value: null }),
+        onStage: (stage) => {
+          postStage = stage === 'create' ? 'Making the block…' : 'Uploading…';
+          syncToasts();
+          postProgress.update({ label: postStage, value: null, detail: '' });
+        },
       });
       S.posted = { url: blockLinkFor(block), channelTitle: channel.title };
-      S.wish = '';   // the wish lives in memory only until it is posted
-      S.wishStage = 'done';
+      S.sentWish = S.wish;
+      S.saved = false;
+      S.wish = '';   // the wish is kept only until it is posted
+      persist();
     } catch (err) {
       console.error('arena-midwintering: post failed', err);
       S.postError = err instanceof PostError ? err.message : 'Something went wrong. Nothing was posted.';
-      S.wishStage = 'review';
     } finally {
       postCancel = null;
-      render();
+      postStage = '';
+      S.posting = false;
+      if (S.posted) show('sent'); else render();
     }
   }
 
   /* ── Signing in with are.na ───────────────────────────────── */
   // The redirect leaves the page, so the glimmers link and the wish wait in sessionStorage for the length of the trip.
   async function signIn() {
+    S.signInError = '';
     try {
+      const glimmersMade = S.image && S.colours.length;   // signing in from the header can happen before there are any
       const saved = {
-        search: serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() }),
-        wish: S.wish, format: S.format, stage: S.wishStage,
+        search: serialiseState(glimmersMade ? { block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() } : { theme: currentTheme() }),
+        wish: S.wish, format: S.format,
       };
       location.assign(await beginSignIn({ loc: location, cryptoImpl: crypto, session: sessionStorage, saved }));
     } catch (err) {
       console.error('arena-midwintering: sign-in failed to start', err);
-      ATK.Toast.show({ message: 'Couldn’t start signing in. Try again, or connect a token instead.', variant: 'warning', duration: 6000 });
+      S.signInError = 'Couldn’t start signing in. Try again, or connect a token instead.';
+      closeConnect();
+      if (onScreen('welcome') || onScreen('ready')) render(); else inlineError(S.signInError);
     }
   }
 
-  // Comes back from are.na: restore what was on screen, then finish the exchange. Any failure still returns to Wish and post.
+  // Comes back from are.na: restore any glimmers, then finish the exchange. With glimmers, even a failure returns to Ready to send.
   async function finishSignIn(callback) {
     const pending = takePending(sessionStorage);
     try { history.replaceState(null, '', location.pathname); } catch (err) { /* a sandboxed frame may refuse */ }
     const saved = pending?.saved || {};
     if (typeof saved.wish === 'string') S.wish = saved.wish;
-    if (saved.format === 'gif') S.format = 'gif';
+    if (saved.format === 'png') S.format = 'png';
     const state = typeof saved.search === 'string' ? parseState(saved.search) : null;
     const restored = state?.kind === 'bookmark';
     if (restored) { state.full = false; startFromBookmark(state); } else render();
@@ -5836,22 +8053,42 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
         if (!(await auth.connect(token))) failure = { message: 'are.na gave a token that didn’t work.' };
       } catch (err) { failure = err; }
     }
-    if (failure) ATK.Toast.show({ message: describeSignInError(failure), variant: 'warning', duration: 8000 });
-    if (restored) {
-      S.furthest = Math.max(S.furthest, 3);
-      S.wishStage = saved.stage === 'review' ? 'review' : 'form';
-      go(3);
-    }
+    if (failure) S.signInError = describeSignInError(failure);
+    const next = screenAfterSignIn(restored, !failure);
+    if (next !== S.screen || failure) show(next);
   }
 
+  /* ── Render ───────────────────────────────────────────────── */
+  const SCREEN_VIEWS = {
+    welcome: screenWelcome, arriving: screenArriving, 'looking-back': screenLookingBack, words: screenWords,
+    image: screenImage, stars: screenStars, 'coming-year': screenComingYear, wish: screenWish, ready: screenReady, sent: screenSent,
+  };
+  let renderCount = 0;
+  let shownScreen = null;
+  const crumbHere = h('li', { 'aria-current': 'page' });
+
   function render() {
+    renderCount++;
     stopGlimmers();
-    renderRail();
-    els.pane.replaceChildren(...(
-      S.step === 0 ? stepSource()
-      : S.step === 1 ? stepPick()
-      : S.step === 2 ? stepGlimmers()
-      : stepWish()));
+    cleanups.forEach(done => done());
+    cleanups = [];
+    arriving?.destroy();
+    arriving = null;
+    const { content, action, tools = [] } = SCREEN_VIEWS[S.screen]();
+    els.pane.replaceChildren(...content);
+    barTools.replaceChildren(...tools);
+    renderBar(action);
+    syncToasts();
+    showYear();
+    crumbHere.textContent = screenLabel(S.screen);
+    // Fade in only when the screen changes, not when it redraws. CSS turns the fade off for reduced motion.
+    if (S.screen !== shownScreen) {
+      shownScreen = S.screen;
+      els.main.scrollTop = 0;
+      els.pane.classList.remove('is-entering');
+      void els.pane.offsetWidth;   // restart the animation
+      els.pane.classList.add('is-entering');
+    }
     syncUrl();
   }
 
@@ -5862,8 +8099,27 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
   const auth = createAuthStep({
     client,
     storageKey: TOKEN_KEY,   // midwintering's own key; the toolkit's arena_toolkit_pat is left alone
-    onChange: (user) => { account.setUser(user); postChannel = null; if (user) closeConnect(); if (S.step === 3 && S.wishStage === 'review') render(); },
+    onChange: (user) => {
+      account.setUser(user);
+      postChannel = null;
+      forgetYear();
+      forgetSearch();
+      forgetFallback();
+      if (user) { S.signInError = ''; closeConnect(); }
+      if (onScreen('welcome') || onScreen('arriving') || onScreen('image') || onScreen('wish') || (onScreen('ready') && !S.posting)) render();
+    },
   });
+
+  // ?check=channels: is every channel in channels.js still public, and does it give back an image? Reads only.
+  if (new URLSearchParams(location.search).get('check') === 'channels') {
+    const { slugs, invalid } = channelSlugs(FALLBACK_CHANNELS);
+    if (invalid.length) console.warn('channels.js: not channel links:', invalid);
+    console.log(`channels.js: checking ${slugs.length} channels. This takes a minute or so, because are.na limits reads when you aren't signed in.`);
+    checkChannels(client, slugs, { onResult: (r) => console.log(`channels.js: ${r.ok ? 'OK' : 'PROBLEM'} ${r.slug}${r.ok ? ` (${r.images} blocks)` : `: ${r.problem}`}`) }).then((rows) => {
+      const bad = rows.filter(r => !r.ok);
+      console.log(bad.length ? `channels.js: ${bad.length} of ${rows.length} need attention` : `channels.js: all ${rows.length} are public and have images`);
+    });
+  }
 
   function openConnect() {
     if (connectModal) return;
@@ -5889,7 +8145,8 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     const crumbs = h('nav', { className: 'crumbs', 'aria-label': 'Breadcrumb' },
       h('ol', null, [
         h('li', null, ATK.Link({ variant: 'muted', href: 'index.html', children: 'Are.na Tools' })),
-        h('li', { 'aria-current': 'page' }, 'Midwintering'),
+        h('li', null, 'Midwintering'),
+        crumbHere,
       ]));
     els.header.append(crumbs, h('div', { className: 'midwintering-header__end' }, [account, ATK.ThemeChooser()]));
   }
@@ -5904,10 +8161,9 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
     document.body.classList.toggle('is-full-view', fullView);
     S.colours = state.colours;
     const placeholder = { id: state.block, title: '', blockUrl: `https://www.are.na/block/${state.block}`, url: '', original: '' };
-    S.image = { index: 0, block: placeholder, img: null };
-    S.furthest = 2;
-    S.step = 2;
-    render();
+    S.image = { block: placeholder, img: null, own: true };
+    S.visiting = true;
+    show('stars');
     try {
       const meta = await fetchBlock(client, state.block);
       if (S.image?.block !== placeholder) return;   // the person has moved on
@@ -5916,34 +8172,43 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
       S.image.block = block;
       S.grid = [{ block, busy: false }];
       refreshGlimmersLabels();
-      if (S.step <= 1 || (S.step === 3 && S.wishStage !== 'posting')) render();
+      if (onScreen('image') || (onScreen('ready') && !S.posting) || (backdrop === 'blur' && onScreen('stars'))) render();
     } catch (err) {
       console.warn('arena-midwintering: couldn’t read the block for its title', err);
     }
   }
 
+  // Writing lives only in this page, so check before it is closed or left (signing in leaves it too).
+  window.addEventListener('beforeunload', (e) => {
+    if (!S.saved && hasWriting({ back: S.back, ahead: S.ahead })) { e.preventDefault(); e.returnValue = ''; }
+  });
+
   const callback = parseCallback(location.search);   // are.na sending someone back after sign-in
   const initial = callback.kind === 'none' ? parseState(location.search) : { kind: 'empty' };   // read before the first render rewrites the address
   mountHeader();
+  mountBar();
+  // Toasts sit just above the bottom bar, whatever its height (it wraps on a phone).
+  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--mw-bar-height', `${els.bar.offsetHeight + (document.querySelector('.mw-foot')?.offsetHeight || 0)}px`)).observe(els.bar);
   render();
   auth.restore();
 
   if (callback.kind !== 'none') {
     finishSignIn(callback);
   } else if (initial.kind === 'invalid') {
-    S.sourceError = 'That link couldn’t be read, so here is the start. Add an image block or a channel to begin.';
-    render();
+    S.sourceError = 'That link couldn’t be read. Add an image block or a channel to begin.';
+    show('image');
   } else if (initial.kind === 'block') {
-    // ?block=<id> fetches that block and goes straight on.
+    // ?block=<id> fetches that block and goes straight on to Stars; if that fails, Your image says why.
     if (initial.seed != null) S.seed = initial.seed;
     S.input = initial.block;
-    fetchSource().then(() => { if (S.source) continueFromSource(); });
+    show('image');
+    fetchSource();
+    autoForward = true;   // after fetchSource, whose first step clears it
   } else if (initial.kind === 'bookmark') {
     startFromBookmark(initial);
   }
 })();
 
 </script>
-  <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Midwintering only reads from are.na, unless you choose to share your post. Nothing is stored, and we use no analytics.' }));</script>
 </body>
 </html>
