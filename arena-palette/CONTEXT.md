@@ -6,7 +6,7 @@
 
 `arena-palette` is a browser tool that draws images from up to four are.na channels (or single blocks), lets you pick one, extracts a colour palette from it, and exports the result. It is part of `are.na-toolkit` (`~/Development/are.na-toolkit/`, public at <https://github.com/mildlydiverting/are.na-toolkit>).
 
-v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplicate-finder: **Source, Pick image, Base palette, Edit, Ramps, Export**. The layout follows the Arena Toolkit design system; none of v1's page layout survives. The live site (`docs/arena-palette.html`) is still v1.31 until v2.0 ships.
+v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplicate-finder: **Source, Pick image, Base palette, Edit, Ramps, Export**. The layout follows the Arena Toolkit design system; none of v1's page layout survives. v2.0 went live on 13 December 2026.
 
 ## State of the build
 
@@ -15,11 +15,15 @@ v2.0 is a **six-step wizard** in the same shape as arena-merge and arena-duplica
 | 1 Source | Built. Up to four inputs (channel slug, channel link or block link), optional token with "Remember token". Fetch resolves each one. |
 | 2 Pick image | Built. Grid of 12 (a pasted block takes one slot, channels share the rest), per-slot Refresh and Lock, Refresh all (keeps locked), credit panel. A lone pasted block skips straight past this step. |
 | 3 Base palette | Built. Extraction settings, proportion bars for both the base and the semantic palette, base swatches with colour names, read-only semantic palette. Click a swatch to copy its hex. |
-| 4 Edit | Placeholder. Phase 4. |
-| 5 Ramps | Built. "Generate tints and shades" tickbox (off by default), tones per colour (3–11, default 7), lightest (0.95) and darkest (0.20) lightness, hue rotation (±30°). One ramp per base colour, the extracted colour marked "tone N of M". Click a tone to copy its hex. Hue drift is not in the UI yet. |
-| 6 Export | Built with v1's formats (hex, RGB, HSL, CSS, ASE, GPL, Procreate, Simple Colour Palette JSON, four PNGs (Bars, Dots, Dots with image background, Stars), Copy all hex) and an "Include the semantic palette" tickbox. A "What to include" choice (Base colours only / Base colours and ramps) appears once ramps are on; it feeds every format, PNGs included. ASE's base group is named "arena block {id}". |
+| 4 Edit | Built. The chosen image with a draggable circle per colour (mouse, touch or arrow keys; rules in `edit.js`, pixel reading in `sample.js`), beside (two thirds to one third) a list to lock, reorder (drag the six-dot handle, or arrow keys on it), remove, add or reset. Locking freezes a colour (no dragging or removing; reordering still works). Locked, changed and added colours survive re-extraction. The row you are on gets a stronger ring round its circle. No typed colour fields. |
+| 5 Ramps | Built. Always on. Settings (closed by default): tones per colour (3–11, default 7), lightest (0.95) and darkest (0.20) lightness, hue rotation (±30°). One ramp per base colour, the extracted colour marked "tone N of M". Click a tone to copy its hex. Hue drift is not in the UI yet. |
+| 6 Export | Built. A PNG preview beside the PNG style list (Bars, Dots, Dots on the image, Stars) and four ticks: Base colours, Semantic palette and Ramps (these apply to every download, all ticked by default) and Background (PNG only, the theme's page colour). A Download PNG button sits under the ticks. Then the source block with a copy-link icon, colour searches, and three download columns at the foot (PNG, SVG, hex, RGB, HSL, CSS, ASE, GPL, Procreate, Simple Colour Palette JSON, Copy all hex). ASE's base group is named "arena block {id}". |
 
-Saved in localStorage: sources, token (only while "Remember token" is ticked), extraction settings, and the theme (Neutral by default). v1's saved values are migrated once. Nothing about the palette itself is saved.
+**Signing in and adding to are.na.** Palette has its own are.na app (client ID in `app.js`; redirect address is the live page, so sign-in only works there; elsewhere, connect a token). `shared/api/oauth.js` is the sign-in (copied from Midwintering, settings passed in) and `shared/widgets/auth-step.js` keeps the token under `arena_palette_token`. Export has "Add to are.na": pick one of your channels or paste one (shared channel finder; Source boxes use it too once connected), review, press Add (`post.js`: presign, upload the PNG, create the block). Work in progress is held in sessionStorage during the sign-in redirect.
+
+Saved in localStorage: sources, token (only while "Remember token" is ticked), extraction settings, and the theme (Neutral by default). v1's saved values are migrated once.
+
+A `?source=` link takes anything a Source box does (block or channel, slug or URL), fetches it at once, and leaves the saved sources alone until one is edited. Nothing about the palette itself is saved.
 
 ## Files (`arena-palette/src/`, ES modules inlined by `@include` markers in `index.html`)
 
@@ -34,7 +38,7 @@ Saved in localStorage: sources, token (only while "Remember token" is ticked), e
 - `names.js`: color.pizza lookup (`fetchColorNames`, `nameFor`, `nameKey`)
 - `storage.js`: keys, `loadPaletteStorage` (with the v1 migration), `savePaletteStorage`
 - `escape.js`: `escapeHtml`, `safeUrl`
-- `exports/`: `text.js` (hex, RGB, HSL, CSS, SCP, GPL, and `buildExportContext`), `ase.js`, `procreate.js`, `png.js` (bars, dots, stars); `export-fixture.js` is the shared test context
+- `exports/`: `text.js` (hex, RGB, HSL, CSS, SCP, GPL, and `buildExportContext`), `ase.js`, `procreate.js`, `png.js` (bars, dots, stars), `svg.js` (a canvas stand-in so the same renderers write SVG), `search-links.js` (colour searches on TinEye, Designspiration, Behance); `export-fixture.js` is the shared test context
 - `styles.css`: layout only. `third_party/`: Color Thief 3.5.0 (MIT) and culori 4.0.2 (MIT, `culori.min.js`, exposes the global `culori`), each with its licence
 - Tests sit beside the code (`*.test.js`; `npm test` from the repo root)
 
@@ -42,12 +46,11 @@ Top-level names must be unique across all files, because the include resolver in
 
 ## What's left (see the plan, section 10)
 
-- **Phase 4:** PNG preview on the Export step; colour-search links (`search-links.js`); the **Edit step** (swatch editing, add, remove, reorder, lock, reset to extracted). Locked colours must survive "Extract again".
 - **Hue drift:** try it on three real images from Kim's channels; keep the control or cut it and note why in NOTES.md.
 - **Colour names for ramp tones:** not looked up (ramp tones show hex only).
 - **Ramp settings are not saved** between sessions (the plan has them in `arena-palette-settings-v2`).
 - **Phase 5:** breakpoint pass, v2.0 version string and screenshot, `--docs` build, README, NOTES.md (replaces this file), update the `AGENTS.md` tool table, push.
-- Native range sliders are used for the extraction and ramp settings because the design system has no Slider; propose one to the artifact before shipping.
+- `Slider` and `OptionList` were added to `shared/ui` for this tool; check they are also in the artifact before shipping.
 - The layout of the extraction settings panel is a "revisit later".
 - Kim's todo list for this tool is `TODO-arena-palette.md` in the project's Dropbox folder (`are.na-toolkit-dbx`): a review of naming across palettes, blocks and downloads, among other items.
 

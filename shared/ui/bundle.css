@@ -1178,3 +1178,29 @@
 .atk-toast.is-leaving { opacity: 0; transition: opacity 150ms ease; }
 @keyframes atk-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .atk-toast { animation: none; } }
+
+/* Slider. A 2px line, filled up to a round dot, with the ends written underneath. The unfilled line is
+   --text-muted so it can still be seen on every theme. */
+.atk-slider { display: flex; flex-direction: column; }
+.atk-slider__label { font: var(--text-ui-strong); color: var(--text-heading); }
+.atk-slider__value { font-weight: 400; color: var(--text-muted); }
+.atk-slider__input { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; }
+.atk-slider__input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--accent-primary) var(--atk-slider-fill), var(--text-muted) var(--atk-slider-fill)); }
+.atk-slider__input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -10px; border: 0; border-radius: 50%; background: var(--accent-primary); }
+.atk-slider__input::-moz-range-track { height: 2px; background: var(--text-muted); }
+.atk-slider__input::-moz-range-progress { height: 2px; background: var(--accent-primary); }
+.atk-slider__input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--accent-primary); }
+.atk-slider__input:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+.atk-slider__ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+
+/* OptionList. A soft rail down the left, with a pill marking the choice, after are.na's filter lists. */
+.atk-options { margin: 0; padding: 0; border: 0; min-width: 0; }
+.atk-options__legend { float: left; width: 100%; padding: 0 0 var(--space-1); margin-bottom: var(--space-2); border-bottom: 1px solid var(--border-input); color: var(--text-muted); }
+.atk-options__list { clear: both; position: relative; }
+.atk-options__list::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; border-radius: 3px; background: var(--border-input); }
+.atk-options__option { display: block; position: relative; padding-left: 18px; font: var(--text-ui-strong); color: var(--text-muted); cursor: pointer; }
+.atk-options__option:hover { color: var(--text-primary); }
+.atk-options__input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.atk-options__option:has(:checked) { color: var(--text-heading); }
+.atk-options__option:has(:checked)::before { content: ''; position: absolute; left: 0; top: 50%; width: 6px; height: 10px; margin-top: -5px; border-radius: 3px; background: var(--text-muted); }
+.atk-options__option:has(:focus-visible) { outline: 2px solid var(--accent-focus); outline-offset: 1px; }

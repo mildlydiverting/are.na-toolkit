@@ -73,7 +73,7 @@ body {
 }
 .step-pane h2 {
   margin: 0;
-  font: var(--text-ui-strong);
+  font: var(--text-h3);
   color: var(--text-heading);
 }
 .step-pane p { margin: 0; }

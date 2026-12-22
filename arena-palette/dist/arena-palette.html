@@ -10,22 +10,25 @@
 <meta property="og:url"         content="https://mildlydiverting.github.io/are.na-toolkit/arena-palette.html">
 <meta property="og:title"       content="Are.na Palette">
 <meta property="og:description" content="Generate colour palettes from images pulled from your favourite are.na channels. Export as hex, .ase, CSS, GIMP or Procreate palettes, or fancy PNGs.">
-<meta property="og:image"       content="https://mildlydiverting.github.io/are.na-toolkit/arena-palette.jpg">
+<meta property="og:image"       content="https://mildlydiverting.github.io/are.na-toolkit/arena-palette-2.jpg">
+<meta property="og:image:width"  content="1106">
+<meta property="og:image:height" content="623">
+<meta property="og:image:alt"    content="Are.na Palette: a photo of paint swatches beside the named colours taken from it.">
 <meta name="twitter:card"        content="summary_large_image">
 <meta name="twitter:title"       content="Are.na Palette">
 <meta name="twitter:description" content="Generate colour palettes from images pulled from your favourite are.na channels. Export as hex, .ase, CSS, GIMP or Procreate palettes, or fancy PNGs.">
-<meta name="twitter:image"       content="https://mildlydiverting.github.io/are.na-toolkit/arena-palette.jpg">
+<meta name="twitter:image"       content="https://mildlydiverting.github.io/are.na-toolkit/arena-palette-2.jpg">
+<meta name="twitter:image:alt"   content="Are.na Palette: a photo of paint swatches beside the named colours taken from it.">
 <!--
-  arena-palette v2.0 (in progress)
+  arena-palette v2.0
   ──────────────────────────────────────────────────────────────────
   Changelog:
 
-    v2.0 (in progress) — Rebuilt as a six-step wizard (Source, Pick image, Base palette,
-                         Edit, Ramps, Export) on the toolkit design system. Plan:
-                         _notes/arena-palette-notes/arena-palette-v2-build-plan.md
-                         Built so far: Source, Pick image (refresh/lock), Base palette, Ramps (OKLCH,
-                         culori 4.0.2), Export with Base only / Base + ramps. To do: Edit step, PNG
-                         renderers for ramps, colour-search links, release.
+    v2.0 (2026-12-13) — Rebuilt as a six-step wizard (Source, Pick image, Base palette,
+                         Edit, Ramps, Export) on the toolkit design system. Drag circles on
+                         the image to pick colours; OKLCH ramps; PNG, SVG, text and palette
+                         file downloads; colour searches; sign in with are.na and add the
+                         palette to a channel.
 
     v1.31 (2026-05-27) — Fix colour name lookup in all export functions (#-prefix
                          mismatch). Move theme toggle to fixed top-right corner.
@@ -1528,6 +1531,69 @@
 @keyframes atk-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .atk-toast { animation: none; } }
 
+/* Slider. A 2px line, filled up to a round dot, with the ends written underneath. The unfilled line is
+   --text-muted so it can still be seen on every theme. */
+.atk-slider { display: flex; flex-direction: column; }
+.atk-slider__label { font: var(--text-ui-strong); color: var(--text-heading); }
+.atk-slider__value { font-weight: 400; color: var(--text-muted); }
+.atk-slider__input { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; }
+.atk-slider__input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--accent-primary) var(--atk-slider-fill), var(--text-muted) var(--atk-slider-fill)); }
+.atk-slider__input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -10px; border: 0; border-radius: 50%; background: var(--accent-primary); }
+.atk-slider__input::-moz-range-track { height: 2px; background: var(--text-muted); }
+.atk-slider__input::-moz-range-progress { height: 2px; background: var(--accent-primary); }
+.atk-slider__input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--accent-primary); }
+.atk-slider__input:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+.atk-slider__ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+
+/* OptionList. A soft rail down the left, with a pill marking the choice, after are.na's filter lists. */
+.atk-options { margin: 0; padding: 0; border: 0; min-width: 0; }
+.atk-options__legend { float: left; width: 100%; padding: 0 0 var(--space-1); margin-bottom: var(--space-2); border-bottom: 1px solid var(--border-input); color: var(--text-muted); }
+.atk-options__list { clear: both; position: relative; }
+.atk-options__list::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; border-radius: 3px; background: var(--border-input); }
+.atk-options__option { display: block; position: relative; padding-left: 18px; font: var(--text-ui-strong); color: var(--text-muted); cursor: pointer; }
+.atk-options__option:hover { color: var(--text-primary); }
+.atk-options__input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.atk-options__option:has(:checked) { color: var(--text-heading); }
+.atk-options__option:has(:checked)::before { content: ''; position: absolute; left: 0; top: 50%; width: 6px; height: 10px; margin-top: -5px; border-radius: 3px; background: var(--text-muted); }
+.atk-options__option:has(:focus-visible) { outline: 2px solid var(--accent-focus); outline-offset: 1px; }
+
+</style>
+<style>
+.atk-finder { position: relative; }
+.atk-finder .atk-input { width: 100%; }
+.atk-finder__panel {
+  margin-top: var(--space-1);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm, 3px);
+  background: var(--surface-card);
+}
+.atk-finder__rows { max-height: 40vh; overflow-y: auto; display: flex; flex-direction: column; }
+.atk-finder__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-card);
+  cursor: pointer;
+}
+.atk-finder__row:hover, .atk-finder__row.is-active { background: var(--surface-sunken); }
+.atk-finder__row.is-active { outline: 2px solid var(--accent-focus); outline-offset: -2px; }
+.atk-finder__row.is-disabled { opacity: 0.5; cursor: not-allowed; }
+.atk-finder__row.is-disabled:hover { background: none; }
+.atk-finder__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.atk-finder__name { font: var(--text-ui); color: var(--text-primary); overflow-wrap: anywhere; }
+.atk-finder__meta { font: var(--text-body-sm); color: var(--text-muted); }
+.atk-finder__hint { margin: 0; padding: var(--space-3); color: var(--text-muted); font: var(--text-body-sm); }
+.atk-finder__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--border-card);
+}
+.atk-finder__status { margin: 0; color: var(--text-muted); font: var(--text-body-sm); }
+
 </style>
 <style>
 /* Tool-local layout only. Everything else comes from shared/ui. */
@@ -1605,7 +1671,7 @@ body {
 }
 .step-pane h2 {
   margin: 0;
-  font: var(--text-ui-strong);
+  font: var(--text-h3);
   color: var(--text-heading);
 }
 .step-pane p { margin: 0; }
@@ -1623,6 +1689,7 @@ body {
 
 .source-row { display: flex; gap: var(--space-2); align-items: center; }
 .source-row .atk-input { flex: 1; min-width: 0; }
+.source-add { align-self: flex-end; }
 
 .pick-grid {
   display: grid;
@@ -1662,40 +1729,117 @@ body {
 }
 .base-image { width: 100%; height: auto; display: block; background: var(--surface-media); }
 
+.settings__body { gap: var(--space-4); padding-block: var(--space-2); }
+.settings__action { display: flex; justify-content: flex-end; }
 .settings > summary { cursor: pointer; font: var(--text-ui-strong); color: var(--text-heading); margin-bottom: var(--space-2); }
 .field { display: flex; flex-direction: column; gap: var(--space-1); }
 .field label { font: var(--text-ui-strong); }
-.range { width: 100%; accent-color: var(--accent-primary); }
 
 .prop-bar { display: flex; height: 64px; overflow: hidden; }
 .prop-bar > span { min-width: 2px; }
 
 .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-2); }
 .swatch-card {
-  display: flex; flex-direction: column; gap: var(--space-1);
-  padding: 0; border: 0; background: none; color: inherit;
-  font: inherit; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
+  aspect-ratio: 1; min-width: 0; padding: var(--space-2); border: 0;
+  font: inherit; text-align: left; cursor: pointer; overflow: hidden; overflow-wrap: anywhere;
 }
-.swatch-card__chip { display: block; height: 64px; }
-.swatch-card:hover .swatch-card__chip { outline: 2px solid var(--text-muted); outline-offset: 1px; }
+.swatch-card:hover { outline: 2px solid var(--text-muted); outline-offset: 1px; }
 .swatch-card:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 2px; }
-.swatch-card__name { font: var(--text-ui-strong); color: var(--text-heading); min-height: 1.4em; }
-.swatch-card__meta { font-size: 13px; }
+.swatch-card__name { font: var(--text-ui-strong); }
+.swatch-card__meta { font-size: 12px; }
 
-.ramp-row { display: flex; flex-direction: column; gap: var(--space-1); }
-.ramp-row__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+/* One line per colour: label, then the ramp. Tones start square and narrow only once the row is full. */
+.ramp-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.ramp-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+.ramp-row__head { display: flex; flex-direction: column; min-width: 0; }
 .ramp-row__name { font: var(--text-ui-strong); color: var(--text-heading); }
-.ramp-strip { display: flex; height: 56px; overflow: hidden; }
-.ramp-step { flex: 1 1 0; min-width: 0; padding: 0; border: 0; cursor: pointer; position: relative; }
+.ramp-strip { display: flex; height: 52px; overflow: hidden; }
+.ramp-step { flex: 0 1 52px; min-width: 0; padding: 0; border: 0; cursor: pointer; position: relative; }
 .ramp-step.is-marker::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: currentColor; }
 .ramp-step:hover { outline: 2px solid var(--text-muted); outline-offset: -2px; }
 .ramp-step:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: -3px; }
 
+/* The stage shrinks to the image, so the circles' percentages line up with it. */
+.edit-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+/* The picture stays in view while you work down a long list. */
+.sample-stage { position: sticky; top: var(--space-2); width: fit-content; max-width: 100%; justify-self: start; }
+.sample-stage { user-select: none; -webkit-user-select: none; }
+/* The picture is only a backdrop: it can't be dragged or selected, so just the circles respond. */
+.sample-stage img { pointer-events: none; -webkit-user-drag: none; display: block; max-width: 100%; max-height: 85vh; width: auto; height: auto; background: var(--surface-media); }
+.sample-dot {
+  position: absolute; width: 28px; height: 28px; padding: 0; transform: translate(-50%, -50%);
+  border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000, 0 1px 4px rgba(0, 0, 0, 0.6);
+  cursor: grab; touch-action: none;
+}
+.sample-dot:active { cursor: grabbing; }
+.sample-dot:disabled { cursor: default; width: 20px; height: 20px; border-width: 2px; }
+.sample-dot.is-selected { z-index: 1; width: 36px; height: 36px; outline: 4px solid var(--accent-focus); outline-offset: 2px; box-shadow: 0 0 0 2px #000, 0 0 0 9px #fff, 0 0 0 11px #000; }
+.edit-row.is-selected .edit-row__chip { outline: 3px solid var(--accent-focus); outline-offset: -3px; }
+.sample-dot:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 3px; }
+
+.grip {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 48px;
+  padding: 0; border: 0; background: none; color: var(--text-muted); cursor: grab; touch-action: none;
+}
+.grip:focus-visible { outline: 3px solid var(--accent-focus); outline-offset: 1px; }
+.edit-row.is-dragging { opacity: 0.5; }
+/* The drop line sits in the middle of the gap between rows. */
+.edit-row { position: relative; }
+.edit-row.is-drop-before::before, .edit-row.is-drop-after::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--accent-focus);
+}
+.edit-row.is-drop-before::before { top: calc(var(--space-2) / -2 - 1.5px); }
+.edit-row.is-drop-after::after { bottom: calc(var(--space-2) / -2 - 1.5px); }
+.edit-row.is-dragging .grip { cursor: grabbing; }
+.lock-icon { display: inline-flex; vertical-align: middle; }
+.edit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.edit-row { cursor: pointer; display: flex; align-items: center; gap: var(--space-2); }
+.edit-row__chip { width: 40px; height: 40px; flex: none; }
+.edit-row__text .swatch-card__name { color: var(--text-heading); }
+.edit-row__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.edit-row__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
 .export-group { display: flex; flex-direction: column; gap: var(--space-2); }
-.export-group h3 { margin: 0; font: var(--text-ui-strong); color: var(--text-heading); }
+.step-pane h3 { margin: 0; font: var(--text-body-lg); font-weight: 700; color: var(--text-heading); }
 .export-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* The checked ground shows which parts of a PNG are transparent. */
+.png-preview {
+  display: block; width: 100%; aspect-ratio: 1; height: auto;
+  background: repeating-conic-gradient(#fff 0 25%, #e4e4e4 0 50%) 0 0 / 16px 16px;
+}
+
+.line-icon { display: inline-flex; vertical-align: middle; }
+.from-image { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.icon-button { display: inline-flex; padding: var(--space-1); border: 0; background: none; color: var(--text-muted); cursor: pointer; }
+.icon-button:hover { color: var(--text-primary); }
+.download-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
+.download-column { display: flex; flex-direction: column; gap: var(--space-2); }
+.download-column h4 { margin: 0; padding-bottom: var(--space-1); border-bottom: 1px solid var(--border-input); font: var(--text-ui-strong); color: var(--text-muted); }
+.download-column ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.download-link {
+  display: inline-flex; align-items: center; gap: var(--space-2); padding: 2px 0; border: 0; background: none;
+  font: var(--text-ui-strong); color: var(--text-heading); text-align: left; cursor: pointer;
+}
+.download-link:hover { text-decoration: underline; }
+.icon-button:focus-visible, .download-link:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+.palette-header__end { display: flex; align-items: center; gap: var(--space-2); }
+.post-preview { overflow-wrap: anywhere; }
+.post-preview__columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); align-items: start; }
+.post-preview__image { display: block; width: 100%; height: auto; }
+.post-preview h4 { margin: 0 0 var(--space-2); font: var(--text-ui-strong); color: var(--text-heading); }
+.post-preview p { margin: 0 0 var(--space-2); }
+.post-preview code { font-family: var(--font-mono); }
+.source-row .atk-finder { flex: 1; min-width: 0; }
+.source-row:has(.atk-finder) { align-items: flex-start; }
+.export-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); align-items: start; }
 
 @media (max-width: 760px) {
+  .export-layout { grid-template-columns: minmax(0, 1fr); }
+  .post-preview__columns { grid-template-columns: minmax(0, 1fr); }
+  .edit-layout { grid-template-columns: minmax(0, 1fr); }
+  .ramp-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .sample-stage { position: relative; top: 0; }
   .palette-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .pick-chosen { grid-template-columns: minmax(0, 1fr); }
   .base-layout { grid-template-columns: minmax(0, 1fr); }
@@ -2506,6 +2650,46 @@ body {
     return h('label', { className: 'atk-radio' }, [input, ring, text]);
   }
 
+  // A range slider: a thin line filled up to the dot, with the two ends written underneath.
+  //   Slider({ label, min, max, step, value, format, onInput })
+  let sliderCount = 0;
+  function Slider({ label, min = 0, max = 100, step = 1, value = min, format = String, onInput } = {}) {
+    const h = el;
+    const id = 'atk-slider-' + (++sliderCount);
+    const out = h('span', { className: 'atk-slider__value' }, format(value));
+    const input = h('input', { type: 'range', id, className: 'atk-slider__input', min, max, step, value });
+    const fill = () => input.style.setProperty('--atk-slider-fill', (max > min ? (input.value - min) / (max - min) * 100 : 0) + '%');
+    fill();
+    input.addEventListener('input', () => {
+      fill();
+      out.textContent = format(+input.value);
+      if (onInput) onInput(+input.value);
+    });
+    return h('div', { className: 'atk-slider' }, [
+      h('label', { className: 'atk-slider__label', for: id }, [label + ': ', out]),
+      input,
+      h('div', { className: 'atk-slider__ends', 'aria-hidden': 'true' }, [h('span', null, format(min)), h('span', null, format(max))]),
+    ]);
+  }
+
+  // A short list to pick one thing from, all options showing, after are.na's View and Order filters.
+  // Native radios underneath, so arrow keys and screen readers behave as usual.
+  //   OptionList({ label, options: ['a', { value, label }], value, onChange })
+  let optionListCount = 0;
+  function OptionList({ label, options = [], value, onChange } = {}) {
+    const h = el;
+    const name = 'atk-options-' + (++optionListCount);
+    const rows = options.map(o => (typeof o === 'string' ? { value: o, label: o } : o)).map(o => {
+      const input = h('input', { type: 'radio', className: 'atk-options__input', name, value: o.value, checked: o.value === value });
+      input.addEventListener('change', () => { if (input.checked && onChange) onChange(o.value); });
+      return h('label', { className: 'atk-options__option' }, [input, h('span', null, o.label)]);
+    });
+    return h('fieldset', { className: 'atk-options' }, [
+      h('legend', { className: 'atk-options__legend' }, label),
+      h('div', { className: 'atk-options__list' }, rows),
+    ]);
+  }
+
   //   StatGrid({ items: [{ key, label, value = 0 }] })
   //   grid.update({ added: 3, failed: 0 })   changes the named counts in place
   function StatGrid({ items = [] } = {}) {
@@ -2731,6 +2915,8 @@ body {
     Menu: Menu,
     KeyChip: KeyChip,
     Select: Select,
+    Slider: Slider,
+    OptionList: OptionList,
     Textarea: Textarea,
     Tabs: Tabs,
     Stepper: Stepper,
@@ -2854,6 +3040,583 @@ function createArenaClient({ token = null, fetchImpl = (...a) => globalThis.fetc
     // Takes the *connection* id (from a channel's contents, or createConnection), not a block id.
     // Removes the block from that channel only; the block itself stays. Resolves to null (204).
     deleteConnection: connectionId => request(`/connections/${encodeURIComponent(connectionId)}`, {}, { method: 'DELETE' }),
+  };
+}
+
+</script>
+<script>
+// oauth.js: "Sign in with are.na" (authorisation code with PKCE). No server, no client secret.
+// Taken from arena-midwintering/src/oauth.js, with the app's settings passed in, so each tool has its own are.na app.
+// (Midwintering can move onto this when it is next touched.)
+// Docs: https://www.are.na/developers/explore/authentication/post-token
+// `app` = { clientId, liveUrl, pendingKey, scope? }. liveUrl must be the registered redirect address exactly.
+
+const OAUTH_AUTHORISE_URL = 'https://www.are.na/oauth/authorize';
+const OAUTH_TOKEN_URL = 'https://api.are.na/v3/oauth/token';
+
+const oauthRedirectUri = (loc) => `${loc.origin}${loc.pathname}`;
+const isOAuthPage = (app, loc) => oauthRedirectUri(loc) === app.liveUrl;
+
+function oauthBase64Url(bytes) {
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+const oauthRandom = (cryptoImpl, bytes = 32) => oauthBase64Url(cryptoImpl.getRandomValues(new Uint8Array(bytes)));
+
+async function oauthChallenge(verifier, cryptoImpl) {
+  const digest = await cryptoImpl.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return oauthBase64Url(new Uint8Array(digest));
+}
+
+// Saves what the return trip needs, then returns the address to send the browser to.
+async function beginOAuth({ app, loc, cryptoImpl, session, saved = {} }) {
+  const verifier = oauthRandom(cryptoImpl);
+  const state = oauthRandom(cryptoImpl, 16);
+  session.setItem(app.pendingKey, JSON.stringify({ verifier, state, saved }));
+  const u = new URL(OAUTH_AUTHORISE_URL);
+  u.search = new URLSearchParams({
+    client_id: app.clientId,
+    redirect_uri: oauthRedirectUri(loc),
+    response_type: 'code',
+    scope: app.scope || 'write',
+    state,
+    code_challenge: await oauthChallenge(verifier, cryptoImpl),
+    code_challenge_method: 'S256',
+  }).toString();
+  return u.toString();
+}
+
+// What the address bar says about a sign-in coming back: nothing, a code, or a refusal.
+function parseOAuthCallback(search) {
+  const p = new URLSearchParams(search || '');
+  if (p.has('error')) return { kind: 'error', error: p.get('error') };
+  if (p.has('code') && p.has('state')) return { kind: 'code', code: p.get('code'), state: p.get('state') };
+  return { kind: 'none' };
+}
+
+// Reads and deletes what beginOAuth saved. null if there is nothing or it can't be read.
+function takeOAuthPending(app, session) {
+  let raw = null;
+  try { raw = session.getItem(app.pendingKey); session.removeItem(app.pendingKey); } catch { return null; }
+  if (!raw) return null;
+  try {
+    const p = JSON.parse(raw);
+    return p && typeof p.verifier === 'string' && typeof p.state === 'string' ? p : null;
+  } catch { return null; }
+}
+
+// Form-encoded, which browsers send without a CORS preflight. Resolves to the access token.
+async function exchangeOAuthCode({ app, fetchImpl, code, verifier, redirectUri }) {
+  const res = await fetchImpl(OAUTH_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', client_id: app.clientId, code, redirect_uri: redirectUri, code_verifier: verifier }).toString(),
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+  if (!res.ok || !data?.access_token) {
+    const err = new Error(data?.error_description || data?.error || `are.na error ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data.access_token;
+}
+
+</script>
+<script>
+// PAT connect widget: paste a token, test it against /me, remember it in localStorage.
+// The look is ArenaToolkit.AuthPanel (docs in shared/ui/AuthPanel/). Options for tools that change things:
+//  - requireWrite: the token is checked for write scope before it is accepted or saved.
+//  - writeMessage: a line shown above the form, e.g. "Editing needs a token with write access."
+//  - For a page that is read-only until asked: leave requireWrite off, call ensureWrite() (true / false /
+//    null for not connected), and if it is not true call setRequireWrite(true, message) and open the form.
+//  - panel: arena-merge's Connect layout: a labelled field, a "Remember on this computer"
+//    checkbox (unticked, the token lives in sessionStorage and goes with the tab), and an
+//    account chip once connected. loadDetail(user) can fetch the chip's second line.
+const AUTH_STORAGE_KEY = 'arena_toolkit_pat';
+const AUTH_TOKEN_URL = 'https://www.are.na/settings/personal-access-tokens';
+
+function readSavedToken(storage, key = AUTH_STORAGE_KEY) {
+  try { return storage.getItem(key) || null; } catch { return null; }
+}
+
+function saveToken(storage, token, key = AUTH_STORAGE_KEY) {
+  try { storage.setItem(key, token); } catch { /* private window or blocked storage: carry on unsaved */ }
+}
+
+function clearToken(storage, key = AUTH_STORAGE_KEY) {
+  try { storage.removeItem(key); } catch { /* nothing to clear */ }
+}
+
+function describeConnectError(err) {
+  if (err?.status === 401) return "are.na didn't recognise that token. Check it was copied whole.";
+  if (err?.status === 429) return 'are.na is asking us to slow down. Try again in a minute.';
+  if (err?.status) return `are.na said: ${err.message}`;
+  return "Couldn't reach are.na. Check your connection and try again.";
+}
+
+// DELETE /connections/0 never matches anything: 403 means a read-only token, 404 means write is allowed.
+// (The trick arena-merge and to-arena use; nothing is changed either way.)
+async function checkWriteAccess(client) {
+  try {
+    await client.deleteConnection(0);
+    return true;
+  } catch (err) {
+    if (err?.status === 403) return false;
+    if (err?.status === 404) return true;
+    throw err;
+  }
+}
+
+// Remembers whether the connected token can write, so a page can ask "can I edit?" without a request each time.
+// Call reset() when the token changes; mark(true) when a connect has already proved write access.
+function createWriteGate(client) {
+  let answer = null;
+  return {
+    mark(value) { answer = value; },
+    reset() { answer = null; },
+    // true / false from the cache or one probe. A failed probe (401, offline) throws and caches nothing.
+    async check() {
+      if (answer === null) answer = await checkWriteAccess(client);
+      return answer;
+    },
+  };
+}
+
+// client: from createArenaClient(). onChange(user | null) fires on connect and disconnect.
+// The look is ArenaToolkit.AuthPanel; this keeps the token, the checks and the storage.
+function createAuthStep({
+  client,
+  storage = globalThis.localStorage,
+  session = globalThis.sessionStorage,
+  storageKey = AUTH_STORAGE_KEY,
+  onChange = null,
+  requireWrite: initialRequireWrite = false,
+  writeMessage: initialWriteMessage = null,
+  panel = false,
+  loadDetail = null,
+} = {}) {
+  let requireWrite = initialRequireWrite;
+  let writeMessage = initialWriteMessage;
+  const writeGate = createWriteGate(client);
+  let user = null;
+  let detail = null;
+  let remember = true;
+
+  const element = window.ArenaToolkit.AuthPanel({
+    panel,
+    tokenUrl: AUTH_TOKEN_URL,
+    onConnect: (token) => connect(token),
+    onDisconnect: () => disconnect(),
+    onRememberChange: (value) => { remember = value; },
+  });
+
+  // status: null, or { tone: 'error' | 'info', label?, message }
+  function render(status = null) {
+    element.update({ user, detail, status, requireWrite, writeMessage, remember });
+  }
+
+  const failure = (label, message) => ({ tone: 'error', label, message });
+  const progress = (message) => ({ tone: 'info', message });
+
+  async function connect(rawToken) {
+    const token = String(rawToken || '').trim();
+    if (!token) {
+      render(failure('No token', 'Paste a token first.'));
+      return null;
+    }
+    render(progress('Checking token…'));
+    client.setToken(token);
+    writeGate.reset();
+    try {
+      user = await client.getCurrentUser();
+    } catch (err) {
+      client.setToken(null);
+      render(failure("Couldn't connect", describeConnectError(err)));
+      return null;
+    }
+    if (requireWrite) {
+      let writable = false;
+      try {
+        writable = await checkWriteAccess(client);
+      } catch (err) {
+        client.setToken(null);
+        user = null;
+        render(failure("Couldn't connect", describeConnectError(err)));
+        return null;
+      }
+      if (!writable) {
+        client.setToken(null);
+        user = null;
+        render(failure('Read-only token', "This token can't write. Create a new one with the write scope ticked."));
+        return null;
+      }
+      writeGate.mark(true);
+    }
+    // Remembered tokens go to localStorage; otherwise sessionStorage, which goes with the tab.
+    clearToken(storage, storageKey);
+    clearToken(session, storageKey);
+    saveToken(remember ? storage : session, token, storageKey);
+    detail = null;
+    if (loadDetail) {
+      render(progress('Loading your channels…'));
+      try { detail = await loadDetail(user); } catch { detail = null; }
+    }
+    render();
+    if (onChange) onChange(user);
+    return user;
+  }
+
+  // Re-connect with a saved token, if there is one. Returns the user or null.
+  async function restore() {
+    const inLocal = readSavedToken(storage, storageKey);
+    const saved = inLocal || readSavedToken(session, storageKey);
+    if (!saved) { render(); return null; }
+    remember = !!inLocal;
+    const result = await connect(saved);
+    if (!result) { clearToken(storage, storageKey); clearToken(session, storageKey); }
+    return result;
+  }
+
+  // Can the connected token write? true / false, or null when nobody is connected.
+  // Checked once per token (the DELETE /connections/0 probe); throws on 401 or a network error.
+  async function ensureWrite() {
+    if (!user) return null;
+    return writeGate.check();
+  }
+
+  // Switch to write mode, for a page that is read-only until the person asks to edit.
+  // message appears above the form. A connected token is dropped so the form can take a write token.
+  // setRequireWrite(false) puts the widget back to its read-only wording.
+  function setRequireWrite(enabled = true, message = null) {
+    requireWrite = !!enabled;
+    writeMessage = enabled ? message : null;
+    if (enabled && user) disconnect();
+    else render();
+  }
+
+  function disconnect() {
+    user = null;
+    detail = null;
+    writeGate.reset();
+    client.setToken(null);
+    clearToken(storage, storageKey);
+    clearToken(session, storageKey);
+    render();
+    if (onChange) onChange(null);
+  }
+
+  render();
+  return { element, connect, restore, disconnect, ensureWrite, setRequireWrite, getUser: () => user };
+}
+
+</script>
+<script>
+// Multi-select channel picker, lifted from arena-merge's single-select dialog.
+// Knows nothing about what the channels are for: give it channels and the ids already
+// chosen, get the new ids back through onConfirm. Built from ArenaToolkit components.
+
+// Case-insensitive match on title or slug. An empty query matches everything.
+function filterChannels(channels, query) {
+  const q = String(query || '').toLowerCase().trim();
+  if (!q) return channels;
+  return channels.filter(c => (c.title || '').toLowerCase().includes(q) || (c.slug || '').toLowerCase().includes(q));
+}
+
+// Returns a new array with id added or removed, keeping the order picked.
+function toggleId(ids, id) {
+  return ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+}
+
+// What a click on a row does: in multiple mode it toggles; in single mode it chooses just that one.
+function selectId(ids, id, multiple = true) {
+  return multiple ? toggleId(ids, id) : [id];
+}
+
+function blockCount(c) {
+  return c.counts?.contents ?? c.counts?.blocks ?? c.length ?? null;
+}
+
+// channels: [{ id, slug, title, visibility, counts }]; selected: [id]
+// onRefresh (optional): async () => fresh channels array. Adds a Refresh button that reloads the list and keeps the ticks.
+// disabledIds (optional): ids shown greyed out and unselectable.
+// multiple (default true): false makes it a pick-one list (radio buttons, no Clear); onConfirm still gets an array, of one id.
+// Returns { element, open(), close() }; the element is a Modal you append to document.body.
+function openChannelPicker({ channels, selected = [], title = 'Pick channels', confirmLabel = 'Use', multiple = true, disabledIds = [], onConfirm, onCancel = null, onRefresh = null }) {
+  const ATK = window.ArenaToolkit;
+  const disabledSet = new Set(disabledIds);
+  let chosen = multiple ? [...selected] : selected.slice(0, 1);
+  let query = '';
+
+  const filter = ATK.Input({ type: 'search', placeholder: 'Filter by name or slug' });
+  filter.setAttribute('aria-label', 'Filter channels');
+  filter.addEventListener('input', () => { query = filter.value; renderList(); });
+
+  const list = document.createElement('div');
+  Object.assign(list.style, { display: 'flex', flexDirection: 'column', maxHeight: '50vh', overflowY: 'auto' });
+
+  const confirm = ATK.Button({ variant: 'primary', children: confirmLabel, onClick: () => { done(); onConfirm(chosen); } });
+
+  function updateConfirm() {
+    confirm.textContent = multiple ? `${confirmLabel} ${chosen.length} channel${chosen.length === 1 ? '' : 's'}` : confirmLabel;
+    confirm.disabled = chosen.length === 0;
+  }
+
+  function renderList() {
+    const matches = filterChannels(channels, query);
+    if (!matches.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = query ? `No channels match "${query}".` : 'No channels to show.';
+      list.replaceChildren(empty);
+    } else {
+      list.replaceChildren(...matches.map(row));
+    }
+    updateConfirm();
+  }
+
+  // Uses ArenaToolkit.Checkbox / Radio (shared/ui bundle), so the ticks match the rest of the toolkit.
+  function row(c) {
+    const n = blockCount(c);
+    const common = {
+      label: c.title || c.slug,
+      description: `${n ?? '?'} block${n === 1 ? '' : 's'} · ${c.slug}`,
+      checked: chosen.includes(c.id),
+      disabled: disabledSet.has(c.id),
+    };
+    const control = multiple
+      ? ATK.Checkbox({ ...common, onChange: () => { chosen = selectId(chosen, c.id, multiple); updateConfirm(); } })
+      : ATK.Radio({ ...common, name: 'atk-channel-pick', value: c.id, onChange: () => { chosen = selectId(chosen, c.id, multiple); updateConfirm(); } });
+    control.style.flex = '1';
+    control.style.minWidth = '0';
+
+    const line = document.createElement('div');
+    Object.assign(line.style, {
+      display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
+      padding: 'var(--space-2) var(--space-1)', borderBottom: '1px solid var(--border-card)',
+    });
+    line.append(control);
+    if (c.visibility && c.visibility !== 'public') {
+      line.append(ATK.Badge({ variant: c.visibility === 'private' ? 'private' : 'default', children: c.visibility }));
+    }
+    return line;
+  }
+
+  const clear = ATK.Button({ variant: 'ghost', children: 'Clear', onClick: () => { chosen = []; renderList(); } });
+  const cancel = ATK.Button({ variant: 'secondary', children: 'Cancel', onClick: () => { done(); if (onCancel) onCancel(); } });
+
+  const status = document.createElement('p');
+  status.className = 'muted';
+  status.setAttribute('role', 'status');
+  status.hidden = true;
+
+  const refresh = onRefresh && ATK.Button({
+    variant: 'secondary', children: 'Refresh list',
+    onClick: async () => {
+      refresh.disabled = true;
+      refresh.textContent = 'Refreshing…';
+      status.hidden = true;
+      try {
+        channels = await onRefresh();
+        status.textContent = `${channels.length} channel${channels.length === 1 ? '' : 's'} loaded.`;
+        renderList();
+      } catch (err) {
+        status.textContent = `Couldn't refresh the list: ${err?.message || err}`;
+      }
+      status.hidden = false;
+      refresh.disabled = false;
+      refresh.textContent = 'Refresh list';
+    },
+  });
+
+  const top = document.createElement('div');
+  Object.assign(top.style, { display: 'flex', gap: 'var(--space-2)', alignItems: 'center' });
+  Object.assign(filter.style, { flex: '1', minWidth: '0' });
+  top.append(...[filter, refresh].filter(Boolean));
+
+  const body = document.createElement('div');
+  Object.assign(body.style, { display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' });
+  body.append(top, status, list);
+
+  const footer = document.createElement('div');
+  Object.assign(footer.style, { display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)', width: '100%' });
+  const right = document.createElement('div');
+  Object.assign(right.style, { display: 'flex', gap: 'var(--space-2)' });
+  right.append(cancel, confirm);
+  footer.append(multiple ? clear : document.createElement('span'), right);
+
+  const modal = ATK.Modal({ title, children: body, footer, onClose: () => { if (onCancel) onCancel(); } });
+  function done() { modal.remove(); }
+
+  renderList();
+  document.body.append(modal);
+  setTimeout(() => filter.focus(), 50);
+  return { element: modal, close: done };
+}
+
+</script>
+<script>
+// Inline channel finder: a text box that opens your channels as a list right under it.
+// Click in and the list opens; type to filter it; paste a slug or are.na URL and press Enter (or paste) to load that instead.
+// Knows nothing about what the channel is for. Needs filterChannels from channel-picker.js and ArenaToolkit.Badge.
+
+// A pasted URL (or are.na path) is a reference to load, not a search to run.
+function looksLikeChannelRef(text) {
+  return /^https?:\/\//i.test(String(text || '').trim()) || /are\.na\//i.test(String(text || ''));
+}
+
+// Move the highlighted row by dir (+1 / -1), wrapping, skipping rows that cannot be chosen. -1 means none highlighted.
+function nextActive(current, enabled, dir) {
+  const n = enabled.length;
+  if (!n || !enabled.some(Boolean)) return -1;
+  let i = current;
+  for (let step = 0; step < n; step++) {
+    i = i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n;
+    if (enabled[i]) return i;
+  }
+  return -1;
+}
+
+// channels: [{ id, slug, title, visibility, counts }]
+// onPick(channel): a row was chosen. onSubmit(text): Enter or paste on something that is not a list match (a slug or URL).
+// disabled(channel): returns a reason string to grey the row out and make it unselectable, or '' / null to allow it.
+// showAllOnOpen: a box that opens already filled lists everything until you type, instead of filtering on its contents.
+// onRefresh(): async, returns a fresh channels array. staleAfterMs: refresh quietly on focus when the list is older than this.
+// Returns { element, input, setChannels(list), setValue(text), focus() }.
+function createChannelFinder({
+  channels = [], label = 'Channel', placeholder = 'Find one of your channels, or paste a slug or URL',
+  onPick, onSubmit = null, disabled = () => '', onRefresh = null, staleAfterMs = 5 * 60 * 1000, showAllOnOpen = false,
+} = {}) {
+  const ATK = window.ArenaToolkit;
+  const h = ATK._el;
+  let list = channels;
+  let loadedAt = Date.now();
+  let open = false;
+  let active = -1;
+  let shown = []; // channels currently listed
+  let typed = false; // has the person typed since the list opened?
+  const uid = 'atk-finder-' + Math.random().toString(36).slice(2, 8);
+
+  const input = ATK.Input({ placeholder, spellcheck: false, autocomplete: 'off' });
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-label', label);
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  input.setAttribute('aria-controls', uid);
+
+  const rows = h('div', { className: 'atk-finder__rows', role: 'listbox', id: uid, 'aria-label': `${label} suggestions` });
+  const status = h('p', { className: 'atk-finder__status', role: 'status' });
+  const refreshBtn = onRefresh ? ATK.Button({ variant: 'ghost', size: 'sm', children: 'Refresh', onClick: () => refresh() }) : null;
+  const foot = h('div', { className: 'atk-finder__foot' }, [status, refreshBtn].filter(Boolean));
+  const panel = h('div', { className: 'atk-finder__panel', hidden: true }, [rows, foot]);
+  const root = h('div', { className: 'atk-finder' }, [input, panel]);
+
+  const count = (c) => c.counts?.contents ?? c.counts?.blocks ?? c.length ?? null;
+
+  function render() {
+    const query = showAllOnOpen && !typed ? '' : input.value;
+    const ref = looksLikeChannelRef(query);
+    shown = ref ? [] : filterChannels(list, query);
+    const enabled = shown.map(c => !disabled(c));
+    if (active >= shown.length || (active >= 0 && !enabled[active])) active = -1;
+    if (ref) {
+      rows.replaceChildren(h('p', { className: 'atk-finder__hint' }, 'Press Enter to load this channel.'));
+    } else if (!shown.length) {
+      rows.replaceChildren(h('p', { className: 'atk-finder__hint' }, input.value.trim() ? `No channel of yours matches “${input.value.trim()}”. Press Enter to try it as a slug.` : 'No channels to show.'));
+    } else {
+      rows.replaceChildren(...shown.map((c, i) => {
+        const why = disabled(c);
+        const n = count(c);
+        const row = h('div', {
+          className: 'atk-finder__row' + (i === active ? ' is-active' : '') + (why ? ' is-disabled' : ''),
+          role: 'option', id: `${uid}-${i}`, 'aria-selected': i === active ? 'true' : 'false', 'aria-disabled': why ? 'true' : null,
+        }, [
+          h('span', { className: 'atk-finder__text' }, [
+            h('span', { className: 'atk-finder__name' }, c.title || c.slug),
+            h('span', { className: 'atk-finder__meta' }, why || `${n ?? '?'} block${n === 1 ? '' : 's'} · ${c.slug}`),
+          ]),
+          c.visibility && c.visibility !== 'public' ? ATK.Badge({ variant: c.visibility === 'private' ? 'private' : 'default', children: c.visibility }) : null,
+        ].filter(Boolean));
+        // mousedown, not click: the input's blur would close the list before a click lands.
+        row.addEventListener('mousedown', (e) => { e.preventDefault(); if (!why) choose(c); });
+        return row;
+      }));
+    }
+    input.setAttribute('aria-activedescendant', active >= 0 ? `${uid}-${active}` : '');
+    status.textContent = `${list.length} channel${list.length === 1 ? '' : 's'}`;
+  }
+
+  function show() {
+    if (open) return;
+    open = true;
+    typed = false;
+    panel.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    render();
+    if (onRefresh && Date.now() - loadedAt > staleAfterMs) refresh(true);
+  }
+  function hide() {
+    open = false;
+    panel.hidden = true;
+    active = -1;
+    input.setAttribute('aria-expanded', 'false');
+  }
+  function choose(c) {
+    input.value = c.slug;
+    hide();
+    onPick(c);
+  }
+  async function refresh(quiet = false) {
+    if (!onRefresh) return;
+    if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = 'Refreshing…'; }
+    try {
+      list = await onRefresh();
+      loadedAt = Date.now();
+      if (open) render();
+      status.textContent = `${list.length} channel${list.length === 1 ? '' : 's'} loaded`;
+    } catch (err) {
+      if (!quiet) status.textContent = `Couldn't refresh: ${err?.message || err}`;
+    }
+    if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = 'Refresh'; }
+  }
+
+  input.addEventListener('focus', show);
+  input.addEventListener('click', show);
+  input.addEventListener('input', () => { active = -1; show(); typed = true; render(); });
+  input.addEventListener('paste', () => {
+    // Read the pasted value after the browser has put it in the box.
+    setTimeout(() => { if (looksLikeChannelRef(input.value) && onSubmit) { hide(); onSubmit(input.value); } }, 0);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      show();
+      active = nextActive(active, shown.map(c => !disabled(c)), e.key === 'ArrowDown' ? 1 : -1);
+      render();
+      rows.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (active >= 0 && shown[active]) choose(shown[active]);
+      else if (input.value.trim() && onSubmit) { hide(); onSubmit(input.value); }
+    } else if (e.key === 'Escape' && open) {
+      e.preventDefault();
+      hide();
+    }
+  });
+  root.addEventListener('focusout', (e) => { if (!root.contains(e.relatedTarget)) hide(); });
+  // The Refresh button is inside the root, so focus moving to it keeps the list open.
+
+  return {
+    element: root,
+    input,
+    setChannels(next) { list = next; loadedAt = Date.now(); if (open) render(); },
+    setValue(text) { input.value = text || ''; },
+    focus() { input.focus(); },
   };
 }
 
@@ -3127,8 +3890,14 @@ function rampFor(baseHex, opts = {}) {
     if (Math.abs(l - base.l) < Math.abs(ladder[markerIndex] - base.l)) markerIndex = i;
   });
 
-  const steps = ladder.map(l => {
-    const h = wrapHue(baseH + o.hueRotate + rampDrift(l, base.l, o.hueDrift));
+  // Hue rotation grows from nothing at the extracted colour to the full angle at each end.
+  const reach = (i) => {
+    const span = i < markerIndex ? markerIndex : ladder.length - 1 - markerIndex;
+    return span ? Math.abs(i - markerIndex) / span : 0;
+  };
+
+  const steps = ladder.map((l, i) => {
+    const h = wrapHue(baseH + o.hueRotate * reach(i) + rampDrift(l, base.l, o.hueDrift));
     const clamped = culori.clampChroma({ mode: 'oklch', l, c: base.c, h }, 'oklch');
     return culori.formatHex(clamped);
   });
@@ -3615,11 +4384,12 @@ function exportHeader(ctx) {
 
 function buildHex(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const out = [exportHeader(ctx)];
 
   // 1. Palette
   out.push('/* Palette */\n');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -3653,11 +4423,12 @@ function buildHex(ctx) {
 
 function buildRgb(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const out = [exportHeader(ctx)];
 
   // 1. Palette
   out.push('/* Palette */\n');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -3695,11 +4466,12 @@ function buildRgb(ctx) {
 
 function buildHsl(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const out = [exportHeader(ctx)];
 
   // 1. Palette
   out.push('/* Palette */\n');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -3739,12 +4511,13 @@ function buildHsl(ctx) {
 
 function buildCss(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const header = `/*\n * arena-palette export\n * ${ctx.title}\n * ${ctx.blockUrl}\n */\n\n`;
   const varLines = [];
 
   // 1. Palette — one var per base colour, named by slug
   varLines.push('  /* Palette */');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const slug = cssSlug(name, `color-${i + 1}`);
@@ -3789,7 +4562,8 @@ function buildCss(ctx) {
 
 function buildScp(ctx) {
   const palette = ctx.palette;
-  const paletteEntries = palette.map((rgb, i) => {
+  const baseColours = ctx.base === false ? [] : palette;
+  const paletteEntries = baseColours.map((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -3824,6 +4598,7 @@ function buildScp(ctx) {
 // ── EXPORT — GPL (GIMP palette) ───────────────────────────────────────────────
 function buildGpl(ctx) {
   const palette = ctx.palette;
+  const baseColours = ctx.base === false ? [] : palette;
   const title = ctx.title || ctx.slug;
   const lines = [
     'GIMP Palette',
@@ -3834,7 +4609,7 @@ function buildGpl(ctx) {
 
   // 1. Base colours
   lines.push('# Base colours');
-  palette.forEach((rgb, i) => {
+  baseColours.forEach((rgb, i) => {
     const hex  = rgbToHex(rgb);
     const name = nameFor(ctx.names, hex);
     const pct  = Math.round((ctx.proportions[i] ?? 0) * 100);
@@ -3874,10 +4649,11 @@ function buildGpl(ctx) {
 //   palette  S.palette: [{ hex, name, proportion }]
 //   semantic S.semantic ([] to leave the semantic colours out): [{ role, hex, proportion }]
 //   ramps    one { steps, markerIndex } per palette colour (see ramps.js), or null for base colours only
-function buildExportContext({ image, palette, semantic = [], ramps = null }) {
+function buildExportContext({ image, palette, semantic = [], ramps = null, base = true }) {
   const names = {};
   [...palette, ...semantic].forEach(c => { if (c.name) names[nameKey(c.hex)] = c.name; });
   return {
+    ...(base ? {} : { base: false }),
     palette:     palette.map(c => hexToRgb(c.hex)),
     proportions: palette.map(c => c.proportion),
     names,
@@ -3991,18 +4767,20 @@ function buildAse(ctx) {
   const blocks = [];
   let blockCount = 0;
 
-  // 1. Base colours group, named after the are.na block the image came from
-  blocks.push(...groupStartBlock(aseBaseGroupName(ctx)));
-  blockCount++;
-  palette.forEach((rgb, i) => {
-    const baseHex = rgbToHex(rgb);
-    const name    = nameFor(ctx.names, baseHex);
-    const pct     = Math.round((ctx.proportions[i] ?? 0) * 100);
-    blocks.push(...colourBlock(swatchLabel(baseHex, name, pct || null), rgb));
+  if (ctx.base !== false) {
+    // 1. Base colours group, named after the are.na block the image came from
+    blocks.push(...groupStartBlock(aseBaseGroupName(ctx)));
     blockCount++;
-  });
-  blocks.push(...groupEndBlock());
-  blockCount++;
+    palette.forEach((rgb, i) => {
+      const baseHex = rgbToHex(rgb);
+      const name    = nameFor(ctx.names, baseHex);
+      const pct     = Math.round((ctx.proportions[i] ?? 0) * 100);
+      blocks.push(...colourBlock(swatchLabel(baseHex, name, pct || null), rgb));
+      blockCount++;
+    });
+    blocks.push(...groupEndBlock());
+    blockCount++;
+  }
 
   // 2. Semantic group
   if (ctx.semantic.length) {
@@ -4069,7 +4847,7 @@ const PROCREATE_SLOTS = 30;
 
 // How many swatches the file would hold before Procreate's limit: base, then semantic, then ramps.
 function countProcreateSwatches(ctx) {
-  return ctx.palette.length + ctx.semantic.length + (ctx.ramps ? ctx.ramps.reduce((n, r) => n + r.steps.length, 0) : 0);
+  return (ctx.base === false ? 0 : ctx.palette.length) + ctx.semantic.length + (ctx.ramps ? ctx.ramps.reduce((n, r) => n + r.steps.length, 0) : 0);
 }
 
 // ── EXPORT — Procreate .palette ───────────────────────────────────────────────
@@ -4109,6 +4887,8 @@ function buildProcreatePalette(ctx) {
     swatches.push(makeEntry(rgb, swatchLabel(hex, name, pct || null)));
   });
 
+  if (ctx.base === false) swatches.length = 0;
+
   // 2. Semantic palette
   ctx.semantic.forEach(({ role, hex, proportion }) => {
     const pct = Math.round((proportion ?? 0) * 100);
@@ -4143,12 +4923,17 @@ function exportProcreatePalette(ctx) {
 // Are.na logo path (SVG viewBox 0 0 13 8)
 const LOGO_PATH_D = 'M12.8745 5.60598L11.0723 4.13301C10.962 4.04311 10.962 3.89549 11.0723 3.80532L12.8745 2.33271C12.9852 2.24262 13.0314 2.09042 12.9774 1.99467C12.9233 1.8992 12.7722 1.86521 12.642 1.91915L10.499 2.80685C10.3687 2.86134 10.246 2.78708 10.2265 2.64233L9.90419 0.263056C9.88431 0.118402 9.77971 0 9.67139 0C9.56359 0 9.45908 0.118402 9.43972 0.262966L9.11728 2.64242C9.09757 2.78717 8.97499 2.86125 8.84454 2.80694L6.737 1.93399C6.6063 1.87987 6.39338 1.87987 6.26302 1.93399L4.15514 2.80694C4.02478 2.86125 3.90203 2.78717 3.88249 2.64242L3.56048 0.262966C3.5406 0.118402 3.43617 0 3.32829 0C3.22006 0 3.11538 0.118402 3.09593 0.262966L2.77348 2.64242C2.75395 2.78717 2.63128 2.86125 2.50092 2.80694L0.358028 1.91942C0.227755 1.86521 0.076908 1.89938 0.0227932 1.99476C-0.0312351 2.0906 0.0148402 2.24289 0.125145 2.3328L1.92753 3.80541C2.03792 3.89558 2.03792 4.0432 1.92753 4.13319L0.125145 5.60598C0.0144945 5.69606 -0.0313216 5.85735 0.0226203 5.96415C0.0768216 6.07114 0.227669 6.11411 0.357769 6.05981L2.48147 5.17283C2.612 5.11862 2.73337 5.19243 2.75161 5.33717L3.05798 7.73721C3.07648 7.88169 3.19784 8 3.32769 8C3.45735 8 3.57881 7.88178 3.5974 7.73721L3.90428 5.33717C3.92243 5.19243 4.04432 5.1187 4.17416 5.17283L6.26302 6.0447C6.39321 6.09918 6.60621 6.09918 6.73649 6.0447L8.82501 5.17283C8.95502 5.11862 9.07656 5.19243 9.09515 5.33717L9.40203 7.73721C9.42035 7.88169 9.54181 8 9.67131 8C9.80115 8 9.9226 7.88178 9.94102 7.73721L10.2479 5.33717C10.2666 5.19243 10.3879 5.1187 10.518 5.17283L12.6419 6.05981C12.7716 6.11411 12.9229 6.07105 12.977 5.96424C13.0312 5.85762 12.9851 5.69633 12.8745 5.60625L12.8745 5.60598ZM8.28939 4.15171L6.70225 5.42249C6.59117 5.51149 6.40894 5.51149 6.29821 5.42249L4.71055 4.15171C4.59956 4.06271 4.59869 3.91617 4.70882 3.82581L6.29942 2.52285C6.40955 2.4325 6.59013 2.4325 6.70035 2.52285L8.29095 3.82581C8.40134 3.91608 8.40047 4.06262 8.28922 4.1518L8.28939 4.15171Z';
 
+// A Path2D that also remembers its path data, for writing SVG.
+function svgPath(d) {
+  return Object.assign(new Path2D(d), { svgD: d });
+}
+
 function drawLogoOnCanvas(ctx, x, y, w, h, colour) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(w / 13, h / 8);
   ctx.fillStyle = colour || '#000000';
-  ctx.fill(new Path2D(LOGO_PATH_D));
+  ctx.fill(svgPath(LOGO_PATH_D));
   ctx.restore();
 }
 
@@ -4179,6 +4964,70 @@ function pngHashString(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
   return h >>> 0;
+}
+
+</script>
+<script>
+// exports/svg.js: a stand-in for the canvas, so the PNG renderers can also write SVG. It covers only the
+// calls those renderers make. Shapes stay as vectors; pictures are embedded as data URLs.
+
+const svgNum = (n) => Math.round(n * 1000) / 1000;
+const svgText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// `toDataUrl(source, sx, sy, sw, sh)` turns a cropped image or canvas into a data URL.
+function createSvgContext(size, toDataUrl) {
+  const parts = [];
+  const stack = [];
+  let state = { transform: '', alpha: 1, fill: '#000000' };
+  let arcs = [];
+
+  const attrs = () => [
+    `fill="${state.fill}"`,
+    state.transform ? ` transform="${state.transform.trim()}"` : '',
+    state.alpha < 1 ? ` opacity="${state.alpha}"` : '',
+  ].join(' ').replace(/ +/g, ' ').trimEnd();
+  const move = (step) => { state.transform += step + ' '; };
+
+  return {
+    font: '', textBaseline: 'alphabetic',
+    imageSmoothingEnabled: true, imageSmoothingQuality: 'high',
+    get fillStyle() { return state.fill; },
+    set fillStyle(v) { state.fill = v; },
+    get globalAlpha() { return state.alpha; },
+    set globalAlpha(v) { state.alpha = v; },
+
+    save() { stack.push({ ...state }); },
+    restore() { if (stack.length) state = stack.pop(); },
+    translate(x, y) { move(`translate(${svgNum(x)} ${svgNum(y)})`); },
+    scale(x, y) { move(`scale(${svgNum(x)} ${svgNum(y)})`); },
+    rotate(rad) { move(`rotate(${svgNum(rad * 180 / Math.PI)})`); },
+
+    clearRect() {},
+    fillRect(x, y, w, h) {
+      parts.push(`<rect x="${svgNum(x)}" y="${svgNum(y)}" width="${svgNum(w)}" height="${svgNum(h)}" ${attrs()}/>`);
+    },
+    beginPath() { arcs = []; },
+    arc(x, y, r) { arcs.push({ x, y, r }); },   // the renderers only draw whole circles
+    fill(path) {
+      if (path) return void parts.push(`<path d="${path.svgD}" ${attrs()}/>`);
+      arcs.forEach(a => parts.push(`<circle cx="${svgNum(a.x)}" cy="${svgNum(a.y)}" r="${svgNum(a.r)}" ${attrs()}/>`));
+    },
+    fillText(text, x, y) {
+      const size = parseFloat(/([\d.]+)px/.exec(this.font)?.[1] || 16);
+      const baseline = this.textBaseline === 'middle' ? y + size * 0.35 : y;   // not every editor reads dominant-baseline
+      parts.push(`<text x="${svgNum(x)}" y="${svgNum(baseline)}" font-family="Karla, sans-serif" font-size="${size}" ${attrs()}>${svgText(text)}</text>`);
+    },
+    // Both canvas forms: (source, dx, dy, dw, dh) and (source, sx, sy, sw, sh, dx, dy, dw, dh).
+    drawImage(source, ...n) {
+      const [sx, sy, sw, sh, dx, dy, dw, dh] = n.length === 8 ? n : [0, 0, source.width, source.height, ...n];
+      const opacity = state.alpha < 1 ? ` opacity="${state.alpha}"` : '';
+      parts.push(`<image x="${svgNum(dx)}" y="${svgNum(dy)}" width="${svgNum(dw)}" height="${svgNum(dh)}" preserveAspectRatio="none"${opacity} href="${toDataUrl(source, sx, sy, sw, sh)}"/>`);
+    },
+
+    toSvg() {
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">\n${parts.join('\n')}\n</svg>\n`;
+    },
+  };
 }
 
 </script>
@@ -4242,11 +5091,24 @@ function buildRendererData(state) {
     palette,
     semantic,
     semanticList,
+    base:       state.base !== false,
+    background: state.background || null,
   };
 }
 
 // The cells one palette row draws, darkest first: the ramp, or just the base colour.
 const pngRowColours = (col) => col.tones || [col.base];
+
+// Clears the card, lays down the background colour if there is one, and returns the colour for the
+// logo and link: black, or near-white on a dark background.
+function startCard(ctx, data) {
+  ctx.clearRect(0, 0, 1200, 1200);
+  if (!data.background) return '#000000';
+  ctx.fillStyle = data.background;
+  ctx.fillRect(0, 0, 1200, 1200);
+  const rgb = hexToRgb(ctx.fillStyle);   // the canvas hands any CSS colour back as #rrggbb
+  return textColour(rgb) === '#1a1814' ? '#000000' : '#f5f3ef';
+}
 
 // ── PNG RENDERER — BARS 2 ─────────────────────────────────────────────────────
 
@@ -4264,7 +5126,7 @@ function barsRowCells(n) {
 
 async function renderBars(canvas, data) {
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 1200, 1200);
+  const ink = startCard(ctx, data);
 
   const CELL = 50, GUTTER = 10, STEP = 60, DOUBLE = 110, DSTEP = 120;
   const GRID_X = 100, GRID_Y = 100, BOT_Y = 880;
@@ -4282,7 +5144,7 @@ async function renderBars(canvas, data) {
   // Ramp grid: one row per colour, every tone the same width (darkest left). Base only: one full-width bar.
   palette.forEach((col, i) => {
     const y = GRID_Y + i * STEP;
-    const colours = pngRowColours(col);
+    const colours = data.base || col.tones ? pngRowColours(col) : [];
     barsRowCells(colours.length).forEach(([x, w], j) => cell(x, y, w, CELL, colours[j]));
   });
 
@@ -4295,7 +5157,7 @@ async function renderBars(canvas, data) {
   [[0,1,2,3],[4,5,6,7],[8,9,10,11]].forEach((idxs, rowI) => {
     const y = botRows[rowI];
     idxs.forEach((pi, ci) => {
-      if (pi < palette.length) cell(palCols[ci], y, CELL, CELL, palette[pi].base);
+      if (data.base && pi < palette.length) cell(palCols[ci], y, CELL, CELL, palette[pi].base);
     });
   });
 
@@ -4326,14 +5188,14 @@ async function renderBars(canvas, data) {
     ctx.drawImage(img, sx, sy, sw, sh, IMG_X, IMG_Y, IMG_W, IMG_H);
   }
 
-  drawChrome(ctx, data.blockUrl, 85, 1070, 65, 40);
+  drawChrome(ctx, data.blockUrl, 85, 1070, 65, 40, ink, ink);
 }
 
 // ── PNG RENDERER — DOTS 1 ─────────────────────────────────────────────────────
 
-function buildDotSequence(palette, semantic) {
+function buildDotSequence(palette, semantic, base = true) {
   const dots = [];
-  palette.slice(0, PNG_MAX_COLOURS).forEach(col => dots.push(...pngRowColours(col)));
+  palette.slice(0, PNG_MAX_COLOURS).forEach(col => { if (base || col.tones) dots.push(...pngRowColours(col)); });
   [semantic.darkVibrant, semantic.vibrant, semantic.lightVibrant,
    semantic.darkMuted, semantic.muted, semantic.lightMuted].forEach(c => {
     if (c) dots.push(c);
@@ -4354,10 +5216,10 @@ function dotsLayout(n) {
 
 async function renderDots(canvas, data, withBackground) {
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 1200, 1200);
-
+  let ink = startCard(ctx, data);
 
   if (withBackground) {
+    ink = '#000000';
     const img = await loadImageForCanvas(data.imageUrl);
     if (img) {
       // Centre-crop the source image to a square first
@@ -4424,6 +5286,7 @@ async function renderDots(canvas, data, withBackground) {
       // Step 5 — fill base colour matched to image tone
       ctx.fillStyle = avgLum < 0.5 ? '#000000' : '#ffffff';
       ctx.fillRect(0, 0, 1200, 1200);
+      if (avgLum < 0.5) ink = '#f5f3ef';
 
       // Step 6 — upscale to output via 300px intermediate for a final
       // smoothing pass before the big stretch to 1200px.
@@ -4439,7 +5302,7 @@ async function renderDots(canvas, data, withBackground) {
     }
   }
 
-  const dots = buildDotSequence(data.palette, data.semantic);
+  const dots = buildDotSequence(data.palette, data.semantic, data.base);
   const layout = dotsLayout(dots.length);
   dots.forEach((colour, i) => {
     if (!colour) return;
@@ -4450,7 +5313,7 @@ async function renderDots(canvas, data, withBackground) {
     ctx.fill();
   });
 
-  drawChrome(ctx, data.blockUrl, 100, 1110, 65, 40);
+  drawChrome(ctx, data.blockUrl, 100, 1110, 65, 40, ink, ink);
 }
 
 // ── PNG RENDERER — STARS ──────────────────────────────────────────────────────
@@ -4473,7 +5336,7 @@ const STARS = {
 function starItems(data) {
   const items = [];
   data.palette.forEach(col => {
-    items.push({ hex: col.base, weight: col.proportion });
+    if (data.base !== false || col.tones) items.push({ hex: col.base, weight: col.proportion });
     (col.tones || []).forEach((hex, j) => {
       if (j !== col.baseIndex) items.push({ hex, weight: col.proportion * STARS.toneWeight });
     });
@@ -4512,8 +5375,8 @@ function starsLayout(items, seed) {
 
 function renderStars(canvas, data) {
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 1200, 1200);
-  const star = new Path2D(ASTERISK_PATH_D);
+  const ink = startCard(ctx, data);
+  const star = svgPath(ASTERISK_PATH_D);
   starsLayout(starItems(data), data.seed).forEach(({ hex, x, y, h, rotation }) => {
     ctx.save();
     ctx.translate(x, y);
@@ -4524,7 +5387,7 @@ function renderStars(canvas, data) {
     ctx.fill(star);
     ctx.restore();
   });
-  drawChrome(ctx, data.blockUrl, 100, 1110, 65, 40);
+  drawChrome(ctx, data.blockUrl, 100, 1110, 65, 40, ink, ink);
 }
 
 // ── PNG EXPORTS ───────────────────────────────────────────────────────────────
@@ -4538,41 +5401,270 @@ function triggerCanvasDownload(canvas, filename) {
   });
 }
 
-async function exportPngBars(state) {
+// The PNG styles offered on the Export step. `suffix` ends the file name.
+const PNG_STYLES = [
+  { value: 'bars',    label: 'Bars',                       suffix: 'bars' },
+  { value: 'dots',    label: 'Dots',                       suffix: 'dots' },
+  { value: 'dots-bg', label: 'Dots on the image', suffix: 'dots-bg' },
+  { value: 'stars',   label: 'Stars',                      suffix: 'stars' },
+];
+
+const pngStyle = (value) => PNG_STYLES.find(s => s.value === value) || PNG_STYLES[0];
+
+// Draws one style onto a 1200 px square canvas, for both the preview and the download.
+async function renderPng(canvas, style, state) {
   const data = buildRendererData(state);
-  if (!data) return;
-  const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1200;
+  if (!data) return false;
+  canvas.width = 1200; canvas.height = 1200;
   await document.fonts.ready;
-  await renderBars(c, data);
-  triggerCanvasDownload(c, `${exportSlug(state.image)}-bars.png`);
+  if (style === 'stars') renderStars(canvas, data);
+  else if (style === 'dots' || style === 'dots-bg') await renderDots(canvas, data, style === 'dots-bg');
+  else await renderBars(canvas, data);
+  return true;
 }
 
-async function exportPngDots(state, withBackground) {
-  const data = buildRendererData(state);
-  if (!data) return;
+async function exportPng(style, state) {
   const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1200;
-  await document.fonts.ready;
-  await renderDots(c, data, withBackground);
-  const suffix = withBackground ? 'dots-bg' : 'dots';
-  triggerCanvasDownload(c, `${exportSlug(state.image)}-${suffix}.png`);
+  if (!await renderPng(c, style, state)) return;
+  triggerCanvasDownload(c, `${exportSlug(state.image)}-${pngStyle(style).suffix}.png`);
 }
 
-async function exportPngStars(state) {
-  const data = buildRendererData(state);
-  if (!data) return;
+// A crop of an image or canvas as a data URL, for embedding in SVG. Photographs go in as JPEG.
+function cropDataUrl(source, sx, sy, sw, sh) {
+  const scale = Math.min(1, 1600 / Math.max(sw, sh));
   const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1200;
-  await document.fonts.ready;
-  renderStars(c, data);
-  triggerCanvasDownload(c, `${exportSlug(state.image)}-stars.png`);
+  c.width = Math.max(1, Math.round(sw * scale)); c.height = Math.max(1, Math.round(sh * scale));
+  c.getContext('2d').drawImage(source, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return source instanceof HTMLImageElement ? c.toDataURL('image/jpeg', 0.92) : c.toDataURL('image/png');
+}
+
+async function exportSvg(style, state) {
+  const ctx = createSvgContext(1200, cropDataUrl);
+  if (!await renderPng({ getContext: () => ctx }, style, state)) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ctx.toSvg()], { type: 'image/svg+xml' }));   // a blob: the picture makes these large
+  a.download = `${exportSlug(state.image)}-${pngStyle(style).suffix}.svg`;
+  a.click();
 }
 
 </script>
 <script>
-// app.js: six-step wizard for arena-palette v2.0. Steps 1 (Source), 2 (Pick image, with per-slot refresh and lock), 3 (Base palette), 5 (Ramps) and 6 (Export) are built.
-// Edit is a placeholder until Phase 4.
+// exports/search-links.js: web addresses that search other sites for images in the palette's colours.
+// Pure URL building, no API calls. Checked against the live sites in December 2026.
+
+const SEARCH_MAX_COLOURS = 5;
+
+// The colours covering most of the image, as six lower-case hex digits with no #.
+function searchColours(palette, max = SEARCH_MAX_COLOURS) {
+  return [...palette]
+    .sort((a, b) => (b.proportion ?? 0) - (a.proportion ?? 0))
+    .slice(0, max)
+    .map(c => ({ hex: c.hex.replace('#', '').toLowerCase(), proportion: c.proportion ?? 0 }));
+}
+
+// TinEye Multicolr takes a weight per colour, as whole percentages adding to 100.
+function searchWeights(colours) {
+  const total = colours.reduce((sum, c) => sum + c.proportion, 0);
+  const shares = colours.map(c => (total ? c.proportion / total : 1 / colours.length) * 100);
+  const weights = shares.map(Math.floor);
+  // Hand the points lost to rounding down to the largest remainders.
+  const order = shares.map((s, i) => [s - weights[i], i]).sort((a, b) => b[0] - a[0]);
+  const short = 100 - weights.reduce((sum, w) => sum + w, 0);
+  for (let i = 0; i < short; i++) weights[order[i][1]] += 1;
+  return weights;
+}
+
+function buildSearchLinks(palette) {
+  const colours = searchColours(palette);
+  if (!colours.length) return [];
+  const hexes = colours.map(c => c.hex);
+  return [
+    { label: 'TinEye Multicolr', url: `https://tineye.com/labs/multicolr/#colors=${hexes.join(',')};weights=${searchWeights(colours).join(',')};` },
+    { label: 'Designspiration', url: `https://www.designspiration.com/search/saves/?q=${encodeURIComponent(hexes.map(h => `#${h}`).join(' '))}` },
+    // Behance searches one colour only.
+    { label: 'Behance (main colour)', url: `https://www.behance.net/search/projects?color_hex=${hexes[0].toUpperCase()}` },
+  ];
+}
+
+</script>
+<script>
+// edit.js: the rules for changing the base palette. Pure: each function returns a new array and leaves its input alone.
+// An entry is { hex, name, proportion, locked, source: 'extracted' | 'edited' | 'added', from? }.
+// `locked` is only ever set by the person: it freezes the colour, so it can't be changed or removed.
+// `name` is undefined until looked up again; `from` is the extracted colour an edited one replaced.
+
+const EDIT_MIN_COLOURS = 1;
+const EDIT_MAX_COLOURS = 12;           // the PNGs draw no more than this
+const EDIT_NEW_COLOUR  = '#808080';
+
+// A re-extraction keeps the colours that were locked, changed or added.
+const keepsColour = (c) => c.locked || c.source !== 'extracted';
+
+function editColour(palette, index, hex) {
+  const next = hex.toLowerCase();
+  return palette.map((c, i) => {
+    if (i !== index || c.locked || c.hex.toLowerCase() === next) return c;
+    const edited = { ...c, hex: next, name: undefined };
+    if (c.source !== 'added') Object.assign(edited, { source: 'edited', from: c.from || c.hex });
+    return edited;
+  });
+}
+
+// An added colour takes an average share, so it still shows in the Stars PNG and the TinEye search.
+function addColour(palette, hex = EDIT_NEW_COLOUR) {
+  if (palette.length >= EDIT_MAX_COLOURS) return palette;
+  const total = palette.reduce((sum, c) => sum + (c.proportion ?? 0), 0);
+  const proportion = palette.length ? total / palette.length : 1;
+  return [...palette, { hex: hex.toLowerCase(), name: undefined, proportion, locked: false, source: 'added' }];
+}
+
+function removeColour(palette, index) {
+  if (palette.length <= EDIT_MIN_COLOURS || palette[index]?.locked) return palette;
+  return palette.filter((_, i) => i !== index);
+}
+
+// Takes the colour at `from` and puts it at `to`; the ones between shuffle along.
+function moveColour(palette, from, to) {
+  if (from === to || !palette[from] || !palette[to]) return palette;
+  const next = [...palette];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+}
+
+function toggleColourLock(palette, index) {
+  return palette.map((c, i) => (i === index ? { ...c, locked: !c.locked } : c));
+}
+
+// A fresh extraction, keeping locked, changed and added colours where they were. Added colours are extra to the
+// number extracted; the others take the place of an extracted one.
+function mergeLocked(previous, extracted) {
+  const kept = previous.map((c, i) => ({ c, i })).filter(({ c }) => keepsColour(c));
+  if (!kept.length) return extracted;
+  const taken = new Set(kept.flatMap(({ c }) => [c.hex, c.from]).filter(Boolean).map(h => h.toLowerCase()));
+  const added = kept.filter(({ c }) => c.source === 'added').length;
+  const length = Math.min(EDIT_MAX_COLOURS, Math.max(kept.length, extracted.length + added));
+  const fill = extracted.filter(c => !taken.has(c.hex.toLowerCase())).slice(0, length - kept.length);
+  const next = [...fill];
+  // Ascending order, so each insert lands at its old position (or the end, if the palette got shorter).
+  kept.forEach(({ c, i }) => next.splice(Math.min(i, next.length), 0, c));
+  return next;
+}
+
+</script>
+<script>
+// sample.js: reading colours from an image's pixels for the Edit step's circles. Pure: `pixels` is
+// { data, width, height } as returned by getImageData, and points are { x, y } as fractions of the image.
+
+const clampUnit = (n) => Math.min(1, Math.max(0, n));
+const clampPoint = ({ x, y }) => ({ x: clampUnit(x), y: clampUnit(y) });
+
+const toHex = (rgb) => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+
+// The average of the opaque pixels within `radius` of the point, or null if there are none.
+function sampleAt({ data, width, height }, point, radius = 1) {
+  const { x, y } = clampPoint(point);
+  const cx = Math.min(width - 1, Math.floor(x * width));
+  const cy = Math.min(height - 1, Math.floor(y * height));
+  const sum = [0, 0, 0];
+  let count = 0;
+  for (let py = Math.max(0, cy - radius); py <= Math.min(height - 1, cy + radius); py++) {
+    for (let px = Math.max(0, cx - radius); px <= Math.min(width - 1, cx + radius); px++) {
+      const o = (py * width + px) * 4;
+      if (data[o + 3] < 128) continue;
+      sum[0] += data[o]; sum[1] += data[o + 1]; sum[2] += data[o + 2];
+      count++;
+    }
+  }
+  return count ? toHex(sum.map(v => v / count)) : null;
+}
+
+// Where to start a circle: the pixel closest to the colour, keeping clear of the circles already placed.
+// Color Thief doesn't say where a colour came from, so this is a good guess rather than the source.
+function nearestPoint({ data, width, height }, hex, taken = [], gap = 0.06) {
+  const target = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  let best = null, bestScore = Infinity;
+  for (let py = 0; py < height; py++) {
+    for (let px = 0; px < width; px++) {
+      const o = (py * width + px) * 4;
+      if (data[o + 3] < 128) continue;
+      const score = (data[o] - target[0]) ** 2 + (data[o + 1] - target[1]) ** 2 + (data[o + 2] - target[2]) ** 2;
+      if (score >= bestScore) continue;
+      const point = { x: (px + 0.5) / width, y: (py + 0.5) / height };
+      if (taken.some(t => Math.hypot(t.x - point.x, t.y - point.y) < gap)) continue;
+      best = point; bestScore = score;
+    }
+  }
+  return best || { x: 0.5, y: 0.5 };
+}
+
+</script>
+<script>
+// post.js: "Add to are.na": the block's words, then presign → PUT the PNG → create the block.
+// No DOM; the are.na client and fetch are passed in. Same calls as arena-midwintering/src/post.js.
+
+const plainLabel = (s) => String(s || '').replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
+
+function paletteTitle(image) {
+  const name = plainLabel(image.title) || `block ${image.id}`;
+  return Array.from(`Palette from ${name}`).slice(0, 80).join('');
+}
+
+// Credit first, then the colours as "`#hex` name". The ticks stop markdown reading "#" as a heading; the two
+// spaces at the end of a line are markdown's line break, so each colour stays on its own line.
+function paletteDescription(image, palette) {
+  const label = plainLabel(image.title) || `block ${image.id}`;
+  const colours = palette.map(c => [`\`${c.hex}\``, c.name].filter(Boolean).join(' ')).join('  \n');
+  return `Colours from [${label}](${image.blockUrl})\n\n${colours}`;
+}
+
+const paletteAltText = (image, palette) =>
+  `A colour palette of ${palette.length} colours taken from ${plainLabel(image.title) || `block ${image.id}`}`;
+
+// `link` reopens the source image in the tool.
+function paletteBlockBody({ url, channel, image, palette, link }) {
+  return {
+    value: url,
+    channels: [{ id: channel }],
+    title: paletteTitle(image),
+    description: paletteDescription(image, palette),
+    alt_text: paletteAltText(image, palette),
+    original_source_url: link,
+    original_source_title: 'Are.na Palette',
+  };
+}
+
+class PalettePostError extends Error {
+  constructor(message, cause) { super(message); this.name = 'PalettePostError'; this.status = cause?.status; }
+}
+
+// Uploads `blob`, then makes the block in `channel` (an id). Resolves to the new block.
+async function postPalette({ client, fetchImpl, blob, filename, channel, fields }) {
+  let slot;
+  try {
+    const out = await client.request('/uploads/presign', {}, { method: 'POST', body: { files: [{ filename, content_type: 'image/png' }] } });
+    slot = out?.files?.[0];
+    if (!slot?.upload_url) throw new Error('no upload address came back');
+  } catch (err) {
+    throw new PalettePostError(`are.na wouldn’t take the file (${err.message}).`, err);
+  }
+  try {
+    // Straight to storage: send exactly the signed type, and no are.na token.
+    const res = await fetchImpl(slot.upload_url, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: blob, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(`upload failed (${res.status})`);
+  } catch (err) {
+    throw new PalettePostError('The picture didn’t upload. Your browser may have blocked it, or the connection dropped.', err);
+  }
+  try {
+    const url = slot.upload_url.split('?')[0];
+    return await client.request('/blocks', {}, { method: 'POST', body: paletteBlockBody({ ...fields, url, channel }) });
+  } catch (err) {
+    throw new PalettePostError(err.status === 403 ? 'You can’t add to that channel.' : `are.na wouldn’t make the block (${err.message}).`, err);
+  }
+}
+
+</script>
+<script>
+// app.js: six-step wizard for arena-palette v2.0. Steps 1 (Source), 2 (Pick image, with per-slot refresh and lock), 3 (Base palette), 4 (Edit), 5 (Ramps) and 6 (Export) are built.
 // Plain DOM, built from ArenaToolkit components. No framework.
 (function () {
   const ATK = window.ArenaToolkit;
@@ -4597,8 +5689,8 @@ async function exportPngStars(state) {
     extract:  { ...STORE_DEFAULT_EXTRACT },
     palette:  [],                       // [{ hex, name, proportion, locked, source }]; name undefined = not looked up yet, '' = no name
     semantic: [],                       // [{ role, hex, name, proportion }], read-only in v2.0
-    ramps:    { enabled: false, tones: 7, lMax: 0.95, lMin: 0.20, hueRotate: 0, drift: { tint: 0, shade: 0 }, result: null },
-    export:   { scope: 'base', semantic: true },
+    ramps:    { tones: 7, lMax: 0.95, lMin: 0.20, hueRotate: 0, drift: { tint: 0, shade: 0 }, result: null },
+    export:   { base: true, semantic: true, ramps: true, background: true, png: 'bars' },
     step:     0,
     furthest: 0,
   };
@@ -4617,8 +5709,11 @@ async function exportPngStars(state) {
   const imageCache = createImageCache(loadImageElement);   // each image loads once; asking again reuses it
 
   // Sources, token (only if "Remember token" is ticked) and extraction settings survive a reload.
+  // While a ?source= link is in use, the sources saved earlier are left as they were, until one is edited.
+  let keptSources = null;
+
   function persist() {
-    savePaletteStorage(localStorage, { sources: S.sources.map(s => s.input), token: S.token, rememberToken: S.rememberToken, extract: S.extract });
+    savePaletteStorage(localStorage, { sources: keptSources || S.sources.map(s => s.input), token: S.token, rememberToken: true, extract: S.extract });
   }
 
   let fetching = false;   // Source step: a fetch is in flight
@@ -4626,6 +5721,110 @@ async function exportPngStars(state) {
   let imageLoading = false, imageError = null;               // Pick step: loading the chosen image
   let refreshingAll = false;                                 // Pick step: Refresh all is running
   let autoForward = false;                                   // a lone block source skips straight past Pick
+  // Signing in: this tool's own are.na app. The client ID is public by design (PKCE has no secret).
+  const ARENA_APP = {
+    clientId: 'eFO2s27ODmn3O4tc_vvWPWzhbUc2BzemsQWVHzRR_hU',
+    liveUrl: 'https://mildlydiverting.github.io/are.na-toolkit/arena-palette.html',
+    pendingKey: 'arena_palette_signin',
+  };
+  const TOKEN_KEY = 'arena_palette_token';   // this tool's own key; the toolkit's shared one is left alone
+  // Add to are.na: the channel typed in, then the review of exactly what will be posted.
+  const post = { input: '', channel: null, stage: 'form', error: null, url: null, channels: null };   // channels: yours, loaded once
+  let connectModal = null;
+  const account = ATK.AccountMenu({ onConnect: () => openConnect(), onDisconnect: () => auth.disconnect() });
+  const auth = createAuthStep({
+    client,
+    storageKey: TOKEN_KEY,
+    panel: true,
+    onChange: (user) => {
+      account.setUser(user);
+      post.stage = 'form';
+      post.channels = null;
+      if (user) {
+        closeConnect();
+        S.sources.forEach(src => { src.error = null; });   // a source that failed may work now
+      }
+      render();
+    },
+  });
+
+  function signInControls() {
+    return isOAuthPage(ARENA_APP, location)
+      ? h('div', null, ATK.Button({ variant: 'primary', children: 'Sign in with are.na', onClick: signIn }))
+      : h('p', { className: 'muted' }, '“Sign in with are.na” works on the published page. Here, connect a token instead.');
+  }
+
+  function openConnect() {
+    if (connectModal) return;
+    connectModal = ATK.Modal({
+      title: 'Connect to are.na',
+      children: [h('div', { className: 'stack' }, [signInControls(), auth.element])],
+      onClose: () => { connectModal = null; render(); },   // hands the sign-in panel back to the Source step
+    });
+    document.body.append(connectModal);
+  }
+
+  function closeConnect() {
+    connectModal?.remove();
+    connectModal = null;
+  }
+
+  // Signing in leaves the page, so the work so far waits in sessionStorage until are.na sends you back.
+  async function signIn() {
+    try {
+      const saved = {
+        step: S.step, sources: S.sources.map(s => s.input), channel: S.image?.block.channel || '', blockId: S.image?.block.id || null,
+        palette: S.palette.map(({ hex, name, proportion, locked, source, point }) => ({ hex, name, proportion, locked, source, point })),
+        semantic: S.semantic, ramps: { ...S.ramps, result: null }, export: S.export, postInput: post.input,
+      };
+      location.assign(await beginOAuth({ app: ARENA_APP, loc: location, cryptoImpl: crypto, session: sessionStorage, saved }));
+    } catch (err) {
+      console.error('arena-palette: sign-in failed to start', err);
+      ATK.Toast.show({ message: 'Couldn’t start signing in. Try again, or connect a token instead.', variant: 'warning', duration: 6000 });
+    }
+  }
+
+  async function restoreWork(saved) {
+    if (saved.sources?.length) S.sources = saved.sources.map(input => emptySource(input));
+    post.input = saved.postInput || '';
+    if (!saved.blockId || !saved.palette?.length) return render();
+    try {
+      const block = imageFromBlock(await fetchBlock(client, saved.blockId), saved.channel);
+      const img = await imageCache.get(block.original);
+      const source = { kind: 'block', id: saved.blockId };
+      S.grid = [{ block, locked: true, kind: 'block', source, busy: false }];
+      S.image = { index: 0, block, img };
+      Object.assign(S, { palette: saved.palette, semantic: saved.semantic || [], export: { ...S.export, ...saved.export } });
+      Object.assign(S.ramps, saved.ramps);
+      S.furthest = saved.step;
+      S.step = saved.step;
+    } catch (err) {
+      console.error('arena-palette: couldn’t restore after sign-in', err);
+      ATK.Toast.show({ message: 'You’re back, but the palette couldn’t be restored. Fetch the image again.', variant: 'warning', duration: 8000 });
+    }
+    render();
+  }
+
+  async function finishSignIn(callback) {
+    const pending = takeOAuthPending(ARENA_APP, sessionStorage);
+    try { history.replaceState(null, '', location.pathname); } catch (err) { /* a sandboxed frame may refuse */ }
+    let failure = null;
+    if (callback.kind === 'error') failure = 'Sign-in was cancelled. You can try again whenever you like.';
+    else if (!pending || callback.state !== pending.state) failure = 'That sign-in didn’t match this page, so it was ignored. Please try again.';
+    else {
+      try {
+        const token = await exchangeOAuthCode({ app: ARENA_APP, fetchImpl: (...args) => fetch(...args), code: callback.code, verifier: pending.verifier, redirectUri: oauthRedirectUri(location) });
+        if (!(await auth.connect(token))) failure = 'are.na gave a token that didn’t work.';
+      } catch (err) {
+        failure = err.status ? `are.na said: ${err.message}` : 'Couldn’t reach are.na to finish signing in.';
+      }
+    }
+    if (failure) ATK.Toast.show({ message: failure, variant: 'warning', duration: 8000 });
+    await restoreWork(pending?.saved || {});
+  }
+
+  let settingsOpen = false;                                  // Base palette step: likewise the extraction settings
+  let tokenOpen = false;                                     // Source step: the token panel stays as it was left
 
   /* ── Navigation ───────────────────────────────────────────── */
   // A step can be entered once the one before it has been completed.
@@ -4670,21 +5869,6 @@ async function exportPngStars(state) {
     return row;
   }
 
-  // Placeholder pane: the step's heading and a note, with Back / Continue so the whole rail can be walked.
-  function stepPlaceholder(i, note) {
-    const s = STEPS[i];
-    return [
-      h('h2', null, s.label),
-      h('p', { className: 'muted' }, s.description),
-      h('p', null, note),
-      nav({
-        back: i > 0,
-        next: i < STEPS.length - 1 ? { label: 'Continue →', onClick: advance } : null,
-      }),
-    ];
-  }
-
-
   /* ── Step 1: Source ───────────────────────────────────────── */
   const emptySource = (input = '') => ({ kind: 'channel', input, slug: null, id: null, meta: null, error: null });
   const isResolved = (src) => !!src.meta;
@@ -4703,7 +5887,6 @@ async function exportPngStars(state) {
       S.sources[0].error = 'Add a channel or block to fetch.';
       return render();
     }
-    client.setToken(S.token.trim());
     persist();
     fetching = true;
     // New sources mean a new grid, and anything built from the old one is stale.
@@ -4743,16 +5926,22 @@ async function exportPngStars(state) {
 
   function stepSource() {
     const rows = S.sources.map((src, i) => {
-      const input = ATK.Input({
-        value: src.input,
-        placeholder: 'Channel slug, channel link or block link',
-        onInput: (e) => {
-          Object.assign(src, { input: e.target.value, slug: null, id: null, meta: null, error: null });
-          persist();
-          refreshActions();
-        },
-      });
-      input.setAttribute('aria-label', `Source ${i + 1}`);
+      const setSource = (text) => {
+        Object.assign(src, { input: text, slug: null, id: null, meta: null, error: null });
+        keptSources = null;
+        persist();
+        refreshActions();
+      };
+      const label = `Source ${i + 1}`, placeholder = 'Channel slug, channel link or block link';
+      // Connected: the box lists your channels too. Enter on anything else fetches it.
+      const finder = auth.getUser() ? yourChannelFinder({
+        label, value: src.input, placeholder: 'Find one of your channels, or paste a channel or block link',
+        onText: setSource,
+        onPick: (c) => setSource(c.slug),
+        onSubmit: (text) => { if (text !== src.input) setSource(text); },
+      }) : null;
+      const input = finder ? finder.input : ATK.Input({ value: src.input, placeholder, onInput: (e) => setSource(e.target.value) });
+      input.setAttribute('aria-label', label);
       input.setAttribute('autocomplete', 'off');
       input.setAttribute('spellcheck', 'false');
       // Tidy a pasted channel link down to its slug.
@@ -4764,10 +5953,10 @@ async function exportPngStars(state) {
         variant: 'ghost',
         children: '×',
         disabled: fetching || S.sources.length === 1,
-        onClick: () => { S.sources.splice(i, 1); persist(); render(); },
+        onClick: () => { S.sources.splice(i, 1); keptSources = null; persist(); render(); },
       });
       remove.setAttribute('aria-label', `Remove source ${i + 1}`);
-      return h('div', { className: 'source-row' }, [input, remove]);
+      return h('div', { className: 'source-row' }, [finder ? finder.element : input, remove]);
     });
 
     const add = S.sources.length < STORE_MAX_SOURCES
@@ -4777,21 +5966,14 @@ async function exportPngStars(state) {
         disabled: fetching,
         onClick: () => {
           S.sources.push(emptySource());
+          keptSources = null;
           render();
           const inputs = els.pane.querySelectorAll('.source-row .atk-input');
           if (inputs.length) inputs[inputs.length - 1].focus();
         },
       })
       : null;
-
-    const token = ATK.Input({
-      type: 'password',
-      value: S.token,
-      placeholder: 'Leave blank for public channels',
-      onInput: (e) => { S.token = e.target.value; persist(); },
-    });
-    token.setAttribute('aria-label', 'are.na access token');
-    token.setAttribute('autocomplete', 'off');
+    add?.classList.add('source-add');
 
     const actions = h('div', { className: 'stack' });
     function refreshActions() {
@@ -4800,23 +5982,25 @@ async function exportPngStars(state) {
         if (isResolved(src)) return ATK.StatusMessage({ tone: 'success', children: describeSource(src) });
         return null;
       }).filter(Boolean);
-      actions.replaceChildren(
-        ATK.Button({ variant: 'primary', children: fetching ? 'Fetching…' : 'Fetch', disabled: fetching, onClick: fetchSources }),
-        ...results,
-        nav({ back: false, next: { label: 'Continue →', disabled: fetching || !hasResolved(), onClick: continueFromSource } }),
-      );
+      // One button: Fetch until everything typed in has been looked up, then Continue.
+      const ready = !fetching && hasResolved() && S.sources.every(src => !src.input.trim() || isResolved(src) || src.error);
+      const next = ready
+        ? { label: 'Continue →', onClick: continueFromSource }
+        : { label: fetching ? 'Fetching…' : 'Fetch', disabled: fetching, onClick: fetchSources };
+      actions.replaceChildren(...results, nav({ back: false, next }));
     }
     refreshActions();
 
     return [
       h('h2', null, 'Source'),
       h('p', { className: 'muted' }, 'Paste up to four channels or image blocks to draw from. Channel slugs, channel links and block links all work.'),
-      h('div', { className: 'stack' }, [...rows, add].filter(Boolean)),
-      h('div', { className: 'stack' }, [
-        h('p', { className: 'muted' }, 'are.na access token (optional). Only needed for private channels; read access is enough. It is kept in this browser only while “Remember token” is ticked.'),
-        token,
-        ATK.Checkbox({ label: 'Remember token in this browser', checked: S.rememberToken, onChange: (checked) => { S.rememberToken = checked; persist(); } }),
+      h('details', { className: 'settings', open: tokenOpen || null, ontoggle: (e) => { tokenOpen = e.target.open; } }, [
+        h('summary', null, 'Sign in with are.na (for private channels)'),
+        h('div', { className: 'stack' }, auth.getUser()
+          ? [auth.element]
+          : [h('p', { className: 'muted' }, 'Optional. Only needed for private channels, or to add your palette to are.na.'), signInControls(), auth.element]),
       ]),
+      h('div', { className: 'stack' }, [...rows, add].filter(Boolean)),
       actions,
     ];
   }
@@ -4856,6 +6040,8 @@ async function exportPngStars(state) {
   async function selectImage(i) {
     const entry = S.grid[i];
     if (!entry) return;
+    // Clicking the image already chosen keeps its palette, edits included.
+    if (S.image?.img && S.image.index === i && S.image.block === entry.block) return;
     S.image = { index: i, block: entry.block, img: null };
     imageLoading = true; imageError = null;
     // Anything built from an earlier image is stale; the later steps are entered afresh.
@@ -5034,10 +6220,26 @@ async function exportPngStars(state) {
   let nameGen = 0;
   let fieldCount = 0;
 
-  const copyHex = (text, message = `Copied ${text}`) => (navigator.clipboard?.writeText(text) || Promise.reject()).then(
-    () => ATK.Toast.show({ message, variant: 'success', duration: 1500 }),
-    () => ATK.Toast.show({ message: 'Couldn’t copy. Your browser may have blocked it.', variant: 'warning' }),
-  );
+  // Some embedded browsers refuse the clipboard API, so fall back to the old select-and-copy.
+  function copyBySelection(text) {
+    const box = h('textarea', { readonly: true, 'aria-hidden': 'true', style: { position: 'fixed', top: '0', left: '0', opacity: '0' } });
+    box.value = text;
+    const before = document.activeElement;
+    document.body.append(box);
+    box.select();
+    let done = false;
+    try { done = document.execCommand('copy'); } catch (err) { done = false; }
+    box.remove();
+    before?.focus?.();
+    return done;
+  }
+
+  const copyHex = (text, message = `Copied ${text}`) => (navigator.clipboard?.writeText(text) || Promise.reject())
+    .catch(() => (copyBySelection(text) ? undefined : Promise.reject()))
+    .then(
+      () => ATK.Toast.show({ message, variant: 'success', duration: 1500 }),
+      () => ATK.Toast.show({ message: 'Couldn’t copy. Your browser may have blocked it.', variant: 'warning' }),
+    );
 
   function runExtraction() {
     const img = S.image?.img;
@@ -5046,11 +6248,12 @@ async function exportPngStars(state) {
     try {
       const data = extractPalette(img, S.extract);
       const semantic = swatchProportions(extractSwatches(img), data);
-      S.palette = data.map(d => ({ hex: rgbToHex(d.rgb), name: undefined, proportion: d.proportion, locked: false, source: 'extracted' }));
+      const extracted = data.map(d => ({ hex: rgbToHex(d.rgb), name: undefined, proportion: d.proportion, locked: false, source: 'extracted' }));
+      S.palette = mergeLocked(S.palette, extracted);
       S.semantic = semantic.map(({ role, hex, proportion }) => ({ role, hex, name: undefined, proportion }));
     } catch (err) {
       console.error('arena-palette: extraction failed', err);
-      S.palette = []; S.semantic = [];
+      S.palette = S.palette.filter(keepsColour); S.semantic = [];
       extractError = 'Couldn’t read the colours from that image. Its host may not allow it; try another image.';
     }
     renderResults();
@@ -5064,7 +6267,8 @@ async function exportPngStars(state) {
     const names = await fetchColorNames([...new Set(all.map(c => c.hex))], S.extract.nameVocabulary);
     if (gen !== nameGen) return;
     all.forEach(c => { c.name = nameFor(names, c.hex); });
-    renderResults();
+    if (S.step !== 3) renderResults();
+    else if (!dragging) render();   // a redraw would drop the circle being dragged; releasing it redraws
   }
 
   // Settings that change the colours re-extract (sliders wait a moment); the vocabulary only renames.
@@ -5079,31 +6283,17 @@ async function exportPngStars(state) {
     else runExtraction();
   }
 
-  function rangeField({ label, min, max, step, value, format, onInput }) {
-    const id = `field-${++fieldCount}`;
-    const out = h('span', { className: 'muted' }, format(value));
-    const input = h('input', { type: 'range', id, min, max, step, value, className: 'range', 'aria-label': label });
-    input.addEventListener('input', () => { out.textContent = format(+input.value); onInput(+input.value); });
-    return h('div', { className: 'field' }, [h('label', { for: id }, [label + ': ', out]), input]);
-  }
-
-  function selectField(label, options, value, onChange) {
-    const id = `field-${++fieldCount}`;
-    const select = ATK.Select({ options, value, onChange: (e) => onChange(e.target.value) });
-    select.querySelector('button')?.setAttribute('id', id);
-    return h('div', { className: 'field' }, [h('label', { for: id }, label), select]);
-  }
-
+  // The whole square is the colour, with its label on top in whichever of dark or light text reads better.
   function swatchCard(c, subtitle) {
     return h('button', {
       type: 'button',
       className: 'swatch-card',
+      style: { background: c.hex, color: textColour(hexToRgb(c.hex)) },
       'aria-label': `Copy ${c.name ? c.name + ' ' : ''}${c.hex} to clipboard`,
       onclick: () => copyHex(c.hex),
     }, [
-      h('span', { className: 'swatch-card__chip', style: { background: c.hex }, 'aria-hidden': 'true' }),
       h('span', { className: 'swatch-card__name' }, c.name === undefined ? h('span', { title: 'Looking up the colour name' }, '…') : c.name),
-      h('span', { className: 'swatch-card__meta muted' }, subtitle),
+      h('span', { className: 'swatch-card__meta' }, subtitle),
     ]);
   }
 
@@ -5145,16 +6335,16 @@ async function exportPngStars(state) {
     const chosen = S.image;
     resultsEl = h('div', { className: 'stack stack--loose', 'aria-live': 'polite' });
 
-    const settings = h('details', { className: 'settings', open: true }, [
+    const settings = h('details', { className: 'settings', open: settingsOpen || null, ontoggle: (ev) => { settingsOpen = ev.target.open; } }, [
       h('summary', null, 'Extraction settings'),
-      h('div', { className: 'stack' }, [
-        rangeField({ label: 'Colours', min: 4, max: 12, step: 1, value: e.count, format: String, onInput: (v) => { e.count = v; settingChanged({ debounce: true }); } }),
-        selectField('Quality', [{ value: 'hi', label: 'High (slow)' }, { value: 'med', label: 'Medium' }, { value: 'lo', label: 'Low (fast)' }], e.quality, (v) => { e.quality = v; settingChanged(); }),
-        selectField('Colour space', [{ value: 'oklch', label: 'OKLCH (perceptual)' }, { value: 'rgb', label: 'RGB' }], e.colorSpace, (v) => { e.colorSpace = v; settingChanged(); }),
-        rangeField({ label: 'Minimum saturation', min: 0, max: 0.5, step: 0.05, value: e.minSaturation, format: (v) => v.toFixed(2), onInput: (v) => { e.minSaturation = v; settingChanged({ debounce: true }); } }),
+      h('div', { className: 'stack settings__body' }, [
+        ATK.Slider({ label: 'Colours', min: 4, max: 12, step: 1, value: e.count, format: String, onInput: (v) => { e.count = v; settingChanged({ debounce: true }); } }),
+        ATK.OptionList({ label: 'Quality', options: [{ value: 'hi', label: 'High (slow)' }, { value: 'med', label: 'Medium' }, { value: 'lo', label: 'Low (fast)' }], value: e.quality, onChange: (v) => { e.quality = v; settingChanged(); } }),
+        ATK.OptionList({ label: 'Colour space', options: [{ value: 'oklch', label: 'OKLCH (perceptual)' }, { value: 'rgb', label: 'RGB' }], value: e.colorSpace, onChange: (v) => { e.colorSpace = v; settingChanged(); } }),
+        ATK.Slider({ label: 'Minimum saturation', min: 0, max: 0.5, step: 0.05, value: e.minSaturation, format: (v) => v.toFixed(2), onInput: (v) => { e.minSaturation = v; settingChanged({ debounce: true }); } }),
         ATK.Checkbox({ label: 'Ignore white and near-white pixels', checked: e.ignoreWhite, onChange: (checked) => { e.ignoreWhite = checked; settingChanged(); } }),
-        selectField('Colour name vocabulary', Object.entries(NAME_LISTS).map(([value, label]) => ({ value, label })), e.nameVocabulary, (v) => { e.nameVocabulary = v; settingChanged({ renames: true }); }),
-        ATK.Button({ variant: 'secondary', children: 'Extract again', onClick: () => settingChanged() }),
+        ATK.OptionList({ label: 'Colour name vocabulary', options: Object.entries(NAME_LISTS).map(([value, label]) => ({ value, label })), value: e.nameVocabulary, onChange: (v) => { e.nameVocabulary = v; settingChanged({ renames: true }); } }),
+        h('div', { className: 'settings__action' }, ATK.Button({ variant: 'secondary', children: 'Extract again', onClick: () => settingChanged() })),
       ]),
     ]);
 
@@ -5188,7 +6378,7 @@ async function exportPngStars(state) {
   const rampOpts = () => ({ tones: S.ramps.tones, lMax: S.ramps.lMax, lMin: S.ramps.lMin, hueRotate: S.ramps.hueRotate });
 
   function computeRamps() {
-    S.ramps.result = S.ramps.enabled && S.palette.length ? rampsFor(S.palette, rampOpts()) : null;
+    S.ramps.result = S.palette.length ? rampsFor(S.palette, rampOpts()) : null;
   }
 
   function rampRow(c, ramp) {
@@ -5216,16 +6406,13 @@ async function exportPngStars(state) {
   // The ramps panel's contents. Built straight into the panel when the step is drawn (it isn't on the
   // page yet then), and redrawn by renderRamps() when a control changes.
   function rampsContent() {
-    if (!S.ramps.enabled) {
-      return [ATK.StatusMessage({ tone: 'info', children: 'Ramps are off. The export will carry the base colours only.' })];
-    }
     if (!S.palette.length) {
       return [ATK.StatusMessage({ tone: 'info', children: 'There is no base palette yet. Go back to Base palette first.' })];
     }
     computeRamps();
     return [
       h('p', { className: 'muted' }, 'Dot marks the colour taken from the image. Click any tone to copy its hex.'),
-      ...S.palette.map((c, i) => rampRow(c, S.ramps.result[i])),
+      h('div', { className: 'ramp-list' }, S.palette.map((c, i) => rampRow(c, S.ramps.result[i]))),
     ];
   }
 
@@ -5238,46 +6425,277 @@ async function exportPngStars(state) {
     const r = S.ramps;
     rampsEl = h('div', { className: 'stack stack--loose', 'aria-live': 'polite' });
 
-    const controls = h('details', { className: 'settings', open: true }, [
+    const controls = h('details', { className: 'settings' }, [
       h('summary', null, 'Ramp settings'),
       h('div', { className: 'stack' }, [
-        rangeField({ label: 'Tones per colour', min: 3, max: 11, step: 1, value: r.tones, format: String, onInput: (v) => { r.tones = v; renderRamps(); } }),
-        rangeField({ label: 'Lightest tone', min: 0.6, max: 1, step: 0.01, value: r.lMax, format: (v) => v.toFixed(2), onInput: (v) => { r.lMax = v; renderRamps(); } }),
-        rangeField({ label: 'Darkest tone', min: 0, max: 0.5, step: 0.01, value: r.lMin, format: (v) => v.toFixed(2), onInput: (v) => { r.lMin = v; renderRamps(); } }),
-        rangeField({ label: 'Hue rotation', min: -30, max: 30, step: 1, value: r.hueRotate, format: (v) => `${v > 0 ? '+' : ''}${v}°`, onInput: (v) => { r.hueRotate = v; renderRamps(); } }),
+        ATK.Slider({ label: 'Tones per colour', min: 3, max: 11, step: 1, value: r.tones, format: String, onInput: (v) => { r.tones = v; renderRamps(); } }),
+        ATK.Slider({ label: 'Lightest tone', min: 0.6, max: 1, step: 0.01, value: r.lMax, format: (v) => v.toFixed(2), onInput: (v) => { r.lMax = v; renderRamps(); } }),
+        ATK.Slider({ label: 'Darkest tone', min: 0, max: 0.5, step: 0.01, value: r.lMin, format: (v) => v.toFixed(2), onInput: (v) => { r.lMin = v; renderRamps(); } }),
+        ATK.Slider({ label: 'Hue rotation', min: -30, max: 30, step: 1, value: r.hueRotate, format: (v) => `${v > 0 ? '+' : ''}${v}°`, onInput: (v) => { r.hueRotate = v; renderRamps(); } }),
       ]),
     ]);
-
-    const toggle = ATK.Checkbox({
-      label: 'Generate tints and shades for each colour',
-      checked: r.enabled,
-      onChange: (checked) => {
-        r.enabled = checked;
-        S.export.scope = checked ? 'all' : 'base';
-        controls.hidden = !checked;
-        renderRamps();
-      },
-    });
-    controls.hidden = !r.enabled;
 
     rampsEl.replaceChildren(...rampsContent());
     return [
       h('h2', null, 'Ramps'),
       h('p', { className: 'muted' }, 'Optional. Each base colour gets a ramp from light to dark, with its hue kept and its own tone left exactly as extracted.'),
-      toggle,
       controls,
       rampsEl,
       nav({ back: true, next: { label: 'Continue →', onClick: advance } }),
     ];
   }
 
+  /* ── Step 4: Edit ─────────────────────────────────────────── */
+  // Changes the base palette only; the rules are in edit.js. `focus` names the button to return to,
+  // because render() rebuilds the pane.
+  function changePalette(next, focus) {
+    if (next === S.palette) return;
+    S.palette = next;
+    render();
+    els.pane.querySelector(`[data-focus="${focus}"]:not([disabled])`)?.focus();
+    if (S.palette.some(c => c.name === undefined)) loadNames();
+  }
+
+  // The chosen image's pixels, scaled down: plenty for picking colours, and quick to search.
+  const SAMPLE_SIZE = 500;
+  const pixelCache = new WeakMap();
+  let dragging = false;
+
+  function imagePixels(img) {
+    if (!pixelCache.has(img)) {
+      const scale = Math.min(1, SAMPLE_SIZE / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      pixelCache.set(img, ctx.getImageData(0, 0, c.width, c.height));
+    }
+    return pixelCache.get(img);
+  }
+
+  // A circle keeps its place on the colour's entry, so it survives redraws and, when locked, re-extraction.
+  function placePoints(pixels) {
+    const taken = S.palette.filter(c => c.point).map(c => c.point);
+    S.palette.forEach(c => {
+      if (c.point) return;
+      c.point = nearestPoint(pixels, c.hex, taken);
+      taken.push(c.point);
+    });
+  }
+
+  function pickColour(i, point, hex, focus) {
+    const next = editColour(S.palette, i, hex).map((c, j) => (j === i ? { ...c, point } : c));
+    changePalette(next, focus);
+  }
+
+  // Drag (mouse or touch) or use the arrow keys; the row below follows along, and letting go saves it.
+  function sampleDot(c, i, pixels, stage, list) {
+    const dot = h('button', {
+      type: 'button',
+      className: 'sample-dot' + (i === S.editSelected ? ' is-selected' : ''),
+      'aria-label': `Circle for colour ${i + 1}, ${c.name ? c.name + ' ' : ''}${c.hex}. ${c.locked ? 'Locked.' : 'Drag, or use the arrow keys.'}`,
+      disabled: c.locked || null,
+      style: { left: `${c.point.x * 100}%`, top: `${c.point.y * 100}%`, background: c.hex },
+    });
+    dot.dataset.focus = `dot-${i}`;
+    dot.addEventListener('focus', () => selectColour(i));
+    // No listeners at all: a disabled button still receives pointer events.
+    if (c.locked) return dot;
+    let point = c.point, hex = c.hex, moved = false;
+
+    const moveTo = (to) => {
+      point = clampPoint(to);
+      hex = sampleAt(pixels, point) || hex;
+      moved = true;
+      dot.style.left = `${point.x * 100}%`;
+      dot.style.top = `${point.y * 100}%`;
+      dot.style.background = hex;
+      const row = list.children[i];
+      row.querySelector('.edit-row__chip').style.background = hex;
+      row.querySelector('.edit-row__text .muted').textContent = hex;
+    };
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (moved) pickColour(i, point, hex, `dot-${i}`);
+      else render();
+    };
+
+    dot.addEventListener('pointerdown', (e) => {
+      dragging = true; moved = false;
+      selectColour(i);
+      dot.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    dot.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const box = stage.getBoundingClientRect();
+      moveTo({ x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height });
+    });
+    dot.addEventListener('pointerup', release);
+    dot.addEventListener('pointercancel', release);
+
+    const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    dot.addEventListener('keydown', (e) => {
+      const arrow = ARROWS[e.key];
+      if (!arrow) return;
+      e.preventDefault();
+      const step = e.shiftKey ? 0.05 : 0.01;
+      dragging = true;
+      moveTo({ x: point.x + arrow[0] * step, y: point.y + arrow[1] * step });
+    });
+    dot.addEventListener('keyup', (e) => { if (ARROWS[e.key]) release(); });
+    return dot;
+  }
+
+  function sampleStage(pixels, list) {
+    const img = S.image.img;
+    const stage = h('div', { className: 'sample-stage' });
+    stage.append(h('img', { src: img.src, alt: 'The chosen image, with a circle for each colour', width: img.naturalWidth, height: img.naturalHeight, draggable: 'false' }),
+      ...S.palette.map((c, i) => sampleDot(c, i, pixels, stage, list)));
+    return stage;
+  }
+
+  // A new colour starts from the middle of the image, ready to drag.
+  function addFromImage(pixels) {
+    const point = { x: 0.5, y: 0.5 };
+    const next = addColour(S.palette, sampleAt(pixels, point) || undefined);
+    if (next === S.palette) return;
+    next[next.length - 1].point = point;
+    changePalette(next, `dot-${next.length - 1}`);
+  }
+
+  function resetPalette() {
+    S.palette = [];          // nothing left to keep, so extraction starts clean
+    runExtraction();
+    render();
+    els.pane.querySelector('[data-focus="reset"]')?.focus();
+  }
+
+  function editButton(label, ariaLabel, focus, onClick, disabled = false) {
+    const button = ATK.Button({ variant: 'ghost', size: 'sm', children: label, disabled, onClick });
+    button.setAttribute('aria-label', ariaLabel);
+    button.dataset.focus = focus;
+    if (typeof label !== 'string') button.title = ariaLabel;   // icon buttons get a tooltip
+    return button;
+  }
+
+  // Padlocks, drawn here because the design system has no icons. The shackle lifts when unlocked.
+  function lockIcon(locked) {
+    const icon = h('span', { className: 'lock-icon', 'aria-hidden': 'true' });
+    icon.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1" fill="${locked ? 'currentColor' : 'none'}"/><path d="${locked ? 'M5 7V5a3 3 0 0 1 6 0v2' : 'M5 7V4a3 3 0 0 1 6 0'}"/></svg>`;
+    return icon;
+  }
+
+  // Six-dot handle: drag a row (mouse or touch), or focus the handle and use the up and down arrows.
+  function gripHandle(title, i) {
+    const grip = h('button', { type: 'button', className: 'grip', 'aria-label': `Reorder ${title}. Drag, or use the up and down arrow keys.`, title: 'Drag to reorder' });
+    grip.innerHTML = '<svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3" r="1.5"/><circle cx="8" cy="3" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="13" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>';
+    grip.dataset.focus = `grip-${i}`;
+
+    grip.addEventListener('keydown', (e) => {
+      const delta = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      changePalette(moveColour(S.palette, i, i + delta), `grip-${i + delta}`);
+    });
+
+    grip.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const row = grip.closest('li');
+      const list = row.parentNode;
+      dragging = true;
+      row.classList.add('is-dragging');
+      // The row stays put; a line shows where it will land. `to` is its new place among the others.
+      const others = [...list.children].filter(li => li !== row);
+      const unmark = () => others.forEach(li => li.classList.remove('is-drop-before', 'is-drop-after'));
+      let to = i;
+      const move = (ev) => {
+        to = others.filter(li => { const box = li.getBoundingClientRect(); return ev.clientY > box.top + box.height / 2; }).length;
+        unmark();
+        if (to === i) return;   // dropping here changes nothing, so no line
+        if (others[to]) others[to].classList.add('is-drop-before');
+        else others[others.length - 1].classList.add('is-drop-after');
+      };
+      const end = (ev) => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+        dragging = false;
+        unmark();
+        if (ev.type === 'pointerup' && to !== i) changePalette(moveColour(S.palette, i, to), `grip-${to}`);
+        else render();
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+    });
+    return grip;
+  }
+
+  // The row you are on (clicked, focused or dragged) gets a stronger ring round its circle.
+  function selectColour(i) {
+    S.editSelected = i;
+    els.pane.querySelectorAll('.sample-dot').forEach((dot, j) => dot.classList.toggle('is-selected', j === i));
+    els.pane.querySelectorAll('.edit-row').forEach((row, j) => row.classList.toggle('is-selected', j === i));
+  }
+
+  function editRow(c, i) {
+    const title = c.name ? `${c.name} ${c.hex}` : c.hex;
+    const last = S.palette.length - 1;
+    return h('li', { className: 'edit-row' + (i === S.editSelected ? ' is-selected' : ''), onclick: () => selectColour(i), onfocusin: () => selectColour(i) }, [
+      gripHandle(title, i),
+      h('span', { className: 'edit-row__chip', style: { background: c.hex }, 'aria-hidden': 'true' }),
+      h('span', { className: 'edit-row__text' }, [
+        h('span', { className: 'swatch-card__name' }, c.name || (c.name === undefined ? '…' : '')),
+        h('span', { className: 'muted' }, [c.hex, c.source === 'extracted' ? null : c.source, c.locked ? 'locked' : null].filter(Boolean).join(' · ')),
+      ]),
+      h('span', { className: 'edit-row__actions' }, [
+        editButton(lockIcon(c.locked), `${c.locked ? 'Unlock' : 'Lock'} ${title}`, `lock-${i}`, () => changePalette(toggleColourLock(S.palette, i), `lock-${i}`)),
+        editButton(lineIcon('remove'), `Remove ${title}`, `remove-${i}`, () => changePalette(removeColour(S.palette, i), `remove-${Math.min(i, last - 1)}`), c.locked || S.palette.length <= EDIT_MIN_COLOURS),
+      ]),
+    ]);
+  }
+
+  function stepEdit() {
+    if (!S.image?.img) {
+      return [h('h2', null, 'Edit'), ATK.StatusMessage({ tone: 'info', children: 'Extract a palette first.' }), nav({ back: true })];
+    }
+    const full = S.palette.length >= EDIT_MAX_COLOURS;
+    const pixels = imagePixels(S.image.img);
+    placePoints(pixels);
+    const list = h('ul', { className: 'edit-list' }, S.palette.map(editRow));
+    return [
+      h('h2', null, 'Edit'),
+      h('p', { className: 'muted' }, 'Optional. Drag a circle to pick a different colour, or drag a row’s dots to reorder. Lock a colour to stop it changing. Colours you lock, change or add stay when you extract again.'),
+      h('div', { className: 'edit-layout' }, [
+        sampleStage(pixels, list),
+        h('div', { className: 'stack' }, [
+          list,
+          h('div', { className: 'export-buttons' }, [
+            editButton(full ? `Add colour (${EDIT_MAX_COLOURS} is the most)` : 'Add colour', 'Add a colour', 'add', () => addFromImage(pixels), full),
+            editButton('Reset to extracted', 'Reset to the extracted colours, discarding edits', 'reset', resetPalette),
+          ]),
+        ]),
+      ]),
+      nav({ back: true, next: { label: 'Continue →', disabled: !S.palette.length, onClick: advance } }),
+    ];
+  }
+
   /* ── Step 6: Export ───────────────────────────────────────── */
   // Text, swatch-file and PNG exports. "Base colours and ramps" adds the OKLCH ramps from step 5 (when they are on).
-  const exportRamps = () => (S.export.scope === 'all' && S.ramps.enabled ? rampsFor(S.palette, rampOpts()) : null);
-  const exportCtx = () => buildExportContext({ image: S.image.block, palette: S.palette, semantic: S.export.semantic ? S.semantic : [], ramps: exportRamps() });
-  const pngState = () => ({ image: S.image.block, imageEl: S.image.img, palette: S.palette, semantic: S.export.semantic ? S.semantic : [], ramps: exportRamps() });
+  const exportRamps = () => (S.export.ramps ? rampsFor(S.palette, rampOpts()) : null);
+  const exportSemantic = () => (S.export.semantic ? S.semantic : []);
+  const exportCtx = () => buildExportContext({ image: S.image.block, palette: S.palette, semantic: exportSemantic(), ramps: exportRamps(), base: S.export.base });
+  // The theme's page colour sits behind the PNG unless Background is unticked.
+  const pageColour = () => getComputedStyle(document.documentElement).getPropertyValue('--surface-page').trim();
+  const pngState = () => ({ image: S.image.block, imageEl: S.image.img, palette: S.palette, semantic: exportSemantic(), ramps: exportRamps(), base: S.export.base, background: S.export.background ? pageColour() : null });
+  const nothingChosen = () => !S.export.base && !exportSemantic().length && !exportRamps();
 
   async function runExport(label, fn) {
+    if (nothingChosen()) return ATK.Toast.show({ message: 'Tick at least one set of colours to include.', variant: 'warning' });
     try {
       await fn();
     } catch (err) {
@@ -5286,86 +6704,265 @@ async function exportPngStars(state) {
     }
   }
 
-  function exportGroup(title, note, buttons) {
-    return h('div', { className: 'export-group' }, [
-      h('h3', null, title),
+  /* Add to are.na */
+  async function reviewPost() {
+    const parsed = parseSourceInput(post.input);
+    post.error = null;
+    if (parsed.kind !== 'channel') { post.error = 'Paste a channel link or slug.'; return render(); }
+    if (nothingChosen()) { post.error = 'Tick at least one set of colours to include.'; return render(); }
+    try {
+      if (await auth.ensureWrite() === false) {
+        post.error = 'This token can’t write. Sign in, or connect a token with the write scope ticked.';
+        return render();
+      }
+      const ch = await client.getChannel(parsed.slug);
+      post.channel = { id: ch.id, title: ch.title || parsed.slug };
+      post.stage = 'review';
+    } catch (err) {
+      post.error = err.status === 404 ? 'Couldn’t find that channel.' : `Couldn’t check that channel. ${err.message}`;
+    }
+    render();
+  }
+
+  const postFields = () => ({ image: S.image.block, palette: S.palette, link: `${ARENA_APP.liveUrl}?source=${S.image.block.id}` });
+
+  async function addToArena() {
+    post.stage = 'posting';
+    render();
+    try {
+      const canvas = document.createElement('canvas');
+      await renderPng(canvas, S.export.png, pngState());
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('no picture'))), 'image/png'));
+      const block = await postPalette({
+        client, fetchImpl: (...args) => fetch(...args), blob, channel: post.channel.id, fields: postFields(),
+        filename: `${exportSlug(S.image.block)}-${pngStyle(S.export.png).suffix}.png`,
+      });
+      post.url = `https://www.are.na/block/${block.id}`;
+      post.stage = 'done';
+    } catch (err) {
+      console.error('arena-palette: adding to are.na failed', err);
+      post.error = err instanceof PalettePostError ? err.message : 'Something went wrong. Nothing was added.';
+      post.stage = 'review';
+    }
+    render();
+  }
+
+  // Your channels, fetched the first time they are needed.
+  function myChannels() {
+    post.channels ||= client.getUserContents(auth.getUser().id, { type: 'Channel' })
+      .then(list => list.filter(c => c && c.state !== 'deleted'))
+      .catch((err) => { post.channels = null; throw err; });
+    return post.channels;
+  }
+
+  // A box that lists your channels as you type, and still takes anything pasted in.
+  function yourChannelFinder({ label, placeholder, value, onText, onPick, onSubmit }) {
+    const finder = createChannelFinder({
+      label, placeholder, onPick, onSubmit, showAllOnOpen: true,
+      onRefresh: () => { post.channels = null; return myChannels(); },
+    });
+    finder.setValue(value);
+    finder.input.addEventListener('input', () => onText(finder.input.value));
+    myChannels().then(list => finder.setChannels(list))
+      .catch(() => ATK.Toast.show({ message: 'Couldn’t list your channels. Paste a link instead.', variant: 'warning', duration: 6000 }));
+    return finder;
+  }
+
+  // Add to are.na: pick one of yours from the list, or paste any channel you can add to.
+  const channelChooser = () => yourChannelFinder({
+    label: 'Channel to add to',
+    value: post.input,
+    onText: (text) => { post.input = text; },
+    onPick: (c) => { post.input = c.slug; reviewPost(); },
+    onSubmit: (text) => { post.input = text; reviewPost(); },
+  }).element;
+
+  // What will be added: the picture on the left, its title and description on the right.
+  function postPreview(fields) {
+    const canvas = h('canvas', { className: 'post-preview__image', role: 'img', 'aria-label': 'The picture that will be added' });
+    renderPng(canvas, S.export.png, pngState()).catch(err => console.error('arena-palette: preview failed', err));
+    const image = fields.image;
+    return ATK.Card({ children: h('div', { className: 'post-preview__columns' }, [
+      canvas,
+      h('div', null, [
+        h('h4', null, paletteTitle(image)),
+        h('p', null, ['Colours from ', extLink(image.blockUrl, image.title || `block ${image.id}`)]),
+        h('p', null, fields.palette.flatMap(c => [h('code', null, c.hex), c.name ? ` ${c.name}` : '', h('br')])),
+      ]),
+    ]) });
+  }
+
+  function addToArenaPanel() {
+    const heading = h('h3', null, 'Add to are.na');
+    const error = post.error ? ATK.StatusMessage({ tone: 'error', children: post.error }) : null;
+    const wrap = (...kids) => h('div', { className: 'export-group' }, [heading, ...kids.filter(Boolean)]);
+    if (!auth.getUser()) {
+      return wrap(h('p', { className: 'muted' }, 'Sign in to add this picture to one of your channels.'), signInControls(),
+        isOAuthPage(ARENA_APP, location) ? null : h('div', null, ATK.Button({ variant: 'secondary', children: 'Connect a token', onClick: openConnect })));
+    }
+    if (post.stage === 'posting') return wrap(ATK.StatusMessage({ tone: 'info', children: 'Adding to are.na…' }));
+    if (post.stage === 'done') {
+      return wrap(ATK.StatusMessage({ tone: 'success', children: `Added to ${post.channel.title}.` }),
+        h('p', null, extLink(post.url, 'See your block on are.na')),
+        h('div', null, ATK.Button({ variant: 'ghost', children: 'Add another', onClick: () => { post.stage = 'form'; render(); } })));
+    }
+    if (post.stage === 'review') {
+      const fields = postFields();
+      return wrap(
+        h('p', { className: 'muted' }, 'Nothing is added until you press Add.'),
+        h('p', null, ['Channel: ', h('strong', null, post.channel.title)]),
+        h('div', { className: 'post-preview' }, postPreview(fields)),
+        h('p', { className: 'muted' }, 'Anyone who can see the channel will see it.'),
+        error,
+        h('div', { className: 'export-buttons' }, [
+          ATK.Button({ variant: 'ghost', children: '← Change', onClick: () => { post.stage = 'form'; post.error = null; render(); } }),
+          ATK.Button({ variant: 'primary', children: 'Add', onClick: addToArena }),
+        ]));
+    }
+    return wrap(channelChooser(), error, h('div', null, ATK.Button({ variant: 'secondary', children: 'Review →', onClick: reviewPost })));
+  }
+
+  // Small line icons, drawn here because the design system has none.
+  const ICON_PATHS = {
+    remove:   'M4 4l8 8M12 4l-8 8',
+    download: 'M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10',
+    copy:     'M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3',
+  };
+  function lineIcon(name) {
+    const icon = h('span', { className: 'line-icon', 'aria-hidden': 'true' });
+    icon.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${ICON_PATHS[name]}"/></svg>`;
+    return icon;
+  }
+
+  // A column of downloads: a heading, a note, then text links each with an icon.
+  function downloadColumn(title, note, items) {
+    return h('div', { className: 'download-column' }, [
+      h('h4', null, title),
       note ? h('p', { className: 'muted' }, note) : null,
-      h('div', { className: 'export-buttons' }, buttons.map(([label, fn]) =>
-        ATK.Button({ variant: 'secondary', children: label, onClick: () => runExport(label, fn) }))),
+      h('ul', null, items.map(([label, fn, icon = 'download']) =>
+        h('li', null, h('button', { type: 'button', className: 'download-link', onclick: () => runExport(label, fn) }, [label, lineIcon(icon)])))),
     ]);
   }
 
-  // Base colours only, or with the ramps from step 5. Only offered once ramps are switched on there.
-  function scopeControl() {
-    if (!S.ramps.enabled) {
-      return h('p', { className: 'muted' }, 'Files carry the base colours only. Turn on ramps in step 5 to add tints and shades.');
+  // Drawn off screen, then copied across, so a slow earlier draw can't overwrite a newer choice.
+  let pngDraw = 0;
+  async function drawPngPreview(target) {
+    const draw = ++pngDraw;
+    const style = pngStyle(S.export.png);
+    const c = document.createElement('canvas');
+    try {
+      if (!await renderPng(c, style.value, pngState()) || draw !== pngDraw) return;
+      target.width = c.width; target.height = c.height;
+      target.getContext('2d').drawImage(c, 0, 0);
+      target.setAttribute('aria-label', `Preview of the ${style.label} PNG`);
+    } catch (err) {
+      console.error('arena-palette: PNG preview failed', err);
+      ATK.Toast.show({ message: 'Couldn’t draw the PNG preview.', variant: 'error', duration: 8000 });
     }
-    return selectField('What to include', [
-      { value: 'base', label: 'Base colours only' },
-      { value: 'all', label: 'Base colours and ramps' },
-    ], S.export.scope, (v) => { S.export.scope = v; render(); });
   }
+
+  // Every hex that the ticked sets contain, in the order the files list them.
+  function chosenHexes() {
+    const ramps = exportRamps();
+    return [
+      ...(S.export.base ? S.palette.map(c => c.hex) : []),
+      ...exportSemantic().map(c => c.hex),
+      ...(ramps ? ramps.flatMap(r => r.steps) : []),
+    ];
+  }
+
+  // Preview on the left; what goes into it on the right.
+  function exportPreview() {
+    const preview = h('canvas', { className: 'png-preview', role: 'img' });
+    const draw = () => drawPngPreview(preview);
+    const tick = (label, key, description, after) => ATK.Checkbox({
+      label, description, checked: S.export[key],
+      onChange: (checked) => { S.export[key] = checked; after?.(checked); draw(); },
+    });
+    const node = h('div', { className: 'export-layout' }, [
+      preview,
+      h('div', { className: 'stack stack--loose' }, [
+        ATK.OptionList({ label: 'PNG style', options: PNG_STYLES, value: S.export.png, onChange: (v) => { S.export.png = v; draw(); } }),
+        h('div', { className: 'stack' }, [
+          h('p', { className: 'muted' }, 'Include, in the picture and in every download:'),
+          tick('Base colours', 'base'),
+          tick('Semantic palette', 'semantic'),
+          // Ticking this also switches ramps on, so there is no need to go back to step 5.
+          tick('Ramps (tints and shades)', 'ramps'),
+          tick('Background', 'background', 'Picture only, in your theme’s page colour.'),
+        ]),
+        h('div', null, ATK.Button({ variant: 'primary', children: 'Download PNG', onClick: () => runExport('PNG', () => exportPng(S.export.png, pngState())) })),
+      ]),
+    ]);
+    draw();
+    return { node, draw };
+  }
+
+  let themeWatcher = null;
 
   function stepExport() {
     const hasPalette = S.palette.length > 0 && S.image;
     if (!hasPalette) {
       return [h('h2', null, 'Export'), ATK.StatusMessage({ tone: 'info', children: 'Extract a palette first.' }), nav({ back: true })];
     }
+    const preview = exportPreview();
+    themeWatcher?.disconnect();
+    themeWatcher = new MutationObserver(() => preview.draw());
+    themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const shareLink = `${location.origin}${location.pathname}?source=${encodeURIComponent(S.image.block.id)}`;
     return [
       h('h2', null, 'Export'),
       h('p', { className: 'muted' }, 'Download the palette in the format you need. Files are named after the channel and block.'),
-      ATK.Checkbox({
-        label: 'Include the semantic palette',
-        description: 'Adds the six semantic colours to every file below, including the PNGs.',
-        checked: S.export.semantic,
-        onChange: (checked) => { S.export.semantic = checked; },
-      }),
-      scopeControl(),
-      exportGroup('Text', exportRamps() ? 'Each file lists the colours, then their tints and shades.' : 'Each file lists the colours.', [
-        ['Hex', () => exportHex(exportCtx())],
-        ['RGB', () => exportRgb(exportCtx())],
-        ['HSL', () => exportHsl(exportCtx())],
-        ['CSS variables', () => exportCss(exportCtx())],
+      preview.node,
+      h('p', { className: 'from-image' }, [
+        h('span', null, 'From image'),
+        extLink(S.image.block.blockUrl, `are.na/block/${S.image.block.id} ↗`, `View this image on are.na (opens in new tab)`),
+        h('button', { type: 'button', className: 'icon-button', title: 'Copy a link to this palette’s image', 'aria-label': 'Copy a link to this palette’s image', onclick: () => copyHex(shareLink, 'Link copied') }, lineIcon('copy')),
       ]),
-      exportGroup('Palette files', 'For Adobe apps, GIMP and Inkscape, Procreate, and Simple Colour Palette (a JSON file).', [
-        ['Adobe .ase', () => exportAse(exportCtx())],
-        ['GIMP .gpl', () => exportGpl(exportCtx())],
-        ['Procreate .palette', () => {
-          const ctx = exportCtx();
-          exportProcreatePalette(ctx);
-          const left = countProcreateSwatches(ctx) - PROCREATE_SLOTS;
-          if (left > 0) ATK.Toast.show({ message: `Procreate holds ${PROCREATE_SLOTS} colours, so the last ${left} (the end of the ramps) were left out.`, variant: 'notification', duration: 8000 });
-        }],
-        ['Simple Colour Palette (JSON)', () => exportScp(exportCtx())],
-      ]),
-      exportGroup('PNG', 'A reference card, a grid of dots, or a scatter of are.na stars sized by how much of the image each colour covers. Dots and stars have transparent backgrounds.', [
-        ['Bars', () => exportPngBars(pngState())],
-        ['Dots', () => exportPngDots(pngState(), false)],
-        ['Dots with image background', () => exportPngDots(pngState(), true)],
-        ['Stars', () => exportPngStars(pngState())],
+      addToArenaPanel(),
+      h('div', { className: 'export-group' }, [
+        h('h3', null, 'Search with these colours'),
+        h('p', { className: 'muted' }, 'Find images in similar colours, using up to five of the base colours. Links open in a new tab.'),
+        h('div', { className: 'export-buttons' }, buildSearchLinks(S.palette).map(({ label, url }) =>
+          extLink(url, `${label} ↗`, `Search ${label} with these colours (opens in new tab)`))),
       ]),
       h('div', { className: 'export-group' }, [
-        h('h3', null, 'Copy'),
-        h('div', { className: 'export-buttons' }, [
-          ATK.Button({ variant: 'secondary', children: 'Copy all hex', onClick: () => copyHex(S.palette.map(c => c.hex).join('\n'), `Copied ${S.palette.length} hex values`) }),
+        h('h3', null, 'Download'),
+        h('div', { className: 'download-columns' }, [
+          downloadColumn('Image', 'In the PNG style chosen above.', [
+            ['PNG', () => exportPng(S.export.png, pngState())],
+            ['SVG', () => exportSvg(S.export.png, pngState())],
+          ]),
+          downloadColumn('Text', null, [
+            ['Hex', () => exportHex(exportCtx())],
+            ['RGB', () => exportRgb(exportCtx())],
+            ['HSL', () => exportHsl(exportCtx())],
+            ['CSS variables', () => exportCss(exportCtx())],
+            ['Copy all hex', () => { const all = chosenHexes(); copyHex(all.join('\n'), `Copied ${all.length} hex values`); }, 'copy'],
+          ]),
+          downloadColumn('Palette files', 'For design and drawing apps.', [
+            ['Adobe .ase', () => exportAse(exportCtx())],
+            ['GIMP .gpl', () => exportGpl(exportCtx())],
+            ['Procreate .palette', () => {
+              const ctx = exportCtx();
+              exportProcreatePalette(ctx);
+              const left = countProcreateSwatches(ctx) - PROCREATE_SLOTS;
+              if (left > 0) ATK.Toast.show({ message: `Procreate holds ${PROCREATE_SLOTS} colours, so the last ${left} were left out.`, variant: 'notification', duration: 8000 });
+            }],
+            ['Simple Colour Palette (JSON)', () => exportScp(exportCtx())],
+          ]),
         ]),
       ]),
       nav({ back: true }),
     ];
   }
 
-  const NOTES = [
-    '',
-    '',
-    '',
-    'Coming in a later phase: edit, add, remove, reorder and lock colours.',
-    '',
-    '',
-  ];
-
   function render() {
+    // Redraws can arrive on their own (colour names), so put keyboard focus back where it was.
+    const focused = els.pane.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
     renderRail();
-    els.pane.replaceChildren(...(S.step === 0 ? stepSource() : S.step === 1 ? stepPick() : S.step === 2 ? stepBase() : S.step === 4 ? stepRamps() : S.step === 5 ? stepExport() : stepPlaceholder(S.step, NOTES[S.step])));
+    els.pane.replaceChildren(...(S.step === 0 ? stepSource() : S.step === 1 ? stepPick() : S.step === 2 ? stepBase() : S.step === 3 ? stepEdit() : S.step === 4 ? stepRamps() : stepExport()));
+    if (focused) els.pane.querySelector(`[data-focus="${focused}"]:not([disabled])`)?.focus({ preventScroll: true });
   }
 
   /* ── Header ───────────────────────────────────────────────── */
@@ -5376,7 +6973,7 @@ async function exportPngStars(state) {
         h('li', { 'aria-current': 'page' }, 'Are.na Palette'),
       ]));
     // Neutral is palette-only for now, so it is passed in rather than added to ThemeChooser's defaults (plan §5).
-    els.header.append(crumbs, ATK.ThemeChooser({
+    els.header.append(crumbs, h('div', { className: 'palette-header__end' }, [account, ATK.ThemeChooser({
       storageKey: STORE_V2_THEME_KEY,
       themes: [
         { id: 'light', label: 'Light' },
@@ -5385,7 +6982,7 @@ async function exportPngStars(state) {
         { id: 'dawn', label: 'Dawn' },
         { id: 'neutral', label: 'Neutral' },
       ],
-    }));
+    })]));
   }
 
   /* ── Start ────────────────────────────────────────────────── */
@@ -5400,10 +6997,28 @@ async function exportPngStars(state) {
   try { if (localStorage.getItem(STORE_V2_THEME_KEY) == null) localStorage.setItem(STORE_V2_THEME_KEY, saved.theme || 'neutral'); } catch (e) {}
 
   mountHeader();
-  render();
+
+  // Connect with what is already saved. A token saved before sign-in existed moves across once.
+  async function start() {
+    const callback = parseOAuthCallback(location.search);
+    const linked = new URLSearchParams(location.search).get('source')?.trim();
+    render();
+    if (callback.kind !== 'none') return finishSignIn(callback);
+    let user = await auth.restore();
+    if (!user && S.token) user = await auth.connect(S.token);
+    if (user) { S.token = ''; persist(); }
+    // ?source= takes anything a Source box does. A block goes straight to its palette, a channel to Pick image.
+    if (linked) {
+      keptSources = saved.state.sources;
+      S.sources = [emptySource(linked)];
+      await fetchSources();
+      if (S.step === 0 && hasResolved()) continueFromSource();
+    }
+  }
+  start();
 })();
 
 </script>
-  <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Palette only reads from are.na: public channels, or private ones with a read token. Nothing is written back.' }));</script>
+  <script>document.getElementById('footer').replaceWith(ArenaToolkit.Footer({ toolNote: 'Palette reads public channels, and private ones once you connect. It only writes to are.na when you press Add on the Export step.' }));</script>
 </body>
 </html>
