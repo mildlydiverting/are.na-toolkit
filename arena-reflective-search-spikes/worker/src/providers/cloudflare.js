@@ -50,5 +50,5 @@ export async function extractWithCloudflare(text, env, fetchImpl, count = 3) {
     throw new Error('Cloudflare Workers AI returned no recognised text response. Response shape: ' + shape);
   }
 
-  return parseTerms(content, 'Cloudflare', count);
+  return parseTerms(content, 'Cloudflare', count, text);
 }

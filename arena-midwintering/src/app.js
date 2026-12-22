@@ -76,7 +76,7 @@
 
   /* ── Navigation (the rules are in flow.js) ────────────────── */
   const flowState = () => ({
-    furthest: S.furthest, hasGlimmers: !!(S.image && S.colours.length), posting: S.posting, posted: !!S.posted, finished: S.finished,
+    furthest: S.furthest, hasGlimmers: !!(S.image && S.colours.length), posting: S.posting, posted: !!S.posted, finished: S.finished, signedOut: !auth.getUser(),
   });
   const onScreen = (id) => S.screen === id;
 
@@ -115,7 +115,32 @@
   const barTools = h('div', { className: 'flow-bar__tools' });   // a screen's own controls, if it has any
   const screenName = h('p', { className: 'flow-dots__name' });
 
+  // The way on is also offered in the page, near where the person is working, once they're ready for it.
+  let onwardAction = null;
+  const onwardButton = ATK.Button({ variant: 'primary', children: 'Next →', onClick: () => onwardAction?.onClick?.() });
+  const onward = h('div', { className: 'flow-onward' }, onwardButton);
+  const READY_WHEN = {
+    'looking-back': () => S.back.trim(),
+    words:          () => S.words.every(w => w.trim()),
+    image:          () => S.image?.img,
+    'coming-year':  () => S.ahead.trim(),
+    wish:           () => S.wish.trim(),
+  };
+  function syncOnward(e) {
+    const check = READY_WHEN[S.screen];
+    const ready = onwardAction && !onwardAction.disabled && S.screen !== 'welcome' && (!check || !!check());
+    if (!ready) { onward.remove(); return; }
+    onwardButton.textContent = onwardAction.label;
+    const host = els.pane.querySelector('.panel, .arrive__words') || els.pane;
+    if (onward.parentNode === host) return;
+    onward.classList.toggle('is-late', !!e);   // e: they've just typed or chosen
+    host.append(onward);
+  }
+
   function mountBar() {
+    // After the screen's own handlers have run.
+    els.pane.addEventListener('input', syncOnward);
+    els.pane.addEventListener('click', syncOnward);
     els.bar.append(
       h('div', { className: 'flow-bar__back' }, backButton),
       h('div', { className: 'flow-bar__steps' }, [dots, screenName]),
@@ -131,6 +156,8 @@
     primaryButton.textContent = action?.label || '';
     primaryButton.disabled = !!action?.disabled;
     primaryButton.classList.toggle('flow-link', !!action?.plain);
+    onwardAction = action;
+    syncOnward();
   }
 
   const continueAction = () => ({ label: 'Next →', plain: true, disabled: !nextScreen(S.screen, flowState()), onClick: advance });
@@ -144,7 +171,7 @@
     if (onScreen('words') && wordsStatus.busy) want.set('words', 'Finding your words…');
     if (onScreen('image')) {
       if (S.search.status === 'loading' || S.fallback.status === 'loading') want.set('search', 'Looking for images…');
-      if (imageStatus) want.set('image', imageStatus);
+      if (imageStatus && imageStatus !== 'Taking colours…') want.set('image', imageStatus);   // the colours are a surprise
       if (gridLoading) want.set('grid', 'Fetching images…');
     }
     if (postStage) want.set('post', postStage);
@@ -170,15 +197,20 @@
     ATK.Button({ variant: 'secondary', children: button, onClick }),
   ]);
 
+  const screenLabel = (id) => (id === 'sent' && !S.posted ? 'Yours to keep' : SCREENS[screenIndex(id)].label);
+
   function renderBar(action) {
     const state = flowState();
-    const current = screenIndex(S.screen);
+    // Signed out there is no Ready to send, and the last screen is named for what it holds.
+    const screens = state.signedOut ? SCREENS.filter(s => s.id !== 'ready' || S.screen === 'ready') : SCREENS;
+    const current = screens.findIndex(s => s.id === S.screen);
     const stepper = ATK.Stepper({
-      items: SCREENS.map((s, i) => ({ label: s.label, state: i === current ? 'current' : i < current ? 'done' : 'upcoming' })),
+      items: screens.map((s, i) => ({ label: screenLabel(s.id), state: i === current ? 'current' : i < current ? 'done' : 'upcoming' })),
     });
     const hadFocus = dots.contains(document.activeElement);
     stepper.querySelectorAll('.atk-stepper__item').forEach((item, i) => {
-      const { id, label } = SCREENS[i];
+      const { id } = screens[i];
+      const label = screenLabel(id);
       const open = canReach(id, state);
       item.title = label;
       item.setAttribute('role', 'button');
@@ -191,7 +223,7 @@
     });
     dots.replaceChildren(stepper);
     if (hadFocus) dots.querySelector('[aria-current]')?.focus();
-    screenName.textContent = SCREENS[current].label;
+    screenName.textContent = screenLabel(S.screen);
     backButton.disabled = !previousScreen(S.screen, state);
     setPrimary(action);
   }
@@ -249,10 +281,17 @@
     backScatter?.setImages(S.year.images);
     if (!arriving) return;
     const status = auth.getUser() ? S.year.status : 'signed-out';
-    arriving.setImages(S.year.images);
-    arriving.setStatus(status === 'loading' ? '' : yearStatus({ ...S.year, status }));   // progress is a toast
+    if (status === 'signed-out') {
+      arriving.setImages(backImages());   // the public channels stand in for their own year
+      if (S.fallback.status === 'idle') startFallback();
+    } else arriving.setImages(S.year.images);
     setPrimary({ ...continueAction(), disabled: !yearDone() });
     syncToasts();
+    // The count, or why there isn't one, follows the progress toast. Once for each visit.
+    if (status !== 'loading' && status !== 'idle' && !arriving.told) {
+      arriving.told = true;
+      ATK.Toast.show({ message: yearStatus({ ...S.year, status }), variant: 'info', duration: 8000 });
+    }
   }
 
   // Updates the screen in place, so the lines and images aren't restarted by a redraw.
@@ -384,7 +423,7 @@
         metas: fallbackMetas,
         exclude: seen,
         isCancelled: () => gen !== fallbackGen,
-        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; backScatter?.setImages(backImages()); } },
+        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; backScatter?.setImages(backImages()); arriving?.setImages(backImages()); } },
       });
       if (gen !== fallbackGen) return;
       S.fallback = { status: 'done', images };
@@ -473,6 +512,7 @@
         ? [errorWithRetry('No words yet', wordsStatus.message, 'Try again', () => { S.wordsFrom = ''; requestWords(); wordsView?.(); })] : []));
       offer();
       syncToasts();
+      syncOnward();
     };
     wordsView();
     cleanups.push(() => { wordsView = null; });
@@ -776,12 +816,13 @@
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
     const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'Which image chimes with how you feel in this moment?');
-    prompt.style.setProperty('--tiles', found.length);
+    const withTiles = (el, n) => { el.style.setProperty('--tiles', n); return el; };
+    withTiles(prompt, found.length);
 
     const content = [
       words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
       prompt,
-      searchNote ? h('p', { className: 'muted words__lede', role: 'status' }, searchNote) : null,
+      searchNote ? withTiles(h('p', { className: `muted words__lede${fresh ? ' image-prompt is-arriving' : ''}`, role: 'status' }, searchNote), found.length) : null,
       searchError,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
       !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
@@ -823,7 +864,7 @@
   }
 
   // The link that brings these glimmers back.
-  const keepsakeLink = () => location.href.split(/[?#]/)[0] + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() });
+  const keepsakeLink = () => location.href.split(/[?#]/)[0] + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, full: true, theme: currentTheme() });   // full: the stars on their own
 
   async function copyLink() {
     const link = keepsakeLink();
@@ -1042,7 +1083,7 @@
   }
 
   // Posts always link to the published page, so a post made from a local preview still opens.
-  const bookmarkLink = () => OAUTH.liveOrigin + OAUTH.livePath + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours });
+  const bookmarkLink = () => OAUTH.liveOrigin + OAUTH.livePath + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, full: true });
   const postFields = () => ({
     blockId: S.image.block.id, blockTitle: S.image.block.title, blockUrl: S.image.block.blockUrl,
     bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish, words: S.words,
@@ -1070,10 +1111,9 @@
       h('div', { className: 'panel' }, [
         h('h2', null, 'Hope for the turning year'),
         h('p', { className: 'lede' }, COPY.wishQuestion),
-        h('p', { className: 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
         h('div', { className: 'stack' }, [wish, counter]),
-        auth.getUser() ? h('p', { className: 'reassure' }, 'Only this wish will be shared. Nothing else you’ve written goes on are.na.') : null,
-      ].filter(Boolean)),
+        h('p', { className: auth.getUser() ? 'reassure' : 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
+      ]),
     ], action: continueAction() };
   }
 
@@ -1155,6 +1195,7 @@
     auth.ensureWrite().then((ok) => {
       if (ok !== false || shown !== renderCount) return;
       primaryButton.disabled = true;
+      onward.remove();
       els.pane.append(ATK.StatusMessage({ tone: 'error', label: 'Read-only token', children: ' This token can’t write. Sign in with are.na, or connect one with the write scope ticked.' }));
     }).catch(() => {});
     return { content: out, action: { label: 'Send it out', onClick: doPost } };
@@ -1224,26 +1265,33 @@
     copy.addEventListener('click', copyLink);
     const url = keepsakeLink();
 
-    // The credit sits in About. The toolkit footer's note takes more than a string.
-    const about = [
-      'Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you share is posted. We use no analytics. ',
-      h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.',
-      h('br'), h('br'),
-      'Some of the questions here are adapted, with thanks, from ', extLink('https://yearcompass.com/gb', 'YearCompass'),
-      ', a free booklet for reflecting on your year and planning the next. Do try the whole thing.',
-    ];
+    // Midwintering's own footer: the toolkit's standard paragraphs say data only goes to are.na, which isn't true here.
+    const about = h('footer', { className: 'atk-footer' }, [
+      h('h2', { className: 'atk-footer__title' }, 'About'),
+      h('p', null, 'Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you choose to share is posted. We use no analytics.'),
+      h('p', null, [
+        '‘Glimmers’ were first proposed by ', extLink('https://www.rhythmofregulation.com/glimmers', 'Deb Dana'),
+        '. Some of the questions in Midwintering are adapted from ', extLink('https://yearcompass.com/', 'YearCompass'),
+        '. More in ', h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.',
+      ]),
+      h('p', null, [
+        'Midwintering is built on the ', extLink('https://www.are.na/developers', 'Are.na API'),
+        ' by ', extLink('https://www.mildlydiverting.com/', 'Kim Plowright'), '. ',
+        h('em', null, 'It is not affiliated with or endorsed by Are.na.'),
+      ]),
+    ]);
     return { content: [
-      h('div', { className: 'panel' }, [
+      h('div', { className: 'panel panel--together' }, [
         h('h2', null, p ? 'You sent your hope out into the dark' : 'Yours to keep'),
         p ? ATK.StatusMessage({ tone: 'success', children: ` Your glimmers and your wish are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}, among everyone else’s.` }) : null,
         main.length ? h('div', { className: 'glimmers-tools post-actions' }, main) : null,
         h('p', null, 'Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.'),
         player.element,
-        h('div', { className: 'copy-link' }, [h('a', { href: url, className: 'copy-link__url' }, url), copy]),
+        h('div', { className: 'copy-link' }, [h('a', { href: url, className: 'copy-link__url', target: '_blank', rel: 'noopener' }, url), copy]),
         h('div', { className: 'text-links' }, more),
       ].filter(Boolean)),
-      // The toolkit footer, with the credits, appears only here.
-      ATK.Footer({ homeHref: 'index.html', toolNote: about }),
+      // The footer, with the credits, appears only here.
+      about,
     ], action: null };
   }
 
@@ -1392,7 +1440,7 @@
     renderBar(action);
     syncToasts();
     showYear();
-    crumbHere.textContent = SCREENS[screenIndex(S.screen)].label;
+    crumbHere.textContent = screenLabel(S.screen);
     // Fade in only when the screen changes, not when it redraws. CSS turns the fade off for reduced motion.
     if (S.screen !== shownScreen) {
       shownScreen = S.screen;
@@ -1500,7 +1548,7 @@
   mountHeader();
   mountBar();
   // Toasts sit just above the bottom bar, whatever its height (it wraps on a phone).
-  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--mw-bar-height', `${els.bar.offsetHeight}px`)).observe(els.bar);
+  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--mw-bar-height', `${els.bar.offsetHeight + (document.querySelector('.mw-foot')?.offsetHeight || 0)}px`)).observe(els.bar);
   render();
   auth.restore();
 

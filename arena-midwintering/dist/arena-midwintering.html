@@ -1510,10 +1510,11 @@
   --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
 
   --mw-screen-fade: 0.9s;
+  --mw-veil: 80%;                     /* how solid the panel behind words over pictures is */
 
   /* Arriving: the intro lines */
   --mw-line-first: 0.4s;
-  --mw-line-gap: 2.4s;
+  --mw-line-gap: 2.5s;
   --mw-line-fade: 1.5s;
 
   /* Arriving: images fading up at random places */
@@ -1525,15 +1526,15 @@
   /* Writing screens */
   --mw-body-leading: 1.7;
   --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
-  --mw-section-fade: 1.4s;
-  --mw-section-gap: 0.9s;             /* between one section arriving and the next */
+  --mw-section-fade: 1.5s;
+  --mw-section-gap: 2s;             /* between one section arriving and the next */
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
 
   /* Your words and Your image */
   --mw-word-width: 7em;
-  --mw-word-pop: 1.2s;
-  --mw-word-gap: 0.5s;
-  --mw-float: 1.8s;                   /* the words rising to the top */
+  --mw-word-pop: 1.5s;
+  --mw-word-gap: 1.5s;
+  --mw-float: 3.5s;                   /* the words rising to the top */
   --mw-image-tile: 120px;
   --mw-image-fade: 1.4s;
   --mw-image-stagger: 120ms;          /* between one image dropping in and the next */
@@ -1551,6 +1552,9 @@
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;
   --mw-words-fade: 2s;
+  --mw-backing: color-mix(in srgb, var(--surface-page) 80%, transparent);  /* behind words on the sky */
+  --mw-soft: 18px;                    /* how far its edge fades out */
+  --mw-glow-cycle: 16s;               /* the soft colours drift round once in this long */
   --mw-backdrop-tone: 0.55;           /* blur: how far it's pulled back to the page colour (0–1) */
   --mw-backdrop-blur-pixels: 16;      /* fewer is blurrier */
   --mw-backdrop-glow: 0.22;           /* glow strength (0–1) */
@@ -1759,7 +1763,7 @@ body {
 .is-full-view .ritual,
 .is-full-view .step-pane > :not(.glimmers-frame) { display: none; }
 .is-full-view .step-pane.is-entering { animation: none; }
-.is-full-view .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.is-full-view .step-pane .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-gif-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .glimmers-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
@@ -1783,7 +1787,7 @@ body {
   gap: var(--space-4);
   width: fit-content;
   padding: var(--space-3);
-  background: var(--surface-page);
+  background: color-mix(in srgb, var(--surface-page) var(--mw-veil), transparent);
 }
 .arrive__words p { margin: 0; }
 .arrive__line {
@@ -1810,6 +1814,12 @@ body {
   .arrive__tile { animation: none; opacity: var(--mw-tile-still); }
 }
 
+/* The way on, in the page. */
+.flow-onward { display: flex; justify-content: center; margin-top: var(--space-2); animation: screen-fade var(--mw-section-fade) ease backwards; }
+.arrive__words .flow-onward { justify-content: flex-start; animation-delay: calc(var(--mw-line-gap) * 3); }
+.step-pane:has(.stars-sky) > .flow-onward { position: absolute; left: 0; right: 0; bottom: var(--mw-foot-room); }
+.is-full-view .flow-onward { display: none; }
+
 /* A quiet line under the bar, on every screen. */
 .mw-foot { padding: 0 var(--space-3) calc(var(--space-1) + env(safe-area-inset-bottom)); text-align: center; font: var(--mw-size-s); }
 .mw-foot a { color: var(--text-muted); }
@@ -1828,8 +1838,10 @@ body {
 /* The writing screens' sections arrive one after another. */
 .panel > * { animation: screen-fade var(--mw-section-fade) ease backwards; }
 .panel > :nth-child(2) { animation-delay: var(--mw-section-gap); }
-.panel > :nth-child(3) { animation-delay: calc(var(--mw-section-gap) * 2); }
-.panel > :nth-child(4) { animation-delay: calc(var(--mw-section-gap) * 3); }
+/* From the third on (the box, its notes, Next) they arrive together. */
+.panel > :nth-child(n+3) { animation-delay: calc(var(--mw-section-gap) * 2); }
+.panel > .flow-onward.is-late { animation-delay: 0s; }   /* added once they've written: no wait */
+.panel.panel--together > :nth-child(n) { animation-delay: 0s; }
 .panel > p { line-height: var(--mw-body-leading); }
 /* The scatter behind Looking back: the panel sits over it on plain page colour. */
 .arrive__scatter--behind { position: absolute; }
@@ -1893,7 +1905,7 @@ body {
 .glimmers-frame.stars-sky { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-frame.stars-sky:fullscreen { width: 100vw; height: 100vh; }
 .stars-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
-.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--surface-page); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
+.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) calc(var(--mw-soft) / 2) var(--mw-backing); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
 .stars-credit:hover, .stars-credit:focus-visible { text-decoration: underline; }
 .stars-credit svg { width: 26px; height: 16px; fill: currentColor; }
 /* One block in the middle of the sky, above the foot row. It appears with the first breath. */
@@ -1901,9 +1913,15 @@ body {
 .ritual__block { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(34em, 100%); color: var(--text-heading); opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__block.is-on { opacity: 1; }
 .ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-size-l); }
-/* The backing sits behind each line of text only, so the sky shows everywhere else. */
-.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); background: color-mix(in srgb, var(--surface-page) 86%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.ritual__block span:empty { padding: 0; }
+/* The backing sits behind the words only, so the sky shows everywhere else. */
+.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) var(--mw-soft) var(--mw-backing); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* A phrase or question that wraps gets one soft block, so the backing of one line does not cross the next. */
+.ritual__phrase span, .ritual__breath span { display: inline-block; padding: var(--space-1) var(--space-3); text-wrap: balance; }
+.ritual__block span:empty { padding: 0; background: none; box-shadow: none; }
+.ritual__breath span.is-arriving { animation: screen-fade var(--mw-words-fade) ease backwards; }
+/* The phrases and the breaths share one fixed space, so nothing shifts as the lines change. */
+.ritual__block { display: grid; justify-items: center; gap: var(--space-6); }
+.ritual__block .ritual__phrase, .ritual__block .ritual__breath { grid-area: 2 / 1; min-height: 5em; }
 .ritual__words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
 .ritual__words span { opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__words span.is-on { opacity: 1; }
@@ -1918,6 +1936,7 @@ body {
 .ambient.is-leaving { animation: sky-leave var(--mw-sent-fade) ease forwards; }
 @keyframes sky-leave { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 .panel .glimmers-frame { max-width: var(--mw-keepsake); margin-inline: auto; }
+.panel .glimmers-frame:fullscreen { max-width: none; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .ambient.is-leaving { display: none; } }
 
 /* Wish and post */
@@ -4751,10 +4770,15 @@ function entranceAlpha(index, count, elapsed, { spread, fade }) {
 
 const BACKDROPS = ['plain', 'blur', 'glow'];
 
-function glowSpots(colours, seed, count = 5) {
+// turn: 0–1 through the drift cycle. Each spot circles gently from its own starting point, and 0 and 1 match.
+function glowSpots(colours, seed, count = 5, turn = 0) {
   const rand = pngRandom(seed);
   const top = [...colours].sort((a, b) => (b.proportion || 0) - (a.proportion || 0)).slice(0, count);
-  return top.map(c => ({ hex: c.hex, x: rand(), y: rand(), r: 0.3 + rand() * 0.3 }));
+  return top.map((c, i) => {
+    const x = rand(), y = rand(), r = 0.3 + rand() * 0.3;
+    const angle = 2 * Math.PI * (turn + i / count);
+    return { hex: c.hex, r, x: x + 0.08 * Math.cos(angle), y: y + 0.08 * Math.sin(angle) };
+  });
 }
 
 // A blur by shrinking the picture to a few pixels and letting the browser smooth it back up. (ctx.filter isn't
@@ -4792,7 +4816,7 @@ function paintBackdrop(g, { kind, image, colours, seed, width, height, look }) {
   } else if (kind === 'glow') {
     g.save();
     g.globalAlpha = look.glow;
-    for (const s of glowSpots(colours, seed)) {
+    for (const s of glowSpots(colours, seed, 5, look.turn || 0)) {
       const x = s.x * width, y = s.y * height, r = s.r * Math.max(width, height);
       const fill = g.createRadialGradient(x, y, 0, x, y, r);
       fill.addColorStop(0, s.hex);
@@ -4850,6 +4874,7 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
   let starsOn = !hold;              // the entrance clock runs once this is true
   let backdropAlpha = hold ? 0 : 1; // how much of the background shows
   let backdropFade = 0;             // seconds the background takes to come up, once asked
+  let glowClock = 0, glowCycle = 16;  // seconds, for the drifting background
   let kind = backdrop, image = null, look = {};   // the background, screen only
 
   function readTheme() {
@@ -4860,6 +4885,7 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
     };
     const num = (name, fallback) => parseFloat(css.getPropertyValue(name)) || fallback;
     look = { bg: theme.bg, tone: num('--mw-backdrop-tone', 0.55), glow: num('--mw-backdrop-glow', 0.22), blurPixels: num('--mw-backdrop-blur-pixels', 16) };
+    glowCycle = num('--mw-glow-cycle', 16);
     font = `400 28px ${css.getPropertyValue('--font-sans').trim() || 'Arial, sans-serif'}`;
     draw();
   }
@@ -4878,7 +4904,7 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
     if (scenery) {
       g.save();
       g.globalAlpha = backdropAlpha;
-      paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look });
+      paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look: { ...look, turn: glowClock / glowCycle } });
       g.restore();
     }
     const opts = { width: w, height: hh, T: DRIFT.T };
@@ -4915,6 +4941,7 @@ function createGlimmers({ colours, seed, blockUrl, label, paused = false, onFull
     if (!playing || document.hidden) return;
     const step = Math.min(0.1, (now - last) / 1000);
     t = (t + step) % DRIFT.T;
+    glowClock = (glowClock + step) % glowCycle;
     if (entering && starsOn) { arrived += step; entering = arrived < entrance.spread + entrance.fade; }
     if (backdropFade && backdropAlpha < 1) backdropAlpha = Math.min(1, backdropAlpha + step / backdropFade);
     last = now;
@@ -5306,7 +5333,7 @@ const LIMITS = { wish: 500, title: 60 };
 const SOURCE_TITLE = 'midwintering (animated view)';
 const COPY = {
   wishQuestion: 'As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?',
-  wishHint: 'Your wish will be posted with your glimmers.',
+  wishHint: 'Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.',
   wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',
 };
@@ -5329,7 +5356,7 @@ function titleFrom(wish, blockTitle) {
 }
 
 const altTextFor = (blockTitle, blockId) =>
-  `Falling are.na asterisks, gentle as snow, in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
+  `Falling Are.na asterisks, gentle as snow, in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
 
 // The title is the three words. With none, it falls back to the start of the wish.
 function postTitle({ words, wish, blockTitle }) {
@@ -5433,6 +5460,7 @@ const blockLinkFor = (block) => `https://www.are.na/block/${block.id}`;
 //   posting      an upload is in progress
 //   posted       the glimmers have been sent
 //   finished     chose to finish without sending
+//   signedOut    nothing can be posted, so there is no Ready to send: Your wish goes straight to the last screen
 
 const SCREENS = [
   { id: 'welcome',      label: 'Welcome' },
@@ -5450,9 +5478,10 @@ const SCREENS = [
 const screenIndex = (id) => SCREENS.findIndex(s => s.id === id);
 
 // Whether a screen has what it needs, wherever the person has got to.
-function screenIsOpen(index, { hasGlimmers, posted, finished }) {
+function screenIsOpen(index, { hasGlimmers, posted, finished, signedOut }) {
   const { id } = SCREENS[index];
-  if (id === 'sent') return !!(posted || (finished && hasGlimmers));
+  if (id === 'sent') return !!(posted || ((finished || signedOut) && hasGlimmers));
+  if (id === 'ready' && signedOut) return false;
   if (posted && (id === 'wish' || id === 'ready')) return false;   // sent once; no going round again
   if (index > screenIndex('image')) return !!hasGlimmers;
   return true;
@@ -5476,7 +5505,8 @@ function previousScreen(id, state) {
 function nextScreen(id, state) {
   const index = screenIndex(id);
   if (index < 0 || state.posting || id === 'ready') return null;
-  const next = index + 1;
+  let next = index + 1;
+  if (state.signedOut && SCREENS[next]?.id === 'ready') next++;
   return next < SCREENS.length && screenIsOpen(next, state) ? SCREENS[next].id : null;
 }
 
@@ -5577,7 +5607,7 @@ function yearStatus({ status, images = [], count = 0, capped = false }) {
 // (--r-x, --r-y, --r-size, --r-delay).
 //
 //   createScatter()            → { element, setImages(list), destroy() }   list: [{ src, src2x? }]
-//   createArriving({ lines })  → { element, setImages(list), setStatus(text), destroy() }
+//   createArriving({ lines })  → { element, setImages(list), destroy() }
 const SCATTER_SLOTS = 12;
 
 // Where a slot's picture is centred, as fractions of the screen. The slots share out the way round the edge,
@@ -5653,15 +5683,10 @@ function createArriving({ lines }) {
     p.textContent = line;
     words.append(p);
   });
-  const status = document.createElement('p');
-  status.className = 'muted arrive__line';
-  status.style.setProperty('--line', lines.length);
-  words.append(status);
   element.append(scatter.element, words);
 
   return {
     element,
-    setStatus(text) { status.textContent = text; },
     setImages(list) { scatter.setImages(list); },
     destroy() { element.remove(); },
   };
@@ -5699,12 +5724,12 @@ const isDifficult = (text) => pattern.test(String(text ?? ''));
 const NUDGES = Object.freeze({
   back: [
     'What everyday moments come to mind?',
-    'When did you feel calm or safety?',
     'Who were you with?',
     'Where were you?',
     'How did it feel?',
     'What could you see, hear, smell or taste?',
     'What were you doing?',
+    'When did you feel calm, content, or safe?',
     'What discoveries felt generative, or hopeful for you?',
     'Pay attention to the images around you. What else are they bringing to mind?',
   ],
@@ -5797,6 +5822,48 @@ const STYLES = {
   heading: { size: 30, line: 46, weight: 700, before: 56 },
   body:    { size: 25, line: 39, weight: 400 },
 };
+
+// The published address, and its QR code (made once with `qrencode -l M`; remake both if the address changes).
+const PDF_LINK = 'https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html';
+const PDF_QR = Object.freeze([
+  '1111111000010111010001011110101111111',
+  '1000001001000011110010100001001000001',
+  '1011101011001111100001110011101011101',
+  '1011101010001010110000101111001011101',
+  '1011101010100100011100010010101011101',
+  '1000001010100001110010101111001000001',
+  '1111111010101010101010101010101111111',
+  '0000000010000010111111010011100000000',
+  '1011111000101001100100111111001111100',
+  '0001000011100011001010010000100100110',
+  '0000011000111101101101001111110011011',
+  '1001110000110111000111110001011000001',
+  '1110001111101001110100111110011011111',
+  '1010100111011000100110111100100100000',
+  '1111011101011111101011000001111111011',
+  '1100100000111111100001010011011110010',
+  '0001011100101010001110101110011110110',
+  '0110000010111111100001110000100101110',
+  '1000001011101110011011100011100100111',
+  '0001010110100100101001001011111000001',
+  '0011001110110110010000111110111011100',
+  '1110100110111010011111010110100001000',
+  '1100111101101101110001101111010111011',
+  '1100000011010101011111010001100110010',
+  '1011111101001111100100111110011010110',
+  '1001010100101011001010010010100101100',
+  '1010001100000011100101001101110110011',
+  '1011110010111001000111011001101110001',
+  '1001011101000011011100101110111110100',
+  '0000000011011000101100110011100011000',
+  '1111111000000111001001100010101010111',
+  '1000001010001010100101101000100011001',
+  '1011101010101100001000110111111110111',
+  '1011101011110101110001010001011010001',
+  '1011101011111110010001100010000001011',
+  '1000001000101010101011100001101011001',
+  '1111111010000110010100101111011011111',
+]);
 
 // Breaks one paragraph into lines no wider than maxWidth. A word too long for a line is split.
 function wrapLine(text, measure, maxWidth) {
@@ -5912,6 +5979,14 @@ async function keepsakePdf({ date, words, sections, picture, fontFamily = 'Arial
         g.fillText(item.text, PAGE.margin, item.y + item.style.line / 2);
       }
     }
+    // Foot of the page, inside the bottom margin: the address, with its code to the right.
+    const cell = 3, side = PDF_QR.length * cell;
+    const left = PAGE.width - PAGE.margin - side, top = PAGE.height - PAGE.margin + 4;
+    g.fillStyle = '#000000';
+    PDF_QR.forEach((row, y) => [...row].forEach((v, x) => { if (v === '1') g.fillRect(left + x * cell, top + y * cell, cell, cell); }));
+    g.font = font({ weight: 400, size: 20 });
+    g.fillStyle = '#666666';
+    g.fillText(PDF_LINK.replace('https://', ''), PAGE.margin, top + side / 2);
     const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('No JPEG'))), 'image/jpeg', 0.92));
     jpegs.push(new Uint8Array(await blob.arrayBuffer()));
   }
@@ -6322,7 +6397,7 @@ const FALLBACK_CHANNELS = [
 //   fetchFallbackImages(client, slugs, count)  → images (the shape imageFromBlock gives)
 //   checkChannels(client, slugs)               → [{ slug, ok, problem?, title?, images? }]
 
-const FALLBACK_COUNT = 6;
+const FALLBACK_COUNT = 10;
 const READABLE = ['public', 'closed'];
 
 // Links in, channel slugs out. Anything that isn't a channel link is reported, not dropped silently.
@@ -6436,6 +6511,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
 
   function finish() {
     phrase.classList.remove('is-on');
+    breathText.classList.add('is-arriving');
     say(CARRY_PROMPT);
     onDone();
   }
@@ -6567,7 +6643,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
 
   /* ── Navigation (the rules are in flow.js) ────────────────── */
   const flowState = () => ({
-    furthest: S.furthest, hasGlimmers: !!(S.image && S.colours.length), posting: S.posting, posted: !!S.posted, finished: S.finished,
+    furthest: S.furthest, hasGlimmers: !!(S.image && S.colours.length), posting: S.posting, posted: !!S.posted, finished: S.finished, signedOut: !auth.getUser(),
   });
   const onScreen = (id) => S.screen === id;
 
@@ -6606,7 +6682,32 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
   const barTools = h('div', { className: 'flow-bar__tools' });   // a screen's own controls, if it has any
   const screenName = h('p', { className: 'flow-dots__name' });
 
+  // The way on is also offered in the page, near where the person is working, once they're ready for it.
+  let onwardAction = null;
+  const onwardButton = ATK.Button({ variant: 'primary', children: 'Next →', onClick: () => onwardAction?.onClick?.() });
+  const onward = h('div', { className: 'flow-onward' }, onwardButton);
+  const READY_WHEN = {
+    'looking-back': () => S.back.trim(),
+    words:          () => S.words.every(w => w.trim()),
+    image:          () => S.image?.img,
+    'coming-year':  () => S.ahead.trim(),
+    wish:           () => S.wish.trim(),
+  };
+  function syncOnward(e) {
+    const check = READY_WHEN[S.screen];
+    const ready = onwardAction && !onwardAction.disabled && S.screen !== 'welcome' && (!check || !!check());
+    if (!ready) { onward.remove(); return; }
+    onwardButton.textContent = onwardAction.label;
+    const host = els.pane.querySelector('.panel, .arrive__words') || els.pane;
+    if (onward.parentNode === host) return;
+    onward.classList.toggle('is-late', !!e);   // e: they've just typed or chosen
+    host.append(onward);
+  }
+
   function mountBar() {
+    // After the screen's own handlers have run.
+    els.pane.addEventListener('input', syncOnward);
+    els.pane.addEventListener('click', syncOnward);
     els.bar.append(
       h('div', { className: 'flow-bar__back' }, backButton),
       h('div', { className: 'flow-bar__steps' }, [dots, screenName]),
@@ -6622,6 +6723,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     primaryButton.textContent = action?.label || '';
     primaryButton.disabled = !!action?.disabled;
     primaryButton.classList.toggle('flow-link', !!action?.plain);
+    onwardAction = action;
+    syncOnward();
   }
 
   const continueAction = () => ({ label: 'Next →', plain: true, disabled: !nextScreen(S.screen, flowState()), onClick: advance });
@@ -6635,7 +6738,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     if (onScreen('words') && wordsStatus.busy) want.set('words', 'Finding your words…');
     if (onScreen('image')) {
       if (S.search.status === 'loading' || S.fallback.status === 'loading') want.set('search', 'Looking for images…');
-      if (imageStatus) want.set('image', imageStatus);
+      if (imageStatus && imageStatus !== 'Taking colours…') want.set('image', imageStatus);   // the colours are a surprise
       if (gridLoading) want.set('grid', 'Fetching images…');
     }
     if (postStage) want.set('post', postStage);
@@ -6661,15 +6764,20 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     ATK.Button({ variant: 'secondary', children: button, onClick }),
   ]);
 
+  const screenLabel = (id) => (id === 'sent' && !S.posted ? 'Yours to keep' : SCREENS[screenIndex(id)].label);
+
   function renderBar(action) {
     const state = flowState();
-    const current = screenIndex(S.screen);
+    // Signed out there is no Ready to send, and the last screen is named for what it holds.
+    const screens = state.signedOut ? SCREENS.filter(s => s.id !== 'ready' || S.screen === 'ready') : SCREENS;
+    const current = screens.findIndex(s => s.id === S.screen);
     const stepper = ATK.Stepper({
-      items: SCREENS.map((s, i) => ({ label: s.label, state: i === current ? 'current' : i < current ? 'done' : 'upcoming' })),
+      items: screens.map((s, i) => ({ label: screenLabel(s.id), state: i === current ? 'current' : i < current ? 'done' : 'upcoming' })),
     });
     const hadFocus = dots.contains(document.activeElement);
     stepper.querySelectorAll('.atk-stepper__item').forEach((item, i) => {
-      const { id, label } = SCREENS[i];
+      const { id } = screens[i];
+      const label = screenLabel(id);
       const open = canReach(id, state);
       item.title = label;
       item.setAttribute('role', 'button');
@@ -6682,7 +6790,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     });
     dots.replaceChildren(stepper);
     if (hadFocus) dots.querySelector('[aria-current]')?.focus();
-    screenName.textContent = SCREENS[current].label;
+    screenName.textContent = screenLabel(S.screen);
     backButton.disabled = !previousScreen(S.screen, state);
     setPrimary(action);
   }
@@ -6740,10 +6848,17 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     backScatter?.setImages(S.year.images);
     if (!arriving) return;
     const status = auth.getUser() ? S.year.status : 'signed-out';
-    arriving.setImages(S.year.images);
-    arriving.setStatus(status === 'loading' ? '' : yearStatus({ ...S.year, status }));   // progress is a toast
+    if (status === 'signed-out') {
+      arriving.setImages(backImages());   // the public channels stand in for their own year
+      if (S.fallback.status === 'idle') startFallback();
+    } else arriving.setImages(S.year.images);
     setPrimary({ ...continueAction(), disabled: !yearDone() });
     syncToasts();
+    // The count, or why there isn't one, follows the progress toast. Once for each visit.
+    if (status !== 'loading' && status !== 'idle' && !arriving.told) {
+      arriving.told = true;
+      ATK.Toast.show({ message: yearStatus({ ...S.year, status }), variant: 'info', duration: 8000 });
+    }
   }
 
   // Updates the screen in place, so the lines and images aren't restarted by a redraw.
@@ -6875,7 +6990,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
         metas: fallbackMetas,
         exclude: seen,
         isCancelled: () => gen !== fallbackGen,
-        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; backScatter?.setImages(backImages()); } },
+        onProgress: (list) => { if (gen === fallbackGen) { S.fallback.images = list; backScatter?.setImages(backImages()); arriving?.setImages(backImages()); } },
       });
       if (gen !== fallbackGen) return;
       S.fallback = { status: 'done', images };
@@ -6964,6 +7079,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
         ? [errorWithRetry('No words yet', wordsStatus.message, 'Try again', () => { S.wordsFrom = ''; requestWords(); wordsView?.(); })] : []));
       offer();
       syncToasts();
+      syncOnward();
     };
     wordsView();
     cleanups.push(() => { wordsView = null; });
@@ -7267,12 +7383,13 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
     const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'Which image chimes with how you feel in this moment?');
-    prompt.style.setProperty('--tiles', found.length);
+    const withTiles = (el, n) => { el.style.setProperty('--tiles', n); return el; };
+    withTiles(prompt, found.length);
 
     const content = [
       words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
       prompt,
-      searchNote ? h('p', { className: 'muted words__lede', role: 'status' }, searchNote) : null,
+      searchNote ? withTiles(h('p', { className: `muted words__lede${fresh ? ' image-prompt is-arriving' : ''}`, role: 'status' }, searchNote), found.length) : null,
       searchError,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
       !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
@@ -7314,7 +7431,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
   }
 
   // The link that brings these glimmers back.
-  const keepsakeLink = () => location.href.split(/[?#]/)[0] + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, theme: currentTheme() });
+  const keepsakeLink = () => location.href.split(/[?#]/)[0] + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, full: true, theme: currentTheme() });   // full: the stars on their own
 
   async function copyLink() {
     const link = keepsakeLink();
@@ -7533,7 +7650,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
   }
 
   // Posts always link to the published page, so a post made from a local preview still opens.
-  const bookmarkLink = () => OAUTH.liveOrigin + OAUTH.livePath + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours });
+  const bookmarkLink = () => OAUTH.liveOrigin + OAUTH.livePath + serialiseState({ block: S.image.block.id, seed: S.seed, colours: S.colours, full: true });
   const postFields = () => ({
     blockId: S.image.block.id, blockTitle: S.image.block.title, blockUrl: S.image.block.blockUrl,
     bookmarkUrl: bookmarkLink(), seed: S.seed, colours: S.colours, wish: S.wish, words: S.words,
@@ -7561,10 +7678,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
       h('div', { className: 'panel' }, [
         h('h2', null, 'Hope for the turning year'),
         h('p', { className: 'lede' }, COPY.wishQuestion),
-        h('p', { className: 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
         h('div', { className: 'stack' }, [wish, counter]),
-        auth.getUser() ? h('p', { className: 'reassure' }, 'Only this wish will be shared. Nothing else you’ve written goes on are.na.') : null,
-      ].filter(Boolean)),
+        h('p', { className: auth.getUser() ? 'reassure' : 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
+      ]),
     ], action: continueAction() };
   }
 
@@ -7646,6 +7762,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     auth.ensureWrite().then((ok) => {
       if (ok !== false || shown !== renderCount) return;
       primaryButton.disabled = true;
+      onward.remove();
       els.pane.append(ATK.StatusMessage({ tone: 'error', label: 'Read-only token', children: ' This token can’t write. Sign in with are.na, or connect one with the write scope ticked.' }));
     }).catch(() => {});
     return { content: out, action: { label: 'Send it out', onClick: doPost } };
@@ -7715,26 +7832,33 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     copy.addEventListener('click', copyLink);
     const url = keepsakeLink();
 
-    // The credit sits in About. The toolkit footer's note takes more than a string.
-    const about = [
-      'Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you share is posted. We use no analytics. ',
-      h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.',
-      h('br'), h('br'),
-      'Some of the questions here are adapted, with thanks, from ', extLink('https://yearcompass.com/gb', 'YearCompass'),
-      ', a free booklet for reflecting on your year and planning the next. Do try the whole thing.',
-    ];
+    // Midwintering's own footer: the toolkit's standard paragraphs say data only goes to are.na, which isn't true here.
+    const about = h('footer', { className: 'atk-footer' }, [
+      h('h2', { className: 'atk-footer__title' }, 'About'),
+      h('p', null, 'Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you choose to share is posted. We use no analytics.'),
+      h('p', null, [
+        '‘Glimmers’ were first proposed by ', extLink('https://www.rhythmofregulation.com/glimmers', 'Deb Dana'),
+        '. Some of the questions in Midwintering are adapted from ', extLink('https://yearcompass.com/', 'YearCompass'),
+        '. More in ', h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.',
+      ]),
+      h('p', null, [
+        'Midwintering is built on the ', extLink('https://www.are.na/developers', 'Are.na API'),
+        ' by ', extLink('https://www.mildlydiverting.com/', 'Kim Plowright'), '. ',
+        h('em', null, 'It is not affiliated with or endorsed by Are.na.'),
+      ]),
+    ]);
     return { content: [
-      h('div', { className: 'panel' }, [
+      h('div', { className: 'panel panel--together' }, [
         h('h2', null, p ? 'You sent your hope out into the dark' : 'Yours to keep'),
         p ? ATK.StatusMessage({ tone: 'success', children: ` Your glimmers and your wish are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}, among everyone else’s.` }) : null,
         main.length ? h('div', { className: 'glimmers-tools post-actions' }, main) : null,
         h('p', null, 'Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.'),
         player.element,
-        h('div', { className: 'copy-link' }, [h('a', { href: url, className: 'copy-link__url' }, url), copy]),
+        h('div', { className: 'copy-link' }, [h('a', { href: url, className: 'copy-link__url', target: '_blank', rel: 'noopener' }, url), copy]),
         h('div', { className: 'text-links' }, more),
       ].filter(Boolean)),
-      // The toolkit footer, with the credits, appears only here.
-      ATK.Footer({ homeHref: 'index.html', toolNote: about }),
+      // The footer, with the credits, appears only here.
+      about,
     ], action: null };
   }
 
@@ -7883,7 +8007,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     renderBar(action);
     syncToasts();
     showYear();
-    crumbHere.textContent = SCREENS[screenIndex(S.screen)].label;
+    crumbHere.textContent = screenLabel(S.screen);
     // Fade in only when the screen changes, not when it redraws. CSS turns the fade off for reduced motion.
     if (S.screen !== shownScreen) {
       shownScreen = S.screen;
@@ -7991,7 +8115,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
   mountHeader();
   mountBar();
   // Toasts sit just above the bottom bar, whatever its height (it wraps on a phone).
-  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--mw-bar-height', `${els.bar.offsetHeight}px`)).observe(els.bar);
+  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--mw-bar-height', `${els.bar.offsetHeight + (document.querySelector('.mw-foot')?.offsetHeight || 0)}px`)).observe(els.bar);
   render();
   auth.restore();
 

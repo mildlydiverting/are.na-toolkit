@@ -31,7 +31,7 @@ Three lines appear one at a time:
 2. This is a time to look back, and understand what the year has shown you.
 3. Remember, the light is slowly returning…
 
-Status line underneath (changes as it works):
+Pop-up at the foot (changes as it works):
 
 - Gathering: Gathering your year…
 - Gathering, with a count: Gathering your year… {n} images so far
@@ -55,14 +55,14 @@ Button (footer): Next →
 Follow-up prompts gather under the box, one after each 10-second pause or press of Return, up to five:
 
 1. What everyday moments come to mind?
-2. When did you feel calm or safety?
 2. Who were you with?
 3. Where were you?
 4. How did it feel?
 5. What could you see, hear, smell or taste?
 6. What were you doing?
-7. What discoveries felt generative, or hopeful for you?
-8. Pay attention to the images around you. What else are they bringing to mind?
+7. When did you feel calm, content, or safe?
+8. What discoveries felt generative, or hopeful for you?
+9. Pay attention to the images around you. What else are they bringing to mind?
 
 
 ## 4. Your words
@@ -175,10 +175,9 @@ Follow-up prompts (same behaviour as Looking back, up to five):
 
 - Heading: Hope for the turning year
 - Question: As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?
-- Hint: Your wish will be posted with your glimmers.
+- Note under the box: Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.
 - Counter (appears near the limit): {n} of {limit}
-- Reassurance: Only this wish will be shared. Nothing else you’ve written goes on are.na.
-- Signed out, the hint is instead: Your wish won’t be posted. You can save it with your writing at the end. (No reassurance line.)
+- Signed out, the note is instead: Your wish won’t be posted. You can save it with your writing at the end.
 
 ## 9. Ready to send
 
@@ -224,8 +223,9 @@ While sending:
 - Text: Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.
 - The link itself, with a copy icon (screen readers: Copy your link)
 - Text links: Watch full screen, Download PNG, Download GIF, Save your notes (PDF), Save your notes (text)
-- In About: Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you share is posted. We use no analytics. About and privacy (a link).
-- In About: Some of the questions here are adapted, with thanks, from YearCompass (https://yearcompass.com/gb), a free booklet for reflecting on your year and planning the next. Do try the whole thing.
+- In About: Midwintering reads from are.na and sends your “looking back” writing to an AI service to find three words. Only the wish you choose to share is posted. We use no analytics.
+- In About: 'Glimmers' were first proposed by [Deb Dana](https://www.rhythmofregulation.com/glimmers). Some of the questions in Midwintering are adapted from [YearCompass](https://yearcompass.com/). More in [About and privacy](a link).
+- In About: Midwintering is built on the [Are.na API](https://www.are.na/developers) by [Kim Plowright](https://www.mildlydiverting.com/). *It is not affiliated with or endorsed by Are.na.* 
 
 Pop-ups here: Link copied. / Couldn’t copy it. The link is in your address bar. / Couldn’t make the image. Try again. / GIF saved ({n} MB). / Couldn’t make the GIF. The PNG still works.
 
@@ -243,7 +243,6 @@ Progress shows as a small box at the foot of the screen, and goes when the step 
 - Finding your words…
 - Looking for images…
 - Loading image…
-- Taking colours…
 - Fetching images…
 
 Errors sit in the page beside what they’re about. Their titles and buttons:
@@ -265,6 +264,10 @@ Welcome, Arriving, Looking back, Your words, Your image, Stars, Coming year, You
 
 Footer links: ← Back, Next →. Welcome’s button: Begin.
 
+Signed out there is no Ready to send, and the last dot is called Yours to keep.
+
+A second Next button appears in the page once you’ve written, chosen or finished watching.
+
 ---
 
 ## What gets posted to are.na
@@ -276,7 +279,7 @@ These go on the block itself, so people see them on are.na.
   - your wish
   - A [midwintering glimmer]({tool link}) from [{image title}]({link})
   - See everyone’s hope for the future at [Are.na midwintering channel]({channel link})
-- Image description (alt text): Falling are.na asterisks, gentle as snow, in colours taken from {image title}, block {id}
+- Image description (alt text): Falling Are.na asterisks, gentle as snow, in colours taken from {image title}, block {id}
 - Source link title: midwintering (animated view)
 
 ## The saved notes (PDF)
@@ -300,19 +303,23 @@ Linked from a line in the footer on every screen, from the Welcome privacy text,
 
 ### About
 
-- Midwintering is a small ritual for the turning year, made from your Are.na. You look back, find three words, choose an image, think ahead, and, if you like, share one wish with everyone else’s glimmers.
-- It is part of Are.na Tools and Toys, built on the Are.na API by Kim Plowright. Not affiliated with or endorsed by Are.na.
-- Some of the questions are adapted, with thanks, from YearCompass, a free booklet for reflecting on your year and planning the next. Do try the whole thing.
-- Vibe-coded: built with an AI assistant. It works for me and is tested, but try it on something unimportant first. Source is on GitHub under the MIT licence. Found a bug? Let me know in GitHub issues. Be kind, I am a gentle soul.
+- Midwintering is a small ritual for reflecting on your year, using images saved on Are.na as reminders. It encourages you to think back to good moments from your year, think about your coming year, and to share a small hopeful wish back to a public Are.na channel to inspire others.
+- The concept of [Glimmers comes from Deb Dana](https://www.rhythmofregulation.com/glimmers), who describes them as micro-moments and things you notice that foster feelings of well-being. 
+- Some of the questions are adapted, with thanks, from [YearCompass](https://yearcompass.com), a free booklet for reflecting on your year and planning the next. Try the whole thing - it's really helpful.
+- Midwintering is built on the [Are.na API](https://www.are.na/developers) by [Kim Plowright](https://www.mildlydiverting.com/). **It is not affiliated with nor endorsed by Are.na.** 
+- It's vibe-coded, thoughtfully. It works for me and is tested, but no guarantees the robot and I haven't fucked it up, somehow. I take no responsibility if you somehow use it to ruin your life. Be kind to yourself, and practice care, please. 
+- The source is on [GitHub under an MIT licence(]link). Found a bug? Let me know in [GitHub issues](link). Be kind, I am a gentle soul.
+- Want to know more? Find me on Are.na, Instagram, Bluesky, get my newsletter or come to my drawing classes in Canterbury or Ramsgate, UK.
 
 ### Privacy
 
-- What is sent to an AI service: what you write in Looking back (the first 4,000 characters), once, to find a few meaningful words. It goes to an EU-based AI service (Mistral, with Cloudflare as a fallback). It isn’t linked to your name or Are.na account, and it isn’t used for model training.
-- What stays in your browser: everything you write, including Coming year and your wish. It is kept in this tab, and goes when you close it. You can save it as a PDF or text file at the end.
-- What is read from Are.na: your images from this year, and images found by your three words. Signed out, it reads a few public channels instead.
-- What is posted to Are.na: only the wish and glimmers you choose to send, from your account, and only when you press the button. Nothing else you’ve written goes with it.
+Midwintering reads from are.na and sends your “looking back” writing to an AI service to find some meaningful words. Only the wish you choose to share is posted. We use no analytics.
+
+- What is read from Are.na: your images from this year, and images found by searching with your three words. Signed out, it reads a few public channels instead.
+- What is sent to an AI service: the first 4,000 characters you write in 'Looking back', once, to find  ten words. It goes to an EU-based AI service [Mistral](https://legal.mistral.ai/terms/privacy-policy/?lang=en) via a Cloudflare [Worker](https://developers.cloudflare.com/workers-ai/platform/data-usage/), and uses Cloudflare's AI Worker as a fallback if Mistral is not working. This isn’t linked to your name or Are.na account, and it isn’t used for model training. 
+- What stays in your browser: everything you write, including 'Coming year' and 'Your wish'. It is kept in this browser tab, and goes when you close it. You can save it as a PDF or text file at the end if you want to keep it yourself. Your Are.na sign-in is remembered in this browser until you press Disconnect.
+- What is posted to Are.na: only your public wish, your three words, and the animated glimmers you choose to send are shared from your account, and only when you press the button. Nothing else you’ve written goes with it.
 - Analytics and cookies: none.
-- KIM: please check three things I can’t see from the code: where the sign-in token is kept after “Sign in with Are.na”, what the word service keeps (if anything) in its logs, and the Cloudflare/Mistral training claim. I’ve used your wording from the Welcome screen.
 
 ---
 

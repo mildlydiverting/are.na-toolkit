@@ -36,6 +36,12 @@ describe('canReach', () => {
     expect(canReach('ready', finished)).toBe(true);
     expect(previousScreen('sent', finished)).toBe('ready');
   });
+  it('goes from Your wish straight to the last screen when signed out', () => {
+    const out = state({ ...all, signedOut: true });
+    expect(nextScreen('wish', out)).toBe('sent');
+    expect(canReach('ready', out)).toBe(false);
+    expect(previousScreen('sent', out)).toBe('wish');
+  });
   it('holds still while posting', () => {
     expect(canReach('welcome', state({ ...all, posting: true }))).toBe(false);
   });

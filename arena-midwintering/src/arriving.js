@@ -3,7 +3,7 @@
 // (--r-x, --r-y, --r-size, --r-delay).
 //
 //   createScatter()            → { element, setImages(list), destroy() }   list: [{ src, src2x? }]
-//   createArriving({ lines })  → { element, setImages(list), setStatus(text), destroy() }
+//   createArriving({ lines })  → { element, setImages(list), destroy() }
 const SCATTER_SLOTS = 12;
 
 // Where a slot's picture is centred, as fractions of the screen. The slots share out the way round the edge,
@@ -79,15 +79,10 @@ export function createArriving({ lines }) {
     p.textContent = line;
     words.append(p);
   });
-  const status = document.createElement('p');
-  status.className = 'muted arrive__line';
-  status.style.setProperty('--line', lines.length);
-  words.append(status);
   element.append(scatter.element, words);
 
   return {
     element,
-    setStatus(text) { status.textContent = text; },
     setImages(list) { scatter.setImages(list); },
     destroy() { element.remove(); },
   };

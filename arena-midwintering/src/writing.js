@@ -5,12 +5,12 @@ import { isDifficult } from './difficult.js';
 export const NUDGES = Object.freeze({
   back: [
     'What everyday moments come to mind?',
-    'When did you feel calm or safety?',
     'Who were you with?',
     'Where were you?',
     'How did it feel?',
     'What could you see, hear, smell or taste?',
     'What were you doing?',
+    'When did you feel calm, content, or safe?',
     'What discoveries felt generative, or hopeful for you?',
     'Pay attention to the images around you. What else are they bringing to mind?',
   ],

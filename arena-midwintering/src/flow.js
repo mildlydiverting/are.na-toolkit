@@ -7,6 +7,7 @@
 //   posting      an upload is in progress
 //   posted       the glimmers have been sent
 //   finished     chose to finish without sending
+//   signedOut    nothing can be posted, so there is no Ready to send: Your wish goes straight to the last screen
 
 export const SCREENS = [
   { id: 'welcome',      label: 'Welcome' },
@@ -24,9 +25,10 @@ export const SCREENS = [
 export const screenIndex = (id) => SCREENS.findIndex(s => s.id === id);
 
 // Whether a screen has what it needs, wherever the person has got to.
-function screenIsOpen(index, { hasGlimmers, posted, finished }) {
+function screenIsOpen(index, { hasGlimmers, posted, finished, signedOut }) {
   const { id } = SCREENS[index];
-  if (id === 'sent') return !!(posted || (finished && hasGlimmers));
+  if (id === 'sent') return !!(posted || ((finished || signedOut) && hasGlimmers));
+  if (id === 'ready' && signedOut) return false;
   if (posted && (id === 'wish' || id === 'ready')) return false;   // sent once; no going round again
   if (index > screenIndex('image')) return !!hasGlimmers;
   return true;
@@ -50,7 +52,8 @@ export function previousScreen(id, state) {
 export function nextScreen(id, state) {
   const index = screenIndex(id);
   if (index < 0 || state.posting || id === 'ready') return null;
-  const next = index + 1;
+  let next = index + 1;
+  if (state.signedOut && SCREENS[next]?.id === 'ready') next++;
   return next < SCREENS.length && screenIsOpen(next, state) ? SCREENS[next].id : null;
 }
 

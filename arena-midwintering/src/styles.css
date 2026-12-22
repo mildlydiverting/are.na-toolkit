@@ -194,7 +194,7 @@ body {
 .is-full-view .ritual,
 .is-full-view .step-pane > :not(.glimmers-frame) { display: none; }
 .is-full-view .step-pane.is-entering { animation: none; }
-.is-full-view .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.is-full-view .step-pane .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-gif-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .glimmers-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
@@ -218,7 +218,7 @@ body {
   gap: var(--space-4);
   width: fit-content;
   padding: var(--space-3);
-  background: var(--surface-page);
+  background: color-mix(in srgb, var(--surface-page) var(--mw-veil), transparent);
 }
 .arrive__words p { margin: 0; }
 .arrive__line {
@@ -245,6 +245,12 @@ body {
   .arrive__tile { animation: none; opacity: var(--mw-tile-still); }
 }
 
+/* The way on, in the page. */
+.flow-onward { display: flex; justify-content: center; margin-top: var(--space-2); animation: screen-fade var(--mw-section-fade) ease backwards; }
+.arrive__words .flow-onward { justify-content: flex-start; animation-delay: calc(var(--mw-line-gap) * 3); }
+.step-pane:has(.stars-sky) > .flow-onward { position: absolute; left: 0; right: 0; bottom: var(--mw-foot-room); }
+.is-full-view .flow-onward { display: none; }
+
 /* A quiet line under the bar, on every screen. */
 .mw-foot { padding: 0 var(--space-3) calc(var(--space-1) + env(safe-area-inset-bottom)); text-align: center; font: var(--mw-size-s); }
 .mw-foot a { color: var(--text-muted); }
@@ -263,8 +269,10 @@ body {
 /* The writing screens' sections arrive one after another. */
 .panel > * { animation: screen-fade var(--mw-section-fade) ease backwards; }
 .panel > :nth-child(2) { animation-delay: var(--mw-section-gap); }
-.panel > :nth-child(3) { animation-delay: calc(var(--mw-section-gap) * 2); }
-.panel > :nth-child(4) { animation-delay: calc(var(--mw-section-gap) * 3); }
+/* From the third on (the box, its notes, Next) they arrive together. */
+.panel > :nth-child(n+3) { animation-delay: calc(var(--mw-section-gap) * 2); }
+.panel > .flow-onward.is-late { animation-delay: 0s; }   /* added once they've written: no wait */
+.panel.panel--together > :nth-child(n) { animation-delay: 0s; }
 .panel > p { line-height: var(--mw-body-leading); }
 /* The scatter behind Looking back: the panel sits over it on plain page colour. */
 .arrive__scatter--behind { position: absolute; }
@@ -328,7 +336,7 @@ body {
 .glimmers-frame.stars-sky { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-frame.stars-sky:fullscreen { width: 100vw; height: 100vh; }
 .stars-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
-.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--surface-page); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
+.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) calc(var(--mw-soft) / 2) var(--mw-backing); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
 .stars-credit:hover, .stars-credit:focus-visible { text-decoration: underline; }
 .stars-credit svg { width: 26px; height: 16px; fill: currentColor; }
 /* One block in the middle of the sky, above the foot row. It appears with the first breath. */
@@ -336,9 +344,15 @@ body {
 .ritual__block { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(34em, 100%); color: var(--text-heading); opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__block.is-on { opacity: 1; }
 .ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-size-l); }
-/* The backing sits behind each line of text only, so the sky shows everywhere else. */
-.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); background: color-mix(in srgb, var(--surface-page) 86%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.ritual__block span:empty { padding: 0; }
+/* The backing sits behind the words only, so the sky shows everywhere else. */
+.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) var(--mw-soft) var(--mw-backing); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* A phrase or question that wraps gets one soft block, so the backing of one line does not cross the next. */
+.ritual__phrase span, .ritual__breath span { display: inline-block; padding: var(--space-1) var(--space-3); text-wrap: balance; }
+.ritual__block span:empty { padding: 0; background: none; box-shadow: none; }
+.ritual__breath span.is-arriving { animation: screen-fade var(--mw-words-fade) ease backwards; }
+/* The phrases and the breaths share one fixed space, so nothing shifts as the lines change. */
+.ritual__block { display: grid; justify-items: center; gap: var(--space-6); }
+.ritual__block .ritual__phrase, .ritual__block .ritual__breath { grid-area: 2 / 1; min-height: 5em; }
 .ritual__words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
 .ritual__words span { opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__words span.is-on { opacity: 1; }
@@ -353,6 +367,7 @@ body {
 .ambient.is-leaving { animation: sky-leave var(--mw-sent-fade) ease forwards; }
 @keyframes sky-leave { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 .panel .glimmers-frame { max-width: var(--mw-keepsake); margin-inline: auto; }
+.panel .glimmers-frame:fullscreen { max-width: none; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .ambient.is-leaving { display: none; } }
 
 /* Wish and post */

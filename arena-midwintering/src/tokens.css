@@ -14,10 +14,11 @@
   --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
 
   --mw-screen-fade: 0.9s;
+  --mw-veil: 80%;                     /* how solid the panel behind words over pictures is */
 
   /* Arriving: the intro lines */
   --mw-line-first: 0.4s;
-  --mw-line-gap: 2.4s;
+  --mw-line-gap: 2.5s;
   --mw-line-fade: 1.5s;
 
   /* Arriving: images fading up at random places */
@@ -29,15 +30,15 @@
   /* Writing screens */
   --mw-body-leading: 1.7;
   --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
-  --mw-section-fade: 1.4s;
-  --mw-section-gap: 0.9s;             /* between one section arriving and the next */
+  --mw-section-fade: 1.5s;
+  --mw-section-gap: 2s;             /* between one section arriving and the next */
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
 
   /* Your words and Your image */
   --mw-word-width: 7em;
-  --mw-word-pop: 1.2s;
-  --mw-word-gap: 0.5s;
-  --mw-float: 1.8s;                   /* the words rising to the top */
+  --mw-word-pop: 1.5s;
+  --mw-word-gap: 1.5s;
+  --mw-float: 3.5s;                   /* the words rising to the top */
   --mw-image-tile: 120px;
   --mw-image-fade: 1.4s;
   --mw-image-stagger: 120ms;          /* between one image dropping in and the next */
@@ -55,6 +56,9 @@
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;
   --mw-words-fade: 2s;
+  --mw-backing: color-mix(in srgb, var(--surface-page) 80%, transparent);  /* behind words on the sky */
+  --mw-soft: 18px;                    /* how far its edge fades out */
+  --mw-glow-cycle: 16s;               /* the soft colours drift round once in this long */
   --mw-backdrop-tone: 0.55;           /* blur: how far it's pulled back to the page colour (0–1) */
   --mw-backdrop-blur-pixels: 16;      /* fewer is blurrier */
   --mw-backdrop-glow: 0.22;           /* glow strength (0–1) */

@@ -16,6 +16,17 @@ describe('parseTerms', () => {
   });
 });
 
+describe('joined words', () => {
+  const text = 'A slow year of enduring. Drawing with friends and queer elders.';
+  it('drops two words from the writing glued together', () => {
+    expect(parseTerms(json(['drawingfriends', 'slowenduring', 'queerelders', 'drawing', 'friends', 'elders']), 'x', 10, text))
+      .toEqual(['drawing', 'friends', 'elders']);
+  });
+  it('keeps a compound the person wrote themselves', () => {
+    expect(parseTerms(json(['seaside', 'gold', 'salt']), 'x', 3, 'The sea side of the seaside')).toEqual(['seaside', 'gold', 'salt']);
+  });
+});
+
 describe('buildMessages', () => {
   it('asks for the number wanted', () => {
     expect(buildMessages('x')[1].content).toContain('exactly three');

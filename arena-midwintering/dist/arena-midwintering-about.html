@@ -1475,10 +1475,11 @@
   --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
 
   --mw-screen-fade: 0.9s;
+  --mw-veil: 80%;                     /* how solid the panel behind words over pictures is */
 
   /* Arriving: the intro lines */
   --mw-line-first: 0.4s;
-  --mw-line-gap: 2.4s;
+  --mw-line-gap: 2.5s;
   --mw-line-fade: 1.5s;
 
   /* Arriving: images fading up at random places */
@@ -1490,15 +1491,15 @@
   /* Writing screens */
   --mw-body-leading: 1.7;
   --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
-  --mw-section-fade: 1.4s;
-  --mw-section-gap: 0.9s;             /* between one section arriving and the next */
+  --mw-section-fade: 1.5s;
+  --mw-section-gap: 2s;             /* between one section arriving and the next */
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
 
   /* Your words and Your image */
   --mw-word-width: 7em;
-  --mw-word-pop: 1.2s;
-  --mw-word-gap: 0.5s;
-  --mw-float: 1.8s;                   /* the words rising to the top */
+  --mw-word-pop: 1.5s;
+  --mw-word-gap: 1.5s;
+  --mw-float: 3.5s;                   /* the words rising to the top */
   --mw-image-tile: 120px;
   --mw-image-fade: 1.4s;
   --mw-image-stagger: 120ms;          /* between one image dropping in and the next */
@@ -1516,6 +1517,9 @@
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;
   --mw-words-fade: 2s;
+  --mw-backing: color-mix(in srgb, var(--surface-page) 80%, transparent);  /* behind words on the sky */
+  --mw-soft: 18px;                    /* how far its edge fades out */
+  --mw-glow-cycle: 16s;               /* the soft colours drift round once in this long */
   --mw-backdrop-tone: 0.55;           /* blur: how far it's pulled back to the page colour (0–1) */
   --mw-backdrop-blur-pixels: 16;      /* fewer is blurrier */
   --mw-backdrop-glow: 0.22;           /* glow strength (0–1) */
@@ -1724,7 +1728,7 @@ body {
 .is-full-view .ritual,
 .is-full-view .step-pane > :not(.glimmers-frame) { display: none; }
 .is-full-view .step-pane.is-entering { animation: none; }
-.is-full-view .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
+.is-full-view .step-pane .glimmers-frame { position: fixed; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-gif-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .glimmers-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
@@ -1748,7 +1752,7 @@ body {
   gap: var(--space-4);
   width: fit-content;
   padding: var(--space-3);
-  background: var(--surface-page);
+  background: color-mix(in srgb, var(--surface-page) var(--mw-veil), transparent);
 }
 .arrive__words p { margin: 0; }
 .arrive__line {
@@ -1775,6 +1779,12 @@ body {
   .arrive__tile { animation: none; opacity: var(--mw-tile-still); }
 }
 
+/* The way on, in the page. */
+.flow-onward { display: flex; justify-content: center; margin-top: var(--space-2); animation: screen-fade var(--mw-section-fade) ease backwards; }
+.arrive__words .flow-onward { justify-content: flex-start; animation-delay: calc(var(--mw-line-gap) * 3); }
+.step-pane:has(.stars-sky) > .flow-onward { position: absolute; left: 0; right: 0; bottom: var(--mw-foot-room); }
+.is-full-view .flow-onward { display: none; }
+
 /* A quiet line under the bar, on every screen. */
 .mw-foot { padding: 0 var(--space-3) calc(var(--space-1) + env(safe-area-inset-bottom)); text-align: center; font: var(--mw-size-s); }
 .mw-foot a { color: var(--text-muted); }
@@ -1793,8 +1803,10 @@ body {
 /* The writing screens' sections arrive one after another. */
 .panel > * { animation: screen-fade var(--mw-section-fade) ease backwards; }
 .panel > :nth-child(2) { animation-delay: var(--mw-section-gap); }
-.panel > :nth-child(3) { animation-delay: calc(var(--mw-section-gap) * 2); }
-.panel > :nth-child(4) { animation-delay: calc(var(--mw-section-gap) * 3); }
+/* From the third on (the box, its notes, Next) they arrive together. */
+.panel > :nth-child(n+3) { animation-delay: calc(var(--mw-section-gap) * 2); }
+.panel > .flow-onward.is-late { animation-delay: 0s; }   /* added once they've written: no wait */
+.panel.panel--together > :nth-child(n) { animation-delay: 0s; }
 .panel > p { line-height: var(--mw-body-leading); }
 /* The scatter behind Looking back: the panel sits over it on plain page colour. */
 .arrive__scatter--behind { position: absolute; }
@@ -1858,7 +1870,7 @@ body {
 .glimmers-frame.stars-sky { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-frame.stars-sky:fullscreen { width: 100vw; height: 100vh; }
 .stars-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
-.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--surface-page); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
+.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) calc(var(--mw-soft) / 2) var(--mw-backing); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
 .stars-credit:hover, .stars-credit:focus-visible { text-decoration: underline; }
 .stars-credit svg { width: 26px; height: 16px; fill: currentColor; }
 /* One block in the middle of the sky, above the foot row. It appears with the first breath. */
@@ -1866,9 +1878,15 @@ body {
 .ritual__block { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: min(34em, 100%); color: var(--text-heading); opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__block.is-on { opacity: 1; }
 .ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-size-l); }
-/* The backing sits behind each line of text only, so the sky shows everywhere else. */
-.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); background: color-mix(in srgb, var(--surface-page) 86%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.ritual__block span:empty { padding: 0; }
+/* The backing sits behind the words only, so the sky shows everywhere else. */
+.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) var(--mw-soft) var(--mw-backing); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* A phrase or question that wraps gets one soft block, so the backing of one line does not cross the next. */
+.ritual__phrase span, .ritual__breath span { display: inline-block; padding: var(--space-1) var(--space-3); text-wrap: balance; }
+.ritual__block span:empty { padding: 0; background: none; box-shadow: none; }
+.ritual__breath span.is-arriving { animation: screen-fade var(--mw-words-fade) ease backwards; }
+/* The phrases and the breaths share one fixed space, so nothing shifts as the lines change. */
+.ritual__block { display: grid; justify-items: center; gap: var(--space-6); }
+.ritual__block .ritual__phrase, .ritual__block .ritual__breath { grid-area: 2 / 1; min-height: 5em; }
 .ritual__words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
 .ritual__words span { opacity: 0; transition: opacity var(--mw-words-fade) ease; }
 .ritual__words span.is-on { opacity: 1; }
@@ -1883,6 +1901,7 @@ body {
 .ambient.is-leaving { animation: sky-leave var(--mw-sent-fade) ease forwards; }
 @keyframes sky-leave { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 .panel .glimmers-frame { max-width: var(--mw-keepsake); margin-inline: auto; }
+.panel .glimmers-frame:fullscreen { max-width: none; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .ambient.is-leaving { display: none; } }
 
 /* Wish and post */
@@ -1923,17 +1942,18 @@ a.atk-btn { text-decoration: none; }
     <h1>About and privacy</h1>
 
     <h2>About</h2>
-    <p>Midwintering is a small ritual for the turning year, made from your Are.na. You look back, find three words, choose an image, think ahead, and, if you like, share one wish with everyone else’s glimmers.</p>
-    <p>It is part of <a href="index.html">Are.na Tools and Toys</a>, built on the <a href="https://www.are.na/developers" target="_blank" rel="noopener">Are.na API</a> by <a href="https://www.mildlydiverting.com" target="_blank" rel="noopener">Kim Plowright</a>. Not affiliated with or endorsed by <a href="https://www.are.na" target="_blank" rel="noopener">Are.na</a>.</p>
-    <p>Some of the questions are adapted, with thanks, from <a href="https://yearcompass.com/gb" target="_blank" rel="noopener">YearCompass</a>, a free booklet for reflecting on your year and planning the next. Do try the whole thing.</p>
-    <p><em>Vibe-coded.</em> Built with an AI assistant. It works for me and is tested, but try it on something unimportant first. Source is on <a href="https://github.com/mildlydiverting/are.na-toolkit" target="_blank" rel="noopener">GitHub</a> under the <a href="https://github.com/mildlydiverting/are.na-toolkit/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>. Found a bug? Let me know in <a href="https://github.com/mildlydiverting/are.na-toolkit/issues" target="_blank" rel="noopener">GitHub issues</a>. Be kind, I am a gentle soul.</p>
+    <p>Midwintering is a small ritual for reflecting on your year, using things saved on Are.na as reminders. It encourages you to think back, think about your coming year, and to share a small hopeful thing back to a public Are.na channel to inspire others.</p>
+    <p>The idea of <a href="https://www.rhythmofregulation.com/glimmers" target="_blank" rel="noopener">Glimmers comes from Deb Dana</a>, who describes them as micro-moments and things you notice that foster feelings of well-being.</p>
+    <p>Some of the questions are adapted, with thanks, from <a href="https://yearcompass.com" target="_blank" rel="noopener">YearCompass</a>, a free booklet for reflecting on your year and planning the next. Try the whole thing - it’s really helpful.</p>
+    <p>Midwintering is built on the <a href="https://www.are.na/developers" target="_blank" rel="noopener">Are.na API</a> by <a href="https://www.mildlydiverting.com/" target="_blank" rel="noopener">Kim Plowright</a>. It is not affiliated with or endorsed by Are.na.</p>
+    <p>It’s vibe-coded, thoughtfully. It works for me and is tested, but I’m not responsible if you use it to trash your life - use it carefully. Source is on <a href="https://github.com/mildlydiverting/are.na-toolkit" target="_blank" rel="noopener">GitHub</a> (<a href="https://github.com/mildlydiverting/are.na-toolkit/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>). Found a bug? Let me know in <a href="https://github.com/mildlydiverting/are.na-toolkit/issues" target="_blank" rel="noopener">GitHub issues</a>. Be kind, I am a gentle soul.</p>
 
     <h2>Privacy</h2>
     <ul>
-      <li><strong>Sent to an AI service.</strong> What you write in Looking back (the first 4,000 characters), once, to find a few meaningful words. It goes to an EU-based AI service (Mistral, with Cloudflare as a fallback). It isn’t linked to your name or Are.na account, and it isn’t used for model training.</li>
-      <li><strong>Kept in your browser.</strong> Everything you write, including Coming year and your wish. It is kept in this tab, and goes when you close it. You can save it as a PDF or text file at the end.</li>
-      <li><strong>Read from Are.na.</strong> Your images from this year, and images found by your three words. Signed out, it reads a few public channels instead.</li>
-      <li><strong>Posted to Are.na.</strong> Only the wish and glimmers you choose to send, from your account, and only when you press the button. Nothing else you’ve written goes with it.</li>
+      <li><strong>What is read from Are.na.</strong> Your images from this year, and images found by searching with your three words. Signed out, it reads a few public channels instead.</li>
+      <li><strong>What is sent to an AI service.</strong> The first 4,000 characters you write in ‘Looking back’, once, to find a few meaningful words. It goes to an EU-based AI service (<a href="https://legal.mistral.ai/terms/privacy-policy/?lang=en" target="_blank" rel="noopener">Mistral</a>, with a Cloudflare <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener">Worker</a> as a fallback). This isn’t linked to your name or Are.na account, and it isn’t used for model training.</li>
+      <li><strong>What stays in your browser.</strong> Everything you write, including ‘Coming year’ and ‘Your wish’. It is kept in this tab, and goes when you close it. You can save it as a PDF or text file at the end if you want to keep it yourself. Your Are.na sign-in is remembered in this browser until you press Disconnect.</li>
+      <li><strong>What is posted to Are.na.</strong> Only your public wish, your three words, and the animated glimmers you choose to send are shared from your account, and only when you press the button. Nothing else you’ve written goes with it.</li>
       <li><strong>Analytics and cookies.</strong> None.</li>
     </ul>
   </main>

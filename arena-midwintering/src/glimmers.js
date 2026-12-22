@@ -45,6 +45,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
   let starsOn = !hold;              // the entrance clock runs once this is true
   let backdropAlpha = hold ? 0 : 1; // how much of the background shows
   let backdropFade = 0;             // seconds the background takes to come up, once asked
+  let glowClock = 0, glowCycle = 16;  // seconds, for the drifting background
   let kind = backdrop, image = null, look = {};   // the background, screen only
 
   function readTheme() {
@@ -55,6 +56,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
     };
     const num = (name, fallback) => parseFloat(css.getPropertyValue(name)) || fallback;
     look = { bg: theme.bg, tone: num('--mw-backdrop-tone', 0.55), glow: num('--mw-backdrop-glow', 0.22), blurPixels: num('--mw-backdrop-blur-pixels', 16) };
+    glowCycle = num('--mw-glow-cycle', 16);
     font = `400 28px ${css.getPropertyValue('--font-sans').trim() || 'Arial, sans-serif'}`;
     draw();
   }
@@ -73,7 +75,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
     if (scenery) {
       g.save();
       g.globalAlpha = backdropAlpha;
-      paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look });
+      paintBackdrop(g, { kind, image, colours, seed: currentSeed, width: w, height: hh, look: { ...look, turn: glowClock / glowCycle } });
       g.restore();
     }
     const opts = { width: w, height: hh, T: DRIFT.T };
@@ -110,6 +112,7 @@ export function createGlimmers({ colours, seed, blockUrl, label, paused = false,
     if (!playing || document.hidden) return;
     const step = Math.min(0.1, (now - last) / 1000);
     t = (t + step) % DRIFT.T;
+    glowClock = (glowClock + step) % glowCycle;
     if (entering && starsOn) { arrived += step; entering = arrived < entrance.spread + entrance.fade; }
     if (backdropFade && backdropAlpha < 1) backdropAlpha = Math.min(1, backdropAlpha + step / backdropFade);
     last = now;

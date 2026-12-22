@@ -10,7 +10,7 @@ export const LIMITS = { wish: 500, title: 60 };
 export const SOURCE_TITLE = 'midwintering (animated view)';
 export const COPY = {
   wishQuestion: 'As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?',
-  wishHint: 'Your wish will be posted with your glimmers.',
+  wishHint: 'Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.',
   wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',
 };
@@ -33,7 +33,7 @@ export function titleFrom(wish, blockTitle) {
 }
 
 export const altTextFor = (blockTitle, blockId) =>
-  `Falling are.na asterisks, gentle as snow, in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
+  `Falling Are.na asterisks, gentle as snow, in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
 
 // The title is the three words. With none, it falls back to the start of the wish.
 export function postTitle({ words, wish, blockTitle }) {

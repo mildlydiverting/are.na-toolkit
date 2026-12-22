@@ -7,7 +7,7 @@
 import { parseSourceInput } from '../../shared/api/parse-input.js';
 import { fetchChannelMeta, fetchChannelImages } from '../../shared/api/arena-fetch.js';
 
-export const FALLBACK_COUNT = 6;
+export const FALLBACK_COUNT = 10;
 const READABLE = ['public', 'closed'];
 
 // Links in, channel slugs out. Anything that isn't a channel link is reported, not dropped silently.

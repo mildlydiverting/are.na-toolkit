@@ -7,10 +7,15 @@ import { pngRandom } from '../../shared/colour/stars.js';
 
 export const BACKDROPS = ['plain', 'blur', 'glow'];
 
-export function glowSpots(colours, seed, count = 5) {
+// turn: 0–1 through the drift cycle. Each spot circles gently from its own starting point, and 0 and 1 match.
+export function glowSpots(colours, seed, count = 5, turn = 0) {
   const rand = pngRandom(seed);
   const top = [...colours].sort((a, b) => (b.proportion || 0) - (a.proportion || 0)).slice(0, count);
-  return top.map(c => ({ hex: c.hex, x: rand(), y: rand(), r: 0.3 + rand() * 0.3 }));
+  return top.map((c, i) => {
+    const x = rand(), y = rand(), r = 0.3 + rand() * 0.3;
+    const angle = 2 * Math.PI * (turn + i / count);
+    return { hex: c.hex, r, x: x + 0.08 * Math.cos(angle), y: y + 0.08 * Math.sin(angle) };
+  });
 }
 
 // A blur by shrinking the picture to a few pixels and letting the browser smooth it back up. (ctx.filter isn't
@@ -48,7 +53,7 @@ export function paintBackdrop(g, { kind, image, colours, seed, width, height, lo
   } else if (kind === 'glow') {
     g.save();
     g.globalAlpha = look.glow;
-    for (const s of glowSpots(colours, seed)) {
+    for (const s of glowSpots(colours, seed, 5, look.turn || 0)) {
       const x = s.x * width, y = s.y * height, r = s.r * Math.max(width, height);
       const fill = g.createRadialGradient(x, y, 0, x, y, r);
       fill.addColorStop(0, s.hex);

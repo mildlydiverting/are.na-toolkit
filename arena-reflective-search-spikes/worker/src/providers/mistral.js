@@ -30,5 +30,5 @@ export async function extractWithMistral(text, env, fetchImpl = fetch, count = 3
   const result = await response.json();
   const content = result?.choices?.[0]?.message?.content;
   if (!content) throw new Error('Mistral returned an empty response.');
-  return parseTerms(content, 'Mistral', count);
+  return parseTerms(content, 'Mistral', count, text);
 }

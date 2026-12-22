@@ -45,6 +45,7 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
 
   function finish() {
     phrase.classList.remove('is-on');
+    breathText.classList.add('is-arriving');
     say(CARRY_PROMPT);
     onDone();
   }
