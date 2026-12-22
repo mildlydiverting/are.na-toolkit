@@ -141,7 +141,7 @@ Search problems:
 What happens in the middle, in order:
 
 1. The stars arrive softly.
-2. From a blank screen, four beats of 3.5 seconds, three times round: Breathe in… / …hold… / …and out. / …and hold. The first time round, the background fades in on the hold and the stars begin on the out, and both carry on after that.
+2. From a blank screen, four beats of 3.5 seconds, three times round: Breathe in… / hold… / and out… / and hold… The first time round, the background fades in on the hold and the stars begin on the out, and both carry on after that.
 3. Your three words, one after another.
 4. Up to three phrases from your own writing, each drifting in and out once.
 5. The closing question: As the year turns, what would you like to carry with you?

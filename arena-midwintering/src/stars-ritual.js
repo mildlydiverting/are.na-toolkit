@@ -73,13 +73,13 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
     const beat = tokenMs('--mw-breath-beat', 3500);
     say('Breathe in…');
     later(() => {
-      say('…hold…');
+      say('hold…');
       if (first) onStage('background');
       later(() => {
-        say('…and out.');
+        say('and out…');
         if (first) onStage('stars');
         later(() => {
-          say('…and hold.');
+          say('and hold…');
           later(() => breathe(left - 1, false), beat);
         }, beat);
       }, beat);

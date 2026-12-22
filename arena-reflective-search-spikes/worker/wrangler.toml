@@ -14,7 +14,18 @@ ALLOWED_ORIGIN = "https://mildlydiverting.github.io,http://localhost:8000,http:/
 binding = "AI"
 remote = true
 
-# Add a Workers Rate Limiting binding named RATE_LIMITER before public use.
+# Failsafes. Counts are approximate and kept per Cloudflare location; the spending cap in Mistral is the hard stop.
+# Each internet connection (IP):
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "7201"
+simple = { limit = 10, period = 60 }
+
+# Everyone together:
+[[ratelimits]]
+name = "RATE_LIMITER_ALL"
+namespace_id = "7202"
+simple = { limit = 60, period = 60 }
 
 [observability.logs]
 enabled = true

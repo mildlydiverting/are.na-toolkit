@@ -32,10 +32,12 @@ export default {
     // How many words to offer: three unless asked for more.
     const count = Number.isInteger(body?.count) ? Math.min(Math.max(body.count, 3), 10) : 3;
 
-    if (env.RATE_LIMITER) {
-      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-      const limit = await env.RATE_LIMITER.limit({ key: ip });
-      if (!limit.success) return json({ error: 'A lot of requests have come from this connection. Please pause for a moment.' }, 429, cors.headers);
+    // Per connection first, so one person over their limit doesn't use up everyone's allowance.
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    for (const [limiter, key] of [[env.RATE_LIMITER, ip], [env.RATE_LIMITER_ALL, 'all']]) {
+      if (limiter && !(await limiter.limit({ key })).success) {
+        return json({ error: 'A lot of requests are arriving. Please pause for a moment.' }, 429, cors.headers);
+      }
     }
 
     try {
