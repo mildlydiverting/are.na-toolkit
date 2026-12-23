@@ -1579,7 +1579,7 @@
   --mw-star-fade: 4s;                 /* and each takes this long to arrive */
   --mw-breath-start: 1.5s;            /* a blank screen, then the first breath */
   --mw-breaths: 3;
-  --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
+  --mw-breath-beat: 4s;               /* in, hold, out, hold: each line's time on screen, both its fades included */
   --mw-breath-fade: 0.8s;             /* one breath line fading out, then the next fading in */
   --mw-word-step: 2s;                 /* between one word appearing and the next */
   --mw-phrase-every: 4s;              /* how long each phrase stays */
@@ -5447,14 +5447,16 @@ function describeSignInError(err) {
 // Endpoints: POST /v3/uploads/presign (answers { files: [{ upload_url, key, content_type }], expires_in }),
 // then POST /v3/blocks (https://www.are.na/developers/explore/block/post-block).
 
-// Dev target while building (plan §9.3). Phase 7 swaps this for the public `midwintering` channel; never ship it as is.
-const POST_CHANNEL = 'zz-test-channel';
+// Where wishes go: https://www.are.na/kim-plowright/midwintering. It has to be open for other people to add to it.
+// (It was zz-test-channel until 23 Dec 2026.)
+const POST_CHANNEL = 'midwintering';
 const LIMITS = { wish: 500, title: 60 };
 // are.na shows who posted, so there is no name field. The source title and URL go on every block (Kim, 29 Nov).
 const SOURCE_TITLE = 'midwintering (animated view)';
 const COPY = {
   wishQuestion: 'As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?',
   wishPlaceholder: 'My wish for the person reading this would be…',
+  wishPlaceholderSignedOut: 'My wish for the year ahead would be…',
   wishHint: 'Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.',
   wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',
@@ -5676,14 +5678,16 @@ function samplePages(last, n) {
   return Array.from({ length: n }, (_, i) => Math.round(1 + (i * (last - 1)) / (n - 1)));
 }
 
-// fetchPage(page) → { items, totalPages }, newest first. onProgress(images) fires as pages arrive.
-// Resolves to { images, count, capped }; capped means there are more than are.na will list.
+// fetchPage(page) → { items, totalPages }, newest first. onProgress(images, blocks) fires as pages arrive.
+// Resolves to { images, blocks, count, capped }: images for the scatter, and the are.na blocks they came from, for
+// Your image. capped means there are more than are.na will list.
 async function gatherYear({ fetchPage, since, onProgress = () => {}, isCancelled = () => false, per = YEAR_PAGES.per, maxPages = YEAR_PAGES.maxPages, samples = YEAR_PAGES.samples }) {
   const cutoff = since.getTime();
   const pages = new Map();   // page number → its recent blocks
   let totalPages = 1;
 
-  const collected = () => [...pages.keys()].sort((a, b) => a - b).flatMap(p => pages.get(p)).map(yearImage).filter(Boolean);
+  const blocks = () => [...pages.keys()].sort((a, b) => a - b).flatMap(p => pages.get(p));
+  const collected = () => blocks().map(yearImage).filter(Boolean);
 
   async function recent(page) {
     if (pages.has(page)) return pages.get(page);
@@ -5691,7 +5695,7 @@ async function gatherYear({ fetchPage, since, onProgress = () => {}, isCancelled
     if (page === 1) totalPages = Math.max(1, Math.min(res.totalPages || 1, maxPages));
     const list = (res.items || []).filter(b => Date.parse(b.created_at) >= cutoff);
     pages.set(page, list);
-    if (!isCancelled()) onProgress(collected());
+    if (!isCancelled()) onProgress(collected(), blocks());
     return list;
   }
 
@@ -5714,6 +5718,7 @@ async function gatherYear({ fetchPage, since, onProgress = () => {}, isCancelled
 
   return {
     images: collected(),
+    blocks: blocks(),
     count: first.length ? (last - 1) * per + onLast : 0,
     capped: last === maxPages && onLast >= per,
   };
@@ -6369,9 +6374,10 @@ function newSeed(rng = Math.random) {
   return 1 + Math.floor(rng() * WORD_SEARCH.maxSeed);
 }
 
-// Query parameters for one word. scope 'all' is explicit: the default appears to favour your own blocks.
-function searchParamsFor(word, { sort = 'relevance', seed = null, per = WORD_SEARCH.perWord } = {}) {
-  const params = { query: word, type: 'Image', scope: 'all', sort: apiSortFor(sort), per, page: 1 };
+// Query parameters for one word. scope is 'all' or 'my' (their own). It is always sent: the default appears to favour
+// your own blocks.
+function searchParamsFor(word, { scope = 'all', sort = 'relevance', seed = null, per = WORD_SEARCH.perWord } = {}) {
+  const params = { query: word, type: 'Image', scope, sort: apiSortFor(sort), per, page: 1 };
   if (sort === 'random' && Number.isInteger(seed)) params.seed = seed;
   return params;
 }
@@ -6450,9 +6456,10 @@ async function checkSearchAccess(client) {
 // The whole search. Words go one after another (the throttle paces them).
 // options: sort 'relevance' | 'random'; seed (random only; made if missing); checkAccess false skips /me
 // when the page already knows the account can search; perWord, limit, minSide to experiment with; rng for tests.
-// Resolves to { images, words, sort, seed, found: { word: usable results } }.
+// scope 'my' searches only their own images. Resolves to { images, lists, words, sort, seed, found: { word: usable results } };
+// lists is [{ word, blocks }], before merging.
 async function searchWordImages(client, words, {
-  sort = 'relevance', seed = null, checkAccess = true,
+  scope = 'all', sort = 'relevance', seed = null, checkAccess = true,
   perWord = WORD_SEARCH.perWord, limit = WORD_SEARCH.limit, minSide = WORD_SEARCH.minSide, rng = Math.random,
 } = {}) {
   const cleaned = cleanSearchWords(words);
@@ -6468,7 +6475,7 @@ async function searchWordImages(client, words, {
   for (const word of cleaned) {
     let body;
     try {
-      body = await client.request('/search', searchParamsFor(word, { sort, seed: useSeed, per: perWord }));
+      body = await client.request('/search', searchParamsFor(word, { scope, sort, seed: useSeed, per: perWord }));
     } catch (err) {
       throw searchFailure(err);
     }
@@ -6476,7 +6483,58 @@ async function searchWordImages(client, words, {
   }
 
   const found = Object.fromEntries(lists.map(({ word, blocks }) => [word, blocks.filter(b => isUsableImage(b, minSide)).length]));
-  return { images: mergeWordResults(lists, { limit, minSide }), words: cleaned, sort, seed: useSeed, found };
+  return { images: mergeWordResults(lists, { limit, minSide }), lists, words: cleaned, sort, seed: useSeed, found };
+}
+
+</script>
+<script>
+// own-images.js: puts the person's own images on Your image. Pure: the caller does the fetching.
+//
+//   ownMatches(blocks, words)   → [{ word, blocks }]   their images whose own text mentions a word
+//   wideSample(blocks, n)       → blocks               one from each of n equal stretches of the year
+//   chooseImages({ … })         → images               the grid: their own first, then everyone's
+//
+// `year` is what Arriving gathered: up to 600 or so of their images, spread across the last twelve months.
+// Only public images are offered (isUsableImage), because the post names and links to the one they choose.
+
+const OWN_SHARE = 12;   // of the 25, how many places their own images can take when are.na has plenty to offer
+
+const plain = (v) => (typeof v === 'string' ? v : v?.plain || v?.markdown || '');
+const textOf = (block) => [block.title, plain(block.description), block.image?.alt_text].filter(Boolean).join(' ').toLowerCase().replace(/’/g, "'");
+
+// Words match from their start, so "drawing" finds "drawings" but "art" doesn't find "heart".
+function mentions(block, word) {
+  const text = textOf(block), wanted = word.toLowerCase().replace(/’/g, "'");
+  for (let at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + 1)) {
+    if (at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1])) return true;
+  }
+  return false;
+}
+
+const ownMatches = (blocks, words) => words.map(word => ({ word, blocks: blocks.filter(b => mentions(b, word)) }));
+
+function wideSample(blocks, n, rng = Math.random) {
+  if (blocks.length <= n) return blocks.slice();
+  return Array.from({ length: n }, (_, i) => blocks[Math.floor(((i + rng()) * blocks.length) / n)]);
+}
+
+// mine and everyone: [{ word, blocks }] from are.na search; both empty when the account can't search.
+// Order: their own images that match, then everyone's, then a spread of their year in any places left.
+function chooseImages({ year = [], words = [], mine = [], everyone = [], limit = WORD_SEARCH.limit, ownShare = OWN_SHARE, rng = Math.random }) {
+  const fromYear = ownMatches(year, words);
+  const own = mergeWordResults(words.map((word, i) => ({
+    word, blocks: [...fromYear[i].blocks, ...(mine.find(l => l.word === word)?.blocks || [])],
+  })), { limit });
+  const ownIds = new Set(own.map(i => i.id));
+  const others = mergeWordResults(everyone.map(l => ({ ...l, blocks: (l.blocks || []).filter(b => !ownIds.has(b.id)) })), { limit });
+  const images = own.slice(0, Math.max(ownShare, limit - others.length));
+  images.push(...others.slice(0, limit - images.length));
+  if (images.length < limit) {
+    const shown = new Set(images.map(i => i.id));
+    const spare = [...new Map(year.filter(b => isUsableImage(b) && !shown.has(b.id)).map(b => [b.id, b])).values()];
+    images.push(...wideSample(spare, limit - images.length, rng).map(b => imageFromSearch(b, '')));
+  }
+  return images;
 }
 
 </script>
@@ -6688,7 +6746,9 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
   // Four equal beats: in, hold, out, hold. The first time round, the sky arrives with the hold and the out.
   function breathe(left, first = true) {
     if (!left) { say(''); return showWords(0); }
-    const beat = tokenMs('--mw-breath-beat', 3500);
+    const beat = tokenMs('--mw-breath-beat', 4000);
+    // Every other line waits for the one before to fade; the very first doesn't, so its beat is that much shorter.
+    const opening = first ? beat - tokenMs('--mw-breath-fade', 800) : beat;
     say('Breathe in…');
     later(() => {
       say('hold…');
@@ -6701,7 +6761,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
           later(() => breathe(left - 1, false), beat);
         }, beat);
       }, beat);
-    }, beat);
+    }, opening);
   }
 
   const count = Number(getComputedStyle(document.documentElement).getPropertyValue('--mw-breaths')) || 3;
@@ -6758,7 +6818,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     posted:      null,    // { url, channelTitle } once posted
     screen:      'welcome',
     furthest:    0,       // index of the furthest screen reached
-    year:        { status: 'idle', images: [], count: 0, capped: false },   // this year's images, for Arriving
+    year:        { status: 'idle', images: [], blocks: [], count: 0, capped: false },   // this year's images, for Arriving
     paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
 
@@ -7018,16 +7078,20 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
   }
 
   // Updates the screen in place, so the lines and images aren't restarted by a redraw.
-  async function loadYear() {
-    const user = auth.getUser();
-    if (!user || S.year.status !== 'idle') return;
+  let yearLoad = Promise.resolve();   // settles when the gathering has finished, well or badly
+  function loadYear() {
+    if (auth.getUser() && S.year.status === 'idle') yearLoad = gatherTheYear(auth.getUser());
+    return yearLoad;
+  }
+
+  async function gatherTheYear(user) {
     const gen = ++yearGen;
-    S.year = { status: 'loading', images: [], count: 0, capped: false };
+    S.year = { status: 'loading', images: [], blocks: [], count: 0, capped: false };
     try {
       const result = await gatherYear({
         since: yearAgo(),
         isCancelled: () => gen !== yearGen,
-        onProgress: (images) => { S.year.images = images; showYear(); },
+        onProgress: (images, blocks) => { S.year.images = images; S.year.blocks = blocks; showYear(); },
         fetchPage: async (page) => {
           const body = await client.request(`/users/${encodeURIComponent(user.id)}/contents`, { type: 'Image', sort: 'created_at_desc', per: YEAR_PAGES.per, page });
           return { items: body?.data || [], totalPages: body?.meta?.total_pages };
@@ -7045,7 +7109,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
 
   function forgetYear() {
     yearGen++;
-    S.year = { status: 'idle', images: [], count: 0, capped: false };
+    S.year = { status: 'idle', images: [], blocks: [], count: 0, capped: false };
   }
 
   function screenArriving() {
@@ -7163,6 +7227,26 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     S.search = { status: 'idle', key: '', images: [], message: '' };
   }
 
+  // Their own images first, then everyone's. Free accounts can't search, so they get their own year: images that
+  // mention the words, then a wide sample. With nothing of their own, the public channels stand in.
+  async function findImages(words, isCancelled) {
+    let mine = [], everyone = [], failure = null;
+    try {
+      everyone = (await searchWordImages(client, words)).lists;
+      if (isCancelled()) return [];
+      mine = (await searchWordImages(client, words, { scope: 'my', checkAccess: false })).lists;
+    } catch (err) {
+      failure = err;
+      if (err.kind !== 'needsTier') console.warn('arena-midwintering: search failed; using their own year', err.kind || err);
+    }
+    await loadYear();
+    if (isCancelled()) return [];
+    const images = chooseImages({ year: S.year.blocks, words, mine, everyone });
+    if (images.length || !failure) return images;
+    if (failure.kind !== 'needsTier') throw failure;
+    return fetchFallbackImages(client, channelSlugs(FALLBACK_CHANNELS).slugs, FALLBACK_COUNT, { metas: fallbackMetas, isCancelled });
+  }
+
   // Runs as soon as the words are known, and again if one changes.
   async function startSearch() {
     if (!auth.getUser()) return;
@@ -7178,7 +7262,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     S.search = { status: 'loading', key, images: [], message: '' };
     syncToasts();
     try {
-      const { images } = await searchWordImages(client, words);
+      const images = await findImages(words, () => gen !== searchGen);
       if (gen !== searchGen) return;
       S.search = { status: 'done', key, images, message: images.length ? '' : 'Nothing came back for those words. Try changing one.' };
     } catch (err) {
@@ -7508,12 +7592,12 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     });
     const anyPicked = pool.some(isChosen);
 
-    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'People saved and shared these images this year on Are.na.' : '')
+    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'People saved and shared these images on Are.na.' : '')
       : S.search.status === 'idle' ? 'Add three words on the last screen to see images here.'
       : '';
     let searchError = null;
     if (!signedIn && S.fallback.status === 'error') {
-      searchError = errorWithRetry('No images', 'Couldn’t reach the public channels just now. You can also paste a block or channel of your own below.', 'Try again', () => { S.fallback.status = 'idle'; startFallback(); });
+      searchError = errorWithRetry('No images', 'Couldn’t reach the public channels just now. You can paste a block or channel of your own below.', 'Try again', () => { S.fallback.status = 'idle'; startFallback(); });
     } else if (signedIn && S.search.status === 'error') {
       searchError = errorWithRetry('No images', S.search.message, 'Try again', () => { startSearch(); });
     } else if (signedIn && S.search.status === 'done' && !S.search.images.length) {
@@ -7783,7 +7867,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
       words: S.words.map(w => w.trim()).filter(Boolean),
       phrases: phrasesFrom(S.back, 3),
       done: S.starsSeen,
-      onStage: (what) => { if (what === 'background') player.revealBackdrop(tokenMs('--mw-breath-beat', 3500) / 1000); else player.startStars(); },
+      onStage: (what) => { if (what === 'background') player.revealBackdrop(tokenMs('--mw-breath-beat', 4000) / 1000); else player.startStars(); },
       onDone: () => { S.starsSeen = true; if (onScreen('stars')) setPrimary(continueAction()); },
     }));
     content.push(ritual.element);
@@ -7832,7 +7916,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     const wish = ATK.Textarea({ rows: 6, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; persist(); count(); } });
     wish.maxLength = LIMITS.wish;
     wish.classList.add('freewrite__box');
-    wish.placeholder = COPY.wishPlaceholder;
+    wish.placeholder = auth.getUser() ? COPY.wishPlaceholder : COPY.wishPlaceholderSignedOut;
     wish.setAttribute('aria-label', COPY.wishQuestion);
     count();
     // Set out like the other writing screens, so the question and the typing are the same size.

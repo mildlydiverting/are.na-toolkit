@@ -1544,7 +1544,7 @@
   --mw-star-fade: 4s;                 /* and each takes this long to arrive */
   --mw-breath-start: 1.5s;            /* a blank screen, then the first breath */
   --mw-breaths: 3;
-  --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
+  --mw-breath-beat: 4s;               /* in, hold, out, hold: each line's time on screen, both its fades included */
   --mw-breath-fade: 0.8s;             /* one breath line fading out, then the next fading in */
   --mw-word-step: 2s;                 /* between one word appearing and the next */
   --mw-phrase-every: 4s;              /* how long each phrase stays */
@@ -2016,17 +2016,21 @@ a.atk-btn { text-decoration: none; }
     <h1>About and privacy</h1>
 
     <h2>About</h2>
-    <p>Midwintering is a small ritual for reflecting on your year, using things saved on Are.na as reminders. It encourages you to think back, think about your coming year, and to share a small hopeful thing back to a public Are.na channel to inspire others.</p>
-    <p>The idea of <a href="https://www.rhythmofregulation.com/glimmers" target="_blank" rel="noopener">Glimmers comes from Deb Dana</a>, who describes them as micro-moments and things you notice that foster feelings of well-being.</p>
+    <p>Midwintering is a small ritual for reflecting on your year, using images saved on Are.na as reminders. It encourages you to think back to good moments from your year, think about your coming year, and to share a small hopeful wish back to a public Are.na channel to inspire others.</p>
+    <p>The concept of <a href="https://www.rhythmofregulation.com/glimmers" target="_blank" rel="noopener">Glimmers comes from Deb Dana</a>, who describes them as micro-moments and things you notice that foster feelings of well-being.</p>
     <p>Some of the questions are adapted, with thanks, from <a href="https://yearcompass.com" target="_blank" rel="noopener">YearCompass</a>, a free booklet for reflecting on your year and planning the next. Try the whole thing - it’s really helpful.</p>
-    <p>Midwintering is built on the <a href="https://www.are.na/developers" target="_blank" rel="noopener">Are.na API</a> by <a href="https://www.mildlydiverting.com/" target="_blank" rel="noopener">Kim Plowright</a>. It is not affiliated with or endorsed by Are.na.</p>
-    <p>It’s vibe-coded, thoughtfully. It works for me and is tested, but I’m not responsible if you use it to trash your life - use it carefully. Source is on <a href="https://github.com/mildlydiverting/are.na-toolkit" target="_blank" rel="noopener">GitHub</a> (<a href="https://github.com/mildlydiverting/are.na-toolkit/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>). Found a bug? Let me know in <a href="https://github.com/mildlydiverting/are.na-toolkit/issues" target="_blank" rel="noopener">GitHub issues</a>. Be kind, I am a gentle soul.</p>
+    <p>Midwintering is built on the <a href="https://www.are.na/developers" target="_blank" rel="noopener">Are.na API</a> by <a href="https://www.mildlydiverting.com/" target="_blank" rel="noopener">Kim Plowright</a>. <strong>It is not affiliated with nor endorsed by Are.na.</strong></p>
+    <p>If you’re signed in, and using a premium or ++ account, Midwintering searches all of Are.na for images using the words extracted from your writing. This may include NSFW content, as it is not currently possible to filter this in the API.</p>
+    <p>It’s vibe-coded, thoughtfully. It works for me and is tested, but no guarantees the robot and I haven’t fucked it up, somehow. I take no responsibility if you somehow use it to ruin your life. Be kind to yourself, and practice care, please.</p>
+    <p>The source is on <a href="https://github.com/mildlydiverting/are.na-toolkit" target="_blank" rel="noopener">GitHub under an MIT licence</a>. Found a bug? Let me know in <a href="https://github.com/mildlydiverting/are.na-toolkit/issues" target="_blank" rel="noopener">GitHub issues</a>. Be kind, I am a gentle soul.</p>
+    <p>Want to know more? Find me on <a href="https://www.are.na/kim-plowright" target="_blank" rel="noopener">Are.na</a>, <a href="https://www.instagram.com/mildlydiverting/" target="_blank" rel="noopener">Instagram</a>, <a href="https://bsky.app/profile/mildlydiverting.bsky.social" target="_blank" rel="noopener">Bluesky</a>, get my <a href="https://www.mildlydiverting.com/newsletter" target="_blank" rel="noopener">newsletter</a> or <a href="https://www.mildlydiverting.com/classes-workshops-teaching" target="_blank" rel="noopener">come to my drawing classes in Canterbury or Ramsgate, UK</a>.</p>
 
     <h2>Privacy</h2>
+    <p>Midwintering reads from are.na and sends your “looking back” writing to an AI service to find some meaningful words. Only the wish you choose to share is posted. We use no analytics.</p>
     <ul>
       <li><strong>What is read from Are.na.</strong> Your images from this year, and images found by searching with your three words. Signed out, it reads a few public channels instead.</li>
-      <li><strong>What is sent to an AI service.</strong> The first 4,000 characters you write in ‘Looking back’, once, to find a few meaningful words. It goes to an EU-based AI service (<a href="https://legal.mistral.ai/terms/privacy-policy/?lang=en" target="_blank" rel="noopener">Mistral</a>, with a Cloudflare <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener">Worker</a> as a fallback). This isn’t linked to your name or Are.na account, and it isn’t used for model training.</li>
-      <li><strong>What stays in your browser.</strong> Everything you write, including ‘Coming year’ and ‘Your wish’. It is kept in this tab, and goes when you close it. You can save it as a PDF or text file at the end if you want to keep it yourself. Your Are.na sign-in is remembered in this browser until you press Disconnect.</li>
+      <li><strong>What is sent to an AI service.</strong> The first 4,000 characters you write in ‘Looking back’, once, to find ten words. It goes to an EU-based AI service (<a href="https://legal.mistral.ai/terms/privacy-policy/?lang=en" target="_blank" rel="noopener">Mistral</a>) via a Cloudflare <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener">Worker</a>, and uses Cloudflare’s AI Worker as a fallback if Mistral is not working. This isn’t linked to your name or Are.na account, and it isn’t used for model training.</li>
+      <li><strong>What stays in your browser.</strong> Everything you write, including ‘Coming year’ and ‘Your wish’. It is kept in this browser tab, and goes when you close it. You can save it as a PDF or text file at the end if you want to keep it yourself. Your Are.na sign-in is remembered in this browser until you press Disconnect.</li>
       <li><strong>What is posted to Are.na.</strong> Only your public wish, your three words, and the animated glimmers you choose to send are shared from your account, and only when you press the button. Nothing else you’ve written goes with it.</li>
       <li><strong>Analytics and cookies.</strong> None.</li>
     </ul>

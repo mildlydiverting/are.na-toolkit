@@ -57,7 +57,7 @@
   --mw-star-fade: 4s;                 /* and each takes this long to arrive */
   --mw-breath-start: 1.5s;            /* a blank screen, then the first breath */
   --mw-breaths: 3;
-  --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
+  --mw-breath-beat: 4s;               /* in, hold, out, hold: each line's time on screen, both its fades included */
   --mw-breath-fade: 0.8s;             /* one breath line fading out, then the next fading in */
   --mw-word-step: 2s;                 /* between one word appearing and the next */
   --mw-phrase-every: 4s;              /* how long each phrase stays */

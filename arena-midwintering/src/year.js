@@ -26,14 +26,16 @@ export function samplePages(last, n) {
   return Array.from({ length: n }, (_, i) => Math.round(1 + (i * (last - 1)) / (n - 1)));
 }
 
-// fetchPage(page) → { items, totalPages }, newest first. onProgress(images) fires as pages arrive.
-// Resolves to { images, count, capped }; capped means there are more than are.na will list.
+// fetchPage(page) → { items, totalPages }, newest first. onProgress(images, blocks) fires as pages arrive.
+// Resolves to { images, blocks, count, capped }: images for the scatter, and the are.na blocks they came from, for
+// Your image. capped means there are more than are.na will list.
 export async function gatherYear({ fetchPage, since, onProgress = () => {}, isCancelled = () => false, per = YEAR_PAGES.per, maxPages = YEAR_PAGES.maxPages, samples = YEAR_PAGES.samples }) {
   const cutoff = since.getTime();
   const pages = new Map();   // page number → its recent blocks
   let totalPages = 1;
 
-  const collected = () => [...pages.keys()].sort((a, b) => a - b).flatMap(p => pages.get(p)).map(yearImage).filter(Boolean);
+  const blocks = () => [...pages.keys()].sort((a, b) => a - b).flatMap(p => pages.get(p));
+  const collected = () => blocks().map(yearImage).filter(Boolean);
 
   async function recent(page) {
     if (pages.has(page)) return pages.get(page);
@@ -41,7 +43,7 @@ export async function gatherYear({ fetchPage, since, onProgress = () => {}, isCa
     if (page === 1) totalPages = Math.max(1, Math.min(res.totalPages || 1, maxPages));
     const list = (res.items || []).filter(b => Date.parse(b.created_at) >= cutoff);
     pages.set(page, list);
-    if (!isCancelled()) onProgress(collected());
+    if (!isCancelled()) onProgress(collected(), blocks());
     return list;
   }
 
@@ -64,6 +66,7 @@ export async function gatherYear({ fetchPage, since, onProgress = () => {}, isCa
 
   return {
     images: collected(),
+    blocks: blocks(),
     count: first.length ? (last - 1) * per + onLast : 0,
     capped: last === maxPages && onLast >= per,
   };

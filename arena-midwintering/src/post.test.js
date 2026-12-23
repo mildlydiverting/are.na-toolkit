@@ -99,7 +99,7 @@ describe('blockBody', () => {
     expect(JSON.stringify(b)).not.toContain('Kim');
     expect(b.metadata.mdtk_midwintering_name).toBe(undefined);
   });
-  it('posts to the test channel while building', () => { expect(POST_CHANNEL).toBe('zz-test-channel'); });
+  it('posts to the midwintering channel', () => { expect(POST_CHANNEL).toBe('midwintering'); });
   it('strips the signature from an upload address', () => {
     expect(publicUrlFor('https://s3.amazonaws.com/b/uploads/u/f.png?X-Amz-Signature=abc&x=1')).toBe('https://s3.amazonaws.com/b/uploads/u/f.png');
   });

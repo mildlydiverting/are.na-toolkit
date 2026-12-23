@@ -3,14 +3,16 @@
 // Endpoints: POST /v3/uploads/presign (answers { files: [{ upload_url, key, content_type }], expires_in }),
 // then POST /v3/blocks (https://www.are.na/developers/explore/block/post-block).
 
-// Dev target while building (plan §9.3). Phase 7 swaps this for the public `midwintering` channel; never ship it as is.
-export const POST_CHANNEL = 'zz-test-channel';
+// Where wishes go: https://www.are.na/kim-plowright/midwintering. It has to be open for other people to add to it.
+// (It was zz-test-channel until 23 Dec 2026.)
+export const POST_CHANNEL = 'midwintering';
 export const LIMITS = { wish: 500, title: 60 };
 // are.na shows who posted, so there is no name field. The source title and URL go on every block (Kim, 29 Nov).
 export const SOURCE_TITLE = 'midwintering (animated view)';
 export const COPY = {
   wishQuestion: 'As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?',
   wishPlaceholder: 'My wish for the person reading this would be…',
+  wishPlaceholderSignedOut: 'My wish for the year ahead would be…',
   wishHint: 'Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.',
   wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',

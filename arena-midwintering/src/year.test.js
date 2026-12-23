@@ -53,7 +53,7 @@ describe('gatherYear', () => {
     expect(fetchPage).toHaveBeenCalledTimes(1);
   });
   it('copes with nothing this year, and with nothing at all', async () => {
-    expect(await run(library(0, 30))).toEqual({ images: [], count: 0, capped: false });
+    expect(await run(library(0, 30))).toEqual({ images: [], blocks: [], count: 0, capped: false });
     expect((await run(library(0, 0))).count).toBe(0);
   });
   it('says when are.na will list no more', async () => {

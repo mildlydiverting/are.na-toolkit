@@ -39,7 +39,7 @@
     posted:      null,    // { url, channelTitle } once posted
     screen:      'welcome',
     furthest:    0,       // index of the furthest screen reached
-    year:        { status: 'idle', images: [], count: 0, capped: false },   // this year's images, for Arriving
+    year:        { status: 'idle', images: [], blocks: [], count: 0, capped: false },   // this year's images, for Arriving
     paused:      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),   // reduced motion: start still
   };
 
@@ -299,16 +299,20 @@
   }
 
   // Updates the screen in place, so the lines and images aren't restarted by a redraw.
-  async function loadYear() {
-    const user = auth.getUser();
-    if (!user || S.year.status !== 'idle') return;
+  let yearLoad = Promise.resolve();   // settles when the gathering has finished, well or badly
+  function loadYear() {
+    if (auth.getUser() && S.year.status === 'idle') yearLoad = gatherTheYear(auth.getUser());
+    return yearLoad;
+  }
+
+  async function gatherTheYear(user) {
     const gen = ++yearGen;
-    S.year = { status: 'loading', images: [], count: 0, capped: false };
+    S.year = { status: 'loading', images: [], blocks: [], count: 0, capped: false };
     try {
       const result = await gatherYear({
         since: yearAgo(),
         isCancelled: () => gen !== yearGen,
-        onProgress: (images) => { S.year.images = images; showYear(); },
+        onProgress: (images, blocks) => { S.year.images = images; S.year.blocks = blocks; showYear(); },
         fetchPage: async (page) => {
           const body = await client.request(`/users/${encodeURIComponent(user.id)}/contents`, { type: 'Image', sort: 'created_at_desc', per: YEAR_PAGES.per, page });
           return { items: body?.data || [], totalPages: body?.meta?.total_pages };
@@ -326,7 +330,7 @@
 
   function forgetYear() {
     yearGen++;
-    S.year = { status: 'idle', images: [], count: 0, capped: false };
+    S.year = { status: 'idle', images: [], blocks: [], count: 0, capped: false };
   }
 
   function screenArriving() {
@@ -444,6 +448,26 @@
     S.search = { status: 'idle', key: '', images: [], message: '' };
   }
 
+  // Their own images first, then everyone's. Free accounts can't search, so they get their own year: images that
+  // mention the words, then a wide sample. With nothing of their own, the public channels stand in.
+  async function findImages(words, isCancelled) {
+    let mine = [], everyone = [], failure = null;
+    try {
+      everyone = (await searchWordImages(client, words)).lists;
+      if (isCancelled()) return [];
+      mine = (await searchWordImages(client, words, { scope: 'my', checkAccess: false })).lists;
+    } catch (err) {
+      failure = err;
+      if (err.kind !== 'needsTier') console.warn('arena-midwintering: search failed; using their own year', err.kind || err);
+    }
+    await loadYear();
+    if (isCancelled()) return [];
+    const images = chooseImages({ year: S.year.blocks, words, mine, everyone });
+    if (images.length || !failure) return images;
+    if (failure.kind !== 'needsTier') throw failure;
+    return fetchFallbackImages(client, channelSlugs(FALLBACK_CHANNELS).slugs, FALLBACK_COUNT, { metas: fallbackMetas, isCancelled });
+  }
+
   // Runs as soon as the words are known, and again if one changes.
   async function startSearch() {
     if (!auth.getUser()) return;
@@ -459,7 +483,7 @@
     S.search = { status: 'loading', key, images: [], message: '' };
     syncToasts();
     try {
-      const { images } = await searchWordImages(client, words);
+      const images = await findImages(words, () => gen !== searchGen);
       if (gen !== searchGen) return;
       S.search = { status: 'done', key, images, message: images.length ? '' : 'Nothing came back for those words. Try changing one.' };
     } catch (err) {
@@ -789,12 +813,12 @@
     });
     const anyPicked = pool.some(isChosen);
 
-    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'People saved and shared these images this year on Are.na.' : '')
+    const searchNote = !signedIn ? (S.fallback.status === 'done' ? 'People saved and shared these images on Are.na.' : '')
       : S.search.status === 'idle' ? 'Add three words on the last screen to see images here.'
       : '';
     let searchError = null;
     if (!signedIn && S.fallback.status === 'error') {
-      searchError = errorWithRetry('No images', 'Couldn’t reach the public channels just now. You can also paste a block or channel of your own below.', 'Try again', () => { S.fallback.status = 'idle'; startFallback(); });
+      searchError = errorWithRetry('No images', 'Couldn’t reach the public channels just now. You can paste a block or channel of your own below.', 'Try again', () => { S.fallback.status = 'idle'; startFallback(); });
     } else if (signedIn && S.search.status === 'error') {
       searchError = errorWithRetry('No images', S.search.message, 'Try again', () => { startSearch(); });
     } else if (signedIn && S.search.status === 'done' && !S.search.images.length) {
@@ -1064,7 +1088,7 @@
       words: S.words.map(w => w.trim()).filter(Boolean),
       phrases: phrasesFrom(S.back, 3),
       done: S.starsSeen,
-      onStage: (what) => { if (what === 'background') player.revealBackdrop(tokenMs('--mw-breath-beat', 3500) / 1000); else player.startStars(); },
+      onStage: (what) => { if (what === 'background') player.revealBackdrop(tokenMs('--mw-breath-beat', 4000) / 1000); else player.startStars(); },
       onDone: () => { S.starsSeen = true; if (onScreen('stars')) setPrimary(continueAction()); },
     }));
     content.push(ritual.element);
@@ -1113,7 +1137,7 @@
     const wish = ATK.Textarea({ rows: 6, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; persist(); count(); } });
     wish.maxLength = LIMITS.wish;
     wish.classList.add('freewrite__box');
-    wish.placeholder = COPY.wishPlaceholder;
+    wish.placeholder = auth.getUser() ? COPY.wishPlaceholder : COPY.wishPlaceholderSignedOut;
     wish.setAttribute('aria-label', COPY.wishQuestion);
     count();
     // Set out like the other writing screens, so the question and the typing are the same size.

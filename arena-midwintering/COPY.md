@@ -91,7 +91,7 @@ When the word service fails, one of these appears (followed by the line above):
 
 - Lede: Which image chimes with how you feel in this moment?
 - Signed in, searching: Looking for images…
-- Signed out, a random handful: People saved and shared these images this year on Are.na.
+- Signed out, a random handful: People saved and shared these images on Are.na.
 - Signed out, still looking: Looking for images…
 - Signed out, couldn’t reach the channels: Couldn’t reach the public channels just now. You can paste a block or channel of your own below.
 - Signed out, button to get different ones: Show me others
@@ -107,7 +107,7 @@ Search problems:
 - Not a single word: “{word}” needs to be a single word.
 - Too many: Use up to 3 words.
 - Signed out: Sign in with Are.na to search for images.
-- Needs paid account: Searching Are.na needs a premium account.
+- Free account: no message. Their own images from the last year are shown instead.
 - Failed: are.na search didn’t work just now. Try again in a moment.
 - are.na says slow down (a small pop-up): are.na asked us to slow down. Waiting {n}s, then carrying on.
 
@@ -141,7 +141,7 @@ Search problems:
 What happens in the middle, in order:
 
 1. The stars arrive softly.
-2. From a blank screen, four beats of 3.5 seconds, three times round: Breathe in… / hold… / and out… / and hold… The first time round, the background fades in on the hold and the stars begin on the out, and both carry on after that.
+2. From a blank screen, four beats of 4 seconds, three times round: Breathe in… / hold… / and out… / and hold… The first time round, the background fades in on the hold and the stars begin on the out, and both carry on after that.
 3. Your three words, one after another.
 4. Up to three phrases from your own writing, each drifting in and out once.
 5. The closing question: As the year turns, what would you like to carry with you?
@@ -175,7 +175,8 @@ Follow-up prompts (same behaviour as Looking back, up to five):
 
 - Heading: Hope for the turning year
 - Question: As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?
-- Placeholder: My wish for the person reading this would be...
+- Placeholder: My wish for the person reading this would be…
+- Placeholder, signed out: My wish for the year ahead would be…
 - Note under the box: Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.
 - Counter (appears near the limit): {n} of {limit}
 - Signed out, the note is instead: Your wish won’t be posted. You can save it with your writing at the end.
@@ -308,8 +309,9 @@ Linked from a line in the footer on every screen, from the Welcome privacy text,
 - The concept of [Glimmers comes from Deb Dana](https://www.rhythmofregulation.com/glimmers), who describes them as micro-moments and things you notice that foster feelings of well-being. 
 - Some of the questions are adapted, with thanks, from [YearCompass](https://yearcompass.com), a free booklet for reflecting on your year and planning the next. Try the whole thing - it's really helpful.
 - Midwintering is built on the [Are.na API](https://www.are.na/developers) by [Kim Plowright](https://www.mildlydiverting.com/). **It is not affiliated with nor endorsed by Are.na.** 
+- If you're signed in, and using a premium or ++ account, Midwintering searches all of Are.na for images using the words extracted from your writing. This may include NSFW content, as it is not currently possible to filter this in the API.
 - It's vibe-coded, thoughtfully. It works for me and is tested, but no guarantees the robot and I haven't fucked it up, somehow. I take no responsibility if you somehow use it to ruin your life. Be kind to yourself, and practice care, please. 
-- The source is on [GitHub under an MIT licence(]link). Found a bug? Let me know in [GitHub issues](link). Be kind, I am a gentle soul.
+- The source is on [GitHub under an MIT licence](https://github.com/mildlydiverting/are.na-toolkit). Found a bug? Let me know in [GitHub issues](https://github.com/mildlydiverting/are.na-toolkit/issues). Be kind, I am a gentle soul.
 - Want to know more? Find me on Are.na, Instagram, Bluesky, get my newsletter or come to my drawing classes in Canterbury or Ramsgate, UK.
 
 ### Privacy
@@ -317,7 +319,7 @@ Linked from a line in the footer on every screen, from the Welcome privacy text,
 Midwintering reads from are.na and sends your “looking back” writing to an AI service to find some meaningful words. Only the wish you choose to share is posted. We use no analytics.
 
 - What is read from Are.na: your images from this year, and images found by searching with your three words. Signed out, it reads a few public channels instead.
-- What is sent to an AI service: the first 4,000 characters you write in 'Looking back', once, to find  ten words. It goes to an EU-based AI service [Mistral](https://legal.mistral.ai/terms/privacy-policy/?lang=en) via a Cloudflare [Worker](https://developers.cloudflare.com/workers-ai/platform/data-usage/), and uses Cloudflare's AI Worker as a fallback if Mistral is not working. This isn’t linked to your name or Are.na account, and it isn’t used for model training. 
+- What is sent to an AI service: the first 4,000 characters you write in 'Looking back', once, to find ten words. It goes to an EU-based AI service [Mistral](https://legal.mistral.ai/terms/privacy-policy/?lang=en) via a Cloudflare [Worker](https://developers.cloudflare.com/workers-ai/platform/data-usage/), and uses Cloudflare's AI Worker as a fallback if Mistral is not working. This isn’t linked to your name or Are.na account, and it isn’t used for model training. 
 - What stays in your browser: everything you write, including 'Coming year' and 'Your wish'. It is kept in this browser tab, and goes when you close it. You can save it as a PDF or text file at the end if you want to keep it yourself. Your Are.na sign-in is remembered in this browser until you press Disconnect.
 - What is posted to Are.na: only your public wish, your three words, and the animated glimmers you choose to send are shared from your account, and only when you press the button. Nothing else you’ve written goes with it.
 - Analytics and cookies: none.

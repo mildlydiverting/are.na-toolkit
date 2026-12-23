@@ -191,6 +191,8 @@ describe('searchWordImages', () => {
     const client = fakeClient({ results });
     await searchWordImages(client, ['snow'], { checkAccess: false });
     expect(client.calls.map(c => c[0])).toEqual(['/search']);
+    await searchWordImages(client, ['snow'], { checkAccess: false, scope: 'my' });
+    expect(client.calls.at(-1)[1].scope).toBe('my');
   });
   it('stops before searching when the tier can’t search', async () => {
     const client = fakeClient({ tier: 'free', results });

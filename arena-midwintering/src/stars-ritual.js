@@ -93,7 +93,9 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
   // Four equal beats: in, hold, out, hold. The first time round, the sky arrives with the hold and the out.
   function breathe(left, first = true) {
     if (!left) { say(''); return showWords(0); }
-    const beat = tokenMs('--mw-breath-beat', 3500);
+    const beat = tokenMs('--mw-breath-beat', 4000);
+    // Every other line waits for the one before to fade; the very first doesn't, so its beat is that much shorter.
+    const opening = first ? beat - tokenMs('--mw-breath-fade', 800) : beat;
     say('Breathe in…');
     later(() => {
       say('hold…');
@@ -106,7 +108,7 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
           later(() => breathe(left - 1, false), beat);
         }, beat);
       }, beat);
-    }, beat);
+    }, opening);
   }
 
   const count = Number(getComputedStyle(document.documentElement).getPropertyValue('--mw-breaths')) || 3;

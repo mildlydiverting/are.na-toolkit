@@ -66,9 +66,10 @@ export function newSeed(rng = Math.random) {
   return 1 + Math.floor(rng() * WORD_SEARCH.maxSeed);
 }
 
-// Query parameters for one word. scope 'all' is explicit: the default appears to favour your own blocks.
-export function searchParamsFor(word, { sort = 'relevance', seed = null, per = WORD_SEARCH.perWord } = {}) {
-  const params = { query: word, type: 'Image', scope: 'all', sort: apiSortFor(sort), per, page: 1 };
+// Query parameters for one word. scope is 'all' or 'my' (their own). It is always sent: the default appears to favour
+// your own blocks.
+export function searchParamsFor(word, { scope = 'all', sort = 'relevance', seed = null, per = WORD_SEARCH.perWord } = {}) {
+  const params = { query: word, type: 'Image', scope, sort: apiSortFor(sort), per, page: 1 };
   if (sort === 'random' && Number.isInteger(seed)) params.seed = seed;
   return params;
 }
@@ -147,9 +148,10 @@ export async function checkSearchAccess(client) {
 // The whole search. Words go one after another (the throttle paces them).
 // options: sort 'relevance' | 'random'; seed (random only; made if missing); checkAccess false skips /me
 // when the page already knows the account can search; perWord, limit, minSide to experiment with; rng for tests.
-// Resolves to { images, words, sort, seed, found: { word: usable results } }.
+// scope 'my' searches only their own images. Resolves to { images, lists, words, sort, seed, found: { word: usable results } };
+// lists is [{ word, blocks }], before merging.
 export async function searchWordImages(client, words, {
-  sort = 'relevance', seed = null, checkAccess = true,
+  scope = 'all', sort = 'relevance', seed = null, checkAccess = true,
   perWord = WORD_SEARCH.perWord, limit = WORD_SEARCH.limit, minSide = WORD_SEARCH.minSide, rng = Math.random,
 } = {}) {
   const cleaned = cleanSearchWords(words);
@@ -165,7 +167,7 @@ export async function searchWordImages(client, words, {
   for (const word of cleaned) {
     let body;
     try {
-      body = await client.request('/search', searchParamsFor(word, { sort, seed: useSeed, per: perWord }));
+      body = await client.request('/search', searchParamsFor(word, { scope, sort, seed: useSeed, per: perWord }));
     } catch (err) {
       throw searchFailure(err);
     }
@@ -173,5 +175,5 @@ export async function searchWordImages(client, words, {
   }
 
   const found = Object.fromEntries(lists.map(({ word, blocks }) => [word, blocks.filter(b => isUsableImage(b, minSide)).length]));
-  return { images: mergeWordResults(lists, { limit, minSide }), words: cleaned, sort, seed: useSeed, found };
+  return { images: mergeWordResults(lists, { limit, minSide }), lists, words: cleaned, sort, seed: useSeed, found };
 }
