@@ -17,6 +17,7 @@ Seven browser tools shipped and live on GitHub Pages (palimpsest and arena-dupli
 | **Palimpsest** block inspector | `arena-palimpsest/` | Shipped (v1.1, read-only). First tool on the shared build pipeline; its look comes from the shared design-system components. See `arena-palimpsest/NOTES.md`. |
 | **Duplicate finder** | `arena-duplicate-finder/` | Shipped 2026-10-22 (live at `docs/arena-duplicate-finder.html`, card 6 on the index; the preview image is only the Connect screen, so swap in a Review screenshot). Scan, connection lookup across all your channels, Review with dry run, Resolve and Undo, Done. See `arena-duplicate-finder/NOTES.md` and `README.md`. Plan: `_claude/arena-duplicate-finder-build-plan.md`. |
 | **Midwintering** year-end ritual | `arena-midwintering/` | Shipped 2026-12-22 (live at `docs/arena-midwintering.html`, with its own About and privacy page). Ten screens; posts wishes to the public `midwintering` channel, so real people’s posts are in there. Its word service is the Cloudflare Worker in `arena-reflective-search-spikes/worker/`, deployed by hand. Start with `arena-midwintering/HANDOFF.md`. |
+| **Index page** | `arena-index/` | The front page, on the design system since 2026-12-23. Builds to `docs/index.html`: edit `arena-index/src/index.html`, never the copy in `docs/`. See `arena-index/README.md`. |
 | **Arena Uploader** (Pinterest → are.na) | `arena-uploader/` | Prototype only. Still on v2 API; credentials still inline. Not production-ready. |
 
 Live directory: <https://mildlydiverting.github.io/are.na-toolkit/>
