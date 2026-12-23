@@ -989,7 +989,7 @@
     return out ? new Blob([out.bytes], { type: 'image/gif' }) : null;
   }
 
-  // An optional animated GIF of one full loop: 600 px, 25 fps, about 13 MB. A dialog says so first, then shows progress.
+  // An optional animated GIF of one full loop: 600 px, 25 fps, about 8 MB. A dialog says so first, then shows progress.
   function downloadGif(player, block) {
     const spec = GIF_SPEC;
     const box = h('div');
@@ -1001,7 +1001,7 @@
 
     const showWarning = () => {
       box.replaceChildren(
-        h('p', null, `This makes one ${DRIFT.T}-second loop as a GIF: ${spec.size} × ${spec.size} px, ${spec.fps} frames a second, about 13 MB.`),
+        h('p', null, `This makes one ${DRIFT.T}-second loop as a GIF: ${spec.size} × ${spec.size} px, ${spec.fps} frames a second, about 8 MB.`),
         h('p', { className: 'muted' }, 'It takes under a minute here, and the page may feel slow meanwhile.'),
       );
       foot.replaceChildren(
@@ -1211,7 +1211,7 @@
         ATK.Button({ variant: 'primary', children: 'Download GIF', onClick: () => downloadGif(player, block) }),
         ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) }),
       ]),
-      h('p', { className: 'muted' }, 'The GIF moves and is about 13 MB. The PNG is a still.'),
+      h('p', { className: 'muted' }, 'The GIF moves and is about 8 MB. The PNG is a still.'),
     ];
     if (S.signInError) out.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
     return { content: out, action: { label: 'Finish →', plain: true, onClick: () => { S.finished = true; show('sent'); } } };
@@ -1244,7 +1244,7 @@
         h('p', null, ['to ', channelName]),
       ]),
       h('p', { className: 'muted' }, S.format === 'gif'
-        ? 'The GIF is about 13 MB, so it takes a little while to make and send.'
+        ? 'The GIF is about 8 MB, so it takes a little while to make and send.'
         : 'The PNG is much quicker to send. Its source link opens the moving version.'),
     ];
     if (S.postError) {

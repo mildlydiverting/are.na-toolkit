@@ -203,7 +203,7 @@ Signed in:
 - Picture and text: a preview of the block, as it will read on are.na
 - Format choices: GIF, moving / PNG, still (GIF is the default)
 - Where it goes: to {channel}
-- Note (GIF): The GIF is about 13 MB, so it takes a little while to make and send.
+- Note (GIF): The GIF is about 8 MB, so it takes a little while to make and send.
 - Note (PNG): The PNG is much quicker to send. Its source link opens the moving version.
 - Text links: Change my wish, Finish without sending
 - Reassurance: Send it out posts this, in public on are.na. Nothing else you’ve written goes with it.
@@ -214,7 +214,7 @@ Signed out (nothing is posted):
 
 - Heading: Yours to keep
 - Buttons: Download GIF (main), Download PNG
-- Note: The GIF moves and is about 13 MB. The PNG is a still.
+- Note: The GIF moves and is about 8 MB. The PNG is a still.
 - Link at the foot: Finish →
 
 If posting fails:
@@ -247,7 +247,7 @@ Pop-ups here: Link copied. / Couldn’t copy it. The link is in your address bar
 
 GIF download box:
 
-- Explanation: This makes one {n}-second loop as a GIF: {size} × {size} px, {fps} frames a second, about 13 MB. It takes under a minute here, and the page may feel slow meanwhile.
+- Explanation: This makes one {n}-second loop as a GIF: {size} × {size} px, {fps} frames a second, about 8 MB. It takes under a minute here, and the page may feel slow meanwhile.
 - Progress: Drawing frames, {done} of {total}
 - Button: Cancel
 
@@ -343,5 +343,5 @@ Midwintering reads from are.na and sends your “looking back” writing to an A
 
 ## Not in this file, and why
 
-- The toolkit footer, header and the steps bar come from the shared design system (`shared/ui/`), which needs your go-ahead to change. One line there says “Your data is only sent to api.are.na”, which is no longer true for this tool.
-- Not written yet: stars background options, footstep sound, “how it works”, privacy and terms links.
+- The header and the steps bar come from the shared design system (`shared/ui/`), which needs your go-ahead to change. The footer is Midwintering’s own; its words are in section 10.
+- Not written yet: footstep sound (an idea, not started).

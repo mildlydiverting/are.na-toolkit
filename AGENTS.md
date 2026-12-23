@@ -1,21 +1,22 @@
 # are.na-toolkit — Guide for an incoming model
 
-*Last compiled 20 October 2026. For detail on any one tool, see its folder.*
+*Last compiled 20 October 2026; Midwintering added 23 December 2026. For detail on any one tool, see its folder.*
 
 ---
 
 ## 1. State of play
 
-Six browser tools shipped and live on GitHub Pages (four standalone; palimpsest and arena-duplicate-finder, shipped 2026-10-22, on the new build pipeline). One Python migration tool half-built. Repo on `main`.
+Seven browser tools shipped and live on GitHub Pages (palimpsest and arena-duplicate-finder, shipped 2026-10-22, and midwintering, shipped 2026-12-22, were built on the new pipeline). One Python migration tool half-built. Repo on `main`.
 
 | Tool | Path | Status |
 |---|---|---|
 | **Hypernormalisation** slideshow | `arena-hypernormalisation/` | Shipped. Single file. See `arena-hypernormalisation/NOTES.md` for state architecture. |
-| **Palette** extractor | `arena-palette/` | Live site is v1.32. **v2.0 is in progress**: a six-step wizard on the new build pipeline, merged to `main`; the Edit step is still to do. See `arena-palette/CONTEXT.md`. |
+| **Palette** extractor | `arena-palette/` | Shipped: v2.0 live since 2026-12-13. A six-step wizard on the new build pipeline, with sign-in and Add to are.na. See `arena-palette/CONTEXT.md`. |
 | **Picks** random browser | synced from sibling repo | Shipped. Source at github.com/mildlydiverting/are.na-picks; copy at `docs/arena-picks.html`. |
 | **Merge** channel copier | `arena-merge/` | Shipped as a single file (`index.html`, copy at `docs/arena-merge.html`); a `src/` port exists and is awaiting a test on real channels (see `arena-merge/NOTES.md`). Writes to are.na, so it needs a write-scope token. |
 | **Palimpsest** block inspector | `arena-palimpsest/` | Shipped (v1.1, read-only). First tool on the shared build pipeline; its look comes from the shared design-system components. See `arena-palimpsest/NOTES.md`. |
 | **Duplicate finder** | `arena-duplicate-finder/` | Shipped 2026-10-22 (live at `docs/arena-duplicate-finder.html`, card 6 on the index; the preview image is only the Connect screen, so swap in a Review screenshot). Scan, connection lookup across all your channels, Review with dry run, Resolve and Undo, Done. See `arena-duplicate-finder/NOTES.md` and `README.md`. Plan: `_claude/arena-duplicate-finder-build-plan.md`. |
+| **Midwintering** year-end ritual | `arena-midwintering/` | Shipped 2026-12-22 (live at `docs/arena-midwintering.html`, with its own About and privacy page). Ten screens; posts wishes to the public `midwintering` channel, so real people’s posts are in there. Its word service is the Cloudflare Worker in `arena-reflective-search-spikes/worker/`, deployed by hand. Start with `arena-midwintering/HANDOFF.md`. |
 | **Arena Uploader** (Pinterest → are.na) | `arena-uploader/` | Prototype only. Still on v2 API; credentials still inline. Not production-ready. |
 
 Live directory: <https://mildlydiverting.github.io/are.na-toolkit/>
@@ -52,8 +53,8 @@ See `CLAUDE.md`.
 
 ## 4. Open work
 
-- **arena-palette v1.25** (drafted, not applied) — ASE, GPL, Procreate exports. See `arena-palette/HANDOFF-ase-gpl-procreate.md`.
 - **arena-hypernormalisation** — small deferred items, see `arena-hypernormalisation/NOTES.md`.
+- **arena-midwintering** — small fixes and open decisions are listed in `arena-midwintering/HANDOFF.md`.
 - **arena-uploader** — needs v2→v3 API migration, credential extraction, dry-run mode before any live run.
 - **Toolkit architecture migration** — started. The shared build pipeline exists (`scripts/include-resolver.js`, `scripts/build-all.js`, Vitest, `shared/`), and palimpsest is the first tool on it. The other tools migrate when next touched. Plan in `_claude/toolkit-architecture-plan.md`; where the build departs from it (ES-module sources, `--watch` instead of dev mode), see `arena-palimpsest/NOTES.md`.
 - **arena-duplicate-finder** — what's left (error paths, a better preview image, orphanage-channel idea) is in `arena-duplicate-finder/NOTES.md`; original design in `_claude/arena-duplicate-finder-build-plan.md`.

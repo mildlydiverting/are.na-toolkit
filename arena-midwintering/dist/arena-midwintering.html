@@ -29,13 +29,13 @@
 <meta name="twitter:image"       content="https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering-square.png">
 <meta name="twitter:image:alt"   content="White and grey asterisk stars falling through a deep blue sky">
 <!--
-  arena-midwintering (in progress)
+  arena-midwintering (live since 22 December 2026)
   ──────────────────────────────────────────────────────────────────
   Changelog:
 
     Phase 1 — Skeleton, Source and Pick image. Colours are taken from the chosen image.
     Phase 3 — Glimmers canvas: drifting stars, theme, controls, full screen.
-    Phase 4 (in progress) — Bookmarkable view: ?block, seed, c (colours), view=full; Copy link.
+    Phase 4 — Bookmarkable view: ?block, seed, c (colours), view=full; Copy link.
                             Plan: arena-midwintering-build-plan.md
     Flow phase 1 (9 Dec 2026) — Full-screen shell and ten screens (plan §13): light header, bottom bar
                             with Back, dots and Continue. Footer only on Sent.
@@ -6225,7 +6225,7 @@ const MIDWINTERING_CONFIG = Object.freeze({
   // Cloudflare Worker that turns free writing into three single words.
   // For now it is the spike's Worker (arena-reflective-search-spikes/worker); deploys are manual.
   wordsEndpoint: 'https://arena-reflective-words.mildlydiverting.workers.dev',
-  // Where "See other wishes" goes. The channel stays private until release (plan §9.3).
+  // Where "See other wishes" goes. The channel is public, and anyone on are.na can add to it.
   wishesUrl: 'https://www.are.na/kim-plowright/midwintering',
 });
 
@@ -7799,7 +7799,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     return out ? new Blob([out.bytes], { type: 'image/gif' }) : null;
   }
 
-  // An optional animated GIF of one full loop: 600 px, 25 fps, about 13 MB. A dialog says so first, then shows progress.
+  // An optional animated GIF of one full loop: 600 px, 25 fps, about 8 MB. A dialog says so first, then shows progress.
   function downloadGif(player, block) {
     const spec = GIF_SPEC;
     const box = h('div');
@@ -7811,7 +7811,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
 
     const showWarning = () => {
       box.replaceChildren(
-        h('p', null, `This makes one ${DRIFT.T}-second loop as a GIF: ${spec.size} × ${spec.size} px, ${spec.fps} frames a second, about 13 MB.`),
+        h('p', null, `This makes one ${DRIFT.T}-second loop as a GIF: ${spec.size} × ${spec.size} px, ${spec.fps} frames a second, about 8 MB.`),
         h('p', { className: 'muted' }, 'It takes under a minute here, and the page may feel slow meanwhile.'),
       );
       foot.replaceChildren(
@@ -8021,7 +8021,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
         ATK.Button({ variant: 'primary', children: 'Download GIF', onClick: () => downloadGif(player, block) }),
         ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) }),
       ]),
-      h('p', { className: 'muted' }, 'The GIF moves and is about 13 MB. The PNG is a still.'),
+      h('p', { className: 'muted' }, 'The GIF moves and is about 8 MB. The PNG is a still.'),
     ];
     if (S.signInError) out.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
     return { content: out, action: { label: 'Finish →', plain: true, onClick: () => { S.finished = true; show('sent'); } } };
@@ -8054,7 +8054,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
         h('p', null, ['to ', channelName]),
       ]),
       h('p', { className: 'muted' }, S.format === 'gif'
-        ? 'The GIF is about 13 MB, so it takes a little while to make and send.'
+        ? 'The GIF is about 8 MB, so it takes a little while to make and send.'
         : 'The PNG is much quicker to send. Its source link opens the moving version.'),
     ];
     if (S.postError) {
