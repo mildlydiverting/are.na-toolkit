@@ -290,10 +290,11 @@ A second Next button appears in the page once you’ve written, chosen or finish
 
 These go on the block itself, so people see them on are.na.
 
-- Block title: your three words, with commas. With none: the start of your wish.
+- Block title: your wish, on one line. Over 60 characters it is cut at a word, with … (the whole wish is in the description). With no wish: Glimmers from {image title}
 - Block description, each on its own line:
   - your wish
-  - A [midwintering glimmer]({tool link}) from [{image title}]({link})
+  - Remembering: {word 1, word 2, word 3}
+  - A [midwintering glimmer]({tool link}) created from block [{id} - {image title}]({link})
   - See everyone’s hope for the future at [Are.na midwintering channel]({channel link})
 - Image description (alt text): Falling Are.na asterisks, gentle as snow, in colours taken from {image title}, block {id}
 - Source link title: midwintering (animated view)

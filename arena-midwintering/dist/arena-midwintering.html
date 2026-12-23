@@ -5513,8 +5513,8 @@ function shortTitle(text) {
   return `${cut.trimEnd()}…`;
 }
 
-// The block's title is the start of the wish; no wish gives a fallback.
-function titleFrom(wish, blockTitle) {
+// The block's title: the wish, or the start of a long one; no wish gives a fallback.
+function postTitle({ wish, blockTitle }) {
   const source = shortTitle(blockTitle);
   return shortTitle(cleanText(wish, LIMITS.wish)) || (source ? `Glimmers from ${source}` : 'Glimmers');
 }
@@ -5522,20 +5522,17 @@ function titleFrom(wish, blockTitle) {
 const altTextFor = (blockTitle, blockId) =>
   `Falling Are.na asterisks, gentle as snow, in colours taken from ${shortTitle(blockTitle) ? `${shortTitle(blockTitle)}, ` : ''}block ${blockId}`;
 
-// The title is the three words. With none, it falls back to the start of the wish.
-function postTitle({ words, wish, blockTitle }) {
-  const w = (words || []).map(x => String(x ?? '').trim()).filter(Boolean);
-  return w.length ? w.join(', ') : titleFrom(wish, blockTitle);
-}
-
 // The description as paragraphs, each a list of strings and links, so the preview can show what are.na will:
-// the wish, then where the glimmers came from, then where everyone else's wishes are.
-function descriptionParts({ wish, blockTitle, blockUrl, toolUrl, channelUrl }) {
-  const label = shortTitle(String(blockTitle ?? '').replace(/[[\]]/g, '')) || `block ${blockUrl.split('/').pop()}`;
+// the whole wish, the three words, where the glimmers came from, then where everyone else's wishes are.
+function descriptionParts({ wish, words, blockTitle, blockUrl, toolUrl, channelUrl }) {
+  const source = shortTitle(String(blockTitle ?? '').replace(/[[\]]/g, ''));
+  const label = [blockUrl.split('/').pop(), source].filter(Boolean).join(' - ');
+  const kept = (words || []).map(x => String(x ?? '').trim()).filter(Boolean);
   const parts = [];
   const w = cleanText(wish, LIMITS.wish);
   if (w) parts.push([w]);
-  parts.push(['A ', { text: 'midwintering glimmer', url: toolUrl }, ' from ', { text: label, url: blockUrl }]);
+  if (kept.length) parts.push([`Remembering: ${kept.join(', ')}`]);
+  parts.push(['A ', { text: 'midwintering glimmer', url: toolUrl }, ' created from block ', { text: label, url: blockUrl }]);
   if (channelUrl) parts.push(['See everyone’s hope for the future at ', { text: 'Are.na midwintering channel', url: channelUrl }]);
   return parts;
 }
@@ -5565,8 +5562,8 @@ function blockBody({ url, channel, blockId, blockTitle, blockUrl, bookmarkUrl, s
   return {
     value: url,
     channels: [{ id: channel }],
-    title: postTitle({ words, wish, blockTitle }),
-    description: descriptionFor({ wish, blockTitle, blockUrl, toolUrl, channelUrl }),
+    title: postTitle({ wish, blockTitle }),
+    description: descriptionFor({ wish, words, blockTitle, blockUrl, toolUrl, channelUrl }),
     alt_text: altTextFor(blockTitle, blockId),
     original_source_url: bookmarkUrl,   // the link to the live, moving version
     original_source_title: SOURCE_TITLE,

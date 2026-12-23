@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  POST_CHANNEL, SOURCE_TITLE, LIMITS, cleanText, titleFrom, altTextFor, descriptionFor, metadataFor, publicUrlFor, blockBody,
+  POST_CHANNEL, SOURCE_TITLE, LIMITS, cleanText, altTextFor, descriptionFor, metadataFor, publicUrlFor, blockBody,
   postTitle, resolveChannel, postGlimmers, PostError, blockLinkFor,
 } from './post.js';
 
@@ -17,57 +17,52 @@ describe('cleanText', () => {
   });
 });
 
-describe('titleFrom', () => {
-  it('uses a short wish whole', () => { expect(titleFrom('More light', 'Moss')).toBe('More light'); });
-  it('flattens line breaks', () => { expect(titleFrom('a\n\nb', 'Moss')).toBe('a b'); });
+describe('postTitle', () => {
+  it('uses a short wish whole', () => { expect(postTitle({ wish: 'More light', blockTitle: 'Moss' })).toBe('More light'); });
+  it('flattens line breaks', () => { expect(postTitle({ wish: 'a\n\nb', blockTitle: 'Moss' })).toBe('a b'); });
   it('cuts a long wish at a word boundary with an ellipsis', () => {
-    const t = titleFrom('I hope for a quiet year with long slow mornings and plenty of time to draw', 'Moss');
+    const t = postTitle({ wish: 'I hope for a quiet year with long slow mornings and plenty of time to draw', blockTitle: 'Moss' });
     expect(t.endsWith('…')).toBe(true);
     expect(Array.from(t).length).toBeLessThanOrEqual(LIMITS.title + 1);
     expect(t).toBe('I hope for a quiet year with long slow mornings and plenty…');
   });
   it('cuts one very long word hard, keeping every character it keeps', () => {
-    const t = titleFrom('x'.repeat(100), 'Moss');
+    const t = postTitle({ wish: 'x'.repeat(100), blockTitle: 'Moss' });
     expect(t).toBe('x'.repeat(60) + '…');
   });
   it('does not split a word that ends exactly at the limit', () => {
     const w = 'a'.repeat(59) + ' bcd';
-    expect(titleFrom(w, 'M')).toBe('a'.repeat(59) + '…');
+    expect(postTitle({ wish: w, blockTitle: 'M' })).toBe('a'.repeat(59) + '…');
   });
   it('falls back to the block title, or a plain word', () => {
-    expect(titleFrom('', 'Moss')).toBe('Glimmers from Moss');
-    expect(titleFrom('   ', '')).toBe('Glimmers');
+    expect(postTitle({ wish: '', blockTitle: 'Moss' })).toBe('Glimmers from Moss');
+    expect(postTitle({ wish: '   ', blockTitle: '' })).toBe('Glimmers');
   });
-});
-
-describe('postTitle', () => {
-  it('is the three words', () => { expect(postTitle({ words: ['gold', ' gulls', ''], wish: 'Rest.', blockTitle: 'M' })).toBe('gold, gulls'); });
-  it('falls back to the wish', () => { expect(postTitle({ words: ['', ''], wish: 'Rest.', blockTitle: 'M' })).toBe('Rest.'); });
 });
 
 describe('descriptionFor', () => {
   const f = { blockTitle: 'Moss', blockUrl: URLS.blockUrl, toolUrl: 'https://tool.test/', channelUrl: 'https://www.are.na/x/midwintering' };
-  const credit = 'A [midwintering glimmer](https://tool.test/) from [Moss](https://www.are.na/block/123)';
+  const credit = 'A [midwintering glimmer](https://tool.test/) created from block [123 - Moss](https://www.are.na/block/123)';
   const channel = 'See everyone’s hope for the future at [Are.na midwintering channel](https://www.are.na/x/midwintering)';
-  it('has the wish, the credit and the channel, each on its own line', () => {
-    expect(descriptionFor({ ...f, wish: 'Rest.' })).toBe(`Rest.\n\n${credit}\n\n${channel}`);
+  it('has the wish, the words, the credit and the channel, each on its own line', () => {
+    expect(descriptionFor({ ...f, wish: 'Rest.', words: ['gold', ' gulls', ''] })).toBe(`Rest.\n\nRemembering: gold, gulls\n\n${credit}\n\n${channel}`);
   });
-  it('leaves the wish out when there is none', () => {
+  it('leaves out the wish or the words when there are none', () => {
     expect(descriptionFor({ ...f, wish: '' })).toBe(`${credit}\n\n${channel}`);
   });
   it('keeps the wish’s markdown and paragraphs', () => {
     expect(descriptionFor({ ...f, wish: 'more *light*\n\ntwo' })).toContain('more *light*\n\ntwo\n\nA [');
   });
   it('leaves brackets out of the title, and names an untitled block', () => {
-    expect(descriptionFor({ ...f, wish: '', blockTitle: 'A [b] c' })).toContain('[A b c]');
-    expect(descriptionFor({ ...f, wish: '', blockTitle: '' })).toContain('[block 123]');
+    expect(descriptionFor({ ...f, wish: '', blockTitle: 'A [b] c' })).toContain('[123 - A b c]');
+    expect(descriptionFor({ ...f, wish: '', blockTitle: '' })).toContain('created from block [123](');
   });
   it('keeps a source title with line breaks in it to one short line', () => {
     const blockTitle = 'In the early 1900s, new printing methods made detailed illustrations easier.\n\nPa...';
     const short = 'In the early 1900s, new printing methods made detailed…';
-    expect(descriptionFor({ ...f, wish: '', blockTitle })).toContain(`[${short}](${URLS.blockUrl})`);
+    expect(descriptionFor({ ...f, wish: '', blockTitle })).toContain(`[123 - ${short}](${URLS.blockUrl})`);
     expect(altTextFor(blockTitle, 123)).toContain(`${short}, block 123`);
-    expect(titleFrom('', 'Moss\n\nand fern')).toBe('Glimmers from Moss and fern');
+    expect(postTitle({ wish: '', blockTitle: 'Moss\n\nand fern' })).toBe('Glimmers from Moss and fern');
   });
 });
 
@@ -84,8 +79,9 @@ describe('altTextFor and metadataFor', () => {
 
 describe('blockBody', () => {
   it('has every field, with the bookmark as the source URL and one channel', () => {
-    const b = blockBody({ url: 'https://s3.test/k.png', channel: POST_CHANNEL, blockId: 123, blockTitle: 'Moss', ...URLS, seed: 7, colours: [], wish: 'Hi' });
+    const b = blockBody({ url: 'https://s3.test/k.png', channel: POST_CHANNEL, blockId: 123, blockTitle: 'Moss', ...URLS, seed: 7, colours: [], wish: 'Hi', words: ['gold', 'gulls', 'salt'] });
     expect(b).toMatchObject({ value: 'https://s3.test/k.png', channels: [{ id: POST_CHANNEL }], title: 'Hi' });
+    expect(b.description).toContain('Remembering: gold, gulls, salt');
     expect(b.channel_ids).toBe(undefined);   // channels or channel_ids, never both
   });
   it('always sets the source title and the source URL', () => {
