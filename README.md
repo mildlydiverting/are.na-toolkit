@@ -1,8 +1,10 @@
 # are.na toolkit
 
-Browser tools for working with [are.na](https://www.are.na). Vanilla JS, no framework and no account with us. Open a page and go.
+Browser tools for working with [are.na](https://www.are.na). Vanilla JS, no framework, mostly just working locally in the browser.
 
-**[→ All tools](https://mildlydiverting.github.io/are.na-toolkit/)** · Built by [Kim Plowright](https://www.are.na/kim-plowright/channels)
+**[→ All tools](https://mildlydiverting.github.io/are.na-toolkit/)** 
+
+Built by [Kim Plowright](https://www.are.na/kim-plowright/), vibe coded, don't judge me.
 
 ---
 
@@ -13,12 +15,12 @@ Each tool has its own folder with a README: what it does, how to use it and how 
 | Tool | What it does | Try it |
 |---|---|---|
 | **[Hypernormalisation](arena-hypernormalisation/)** | Turns images and text from are.na channels into full-screen intertitle slides, for ambient displays or staring into the void. Optional soundtrack, export any frame as a PNG | [Open](https://mildlydiverting.github.io/are.na-toolkit/arena-hypernormalisation.html) |
+| **[Midwintering](arena-midwintering/)** | A gentle ritual for the turning year: look back, set some intentions, and send a small wish out into the dark | [Open](https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html) |
 | **[Palette](arena-palette/)** | Takes a colour palette from an image on are.na, lets you edit it and build lighter and darker tones, then exports it or adds it back to a channel | [Open](https://mildlydiverting.github.io/are.na-toolkit/arena-palette.html) |
 | **[Picks](arena-picks-ref/)** | A random-block browser for finding things you forgot you'd saved. Source lives in its own repo | [Open](https://mildlydiverting.github.io/are.na-toolkit/arena-picks.html) |
 | **[Merge](arena-merge/)** | Adds every block from one channel into another in one go, with a dry run first. Needs a write token | [Open](https://mildlydiverting.github.io/are.na-toolkit/arena-merge.html) |
 | **[Palimpsest](arena-palimpsest/)** | Paste a block and see everything are.na knows about it, including custom metadata, which you can edit on blocks you own | [Open](https://mildlydiverting.github.io/are.na-toolkit/arena-palimpsest.html) |
 | **[Duplicate Finder](arena-duplicate-finder/)** | Finds blocks you've saved more than once, lets you pick the one to keep, and merges the rest onto it. Needs a write token | [Open](https://mildlydiverting.github.io/are.na-toolkit/arena-duplicate-finder.html) |
-| **[Midwintering](arena-midwintering/)** | A gentle ritual for the turning year: look back, find three words and an image, watch its colours fall as stars, and send a small wish out into the dark | [Open](https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html) |
 | **Uploader** (`arena-uploader/`) | A Python prototype for moving Pinterest saves into are.na. Not finished, and not live | — |
 
 ---
@@ -35,7 +37,7 @@ Each tool has its own folder with a README: what it does, how to use it and how 
 
 Palette and Midwintering let you sign in with are.na. The other tools use an access token.
 
-You only need either for private channels, keyword search (a v3 API restriction) and anything that changes your account. Get a token at [are.na → Settings → Developers](https://www.are.na/developers/personal-access-tokens). Read access is enough for most tools. **Merge, Duplicate Finder and editing in Palimpsest need write access.** **Adding a palette to a channel, or posting a wish from Midwintering, also needs sign-in or a write token.** A token is only ever sent to are.na.
+You only need either for private channels, keyword search (a v3 API restriction) and anything that changes or adds to your account. Get a token at [are.na → Settings → Developers](https://www.are.na/developers/personal-access-tokens). **Merge, Duplicate Finder and editing in Palimpsest need write access.** **Adding a palette to a channel, or posting a wish from Midwintering, also needs sign-in or a write token.** A token is only ever sent to are.na.
 
 ---
 
