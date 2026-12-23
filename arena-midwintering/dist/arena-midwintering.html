@@ -1536,7 +1536,11 @@
   --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
 
   --mw-screen-fade: 0.9s;
-  --mw-veil: 80%;                     /* how solid the panel behind words over pictures is */
+
+  /* The soft backing behind words over pictures or stars */
+  --mw-backing: color-mix(in srgb, var(--surface-page) 80%, transparent);
+  --mw-soft: 18px;                    /* how far its edge fades out */
+  --mw-backing-reach: var(--space-3); /* how far it goes past the words */
 
   /* Arriving: the intro lines */
   --mw-line-first: 0.4s;
@@ -1552,6 +1556,8 @@
   /* Writing screens */
   --mw-body-leading: 1.7;
   --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
+  --mw-prompts-height: 94px;          /* room for three follow-up prompts */
+  --mw-prompts-height-narrow: 56px;   /* on a phone: the newest one, on up to two lines */
   --mw-section-fade: 1.5s;
   --mw-section-gap: 2s;             /* between one section arriving and the next */
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
@@ -1574,12 +1580,11 @@
   --mw-breath-start: 1.5s;            /* a blank screen, then the first breath */
   --mw-breaths: 3;
   --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
+  --mw-breath-fade: 0.8s;             /* one breath line fading out, then the next fading in */
   --mw-word-step: 2s;                 /* between one word appearing and the next */
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;
   --mw-words-fade: 2s;
-  --mw-backing: color-mix(in srgb, var(--surface-page) 80%, transparent);  /* behind words on the sky */
-  --mw-soft: 18px;                    /* how far its edge fades out */
   --mw-glow-cycle: 16s;               /* the soft colours drift round once in this long */
   --mw-backdrop-tone: 0.55;           /* blur: how far it's pulled back to the page colour (0–1) */
   --mw-backdrop-blur-pixels: 16;      /* fewer is blurrier */
@@ -1656,6 +1661,7 @@ body {
   min-width: 0;
 }
 .step-pane > * { flex-shrink: 0; }
+.step-pane > .atk-btn { align-self: flex-start; }   /* a button is as wide as its label, never the column */
 .step-pane.is-entering { animation: screen-fade var(--mw-screen-fade) ease; }
 @keyframes screen-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .step-pane.is-entering { animation: none; } }
@@ -1700,11 +1706,14 @@ body {
 .flow-bar__tools { position: absolute; right: var(--space-3); top: 50%; translate: 0 -50%; display: flex; gap: var(--space-2); }
 .flow-bar__tools:empty { display: none; }
 @media (max-width: 760px) {
-  .flow-bar__tools { position: static; translate: none; grid-column: 1 / -1; justify-self: center; }
+  /* Either side of Back and Next, so the bar is the same height on every screen. */
+  .flow-bar__tools { position: static; translate: none; grid-area: 2 / 1 / auto / -1; justify-content: space-between; pointer-events: none; }
+  .flow-bar__tools > * { pointer-events: auto; }
 }
 .flow-bar__steps { display: flex; flex-direction: column; align-items: center; }
 /* Back and Next as plain text links. */
 .flow-bar .flow-link { background: none; border-color: transparent; box-shadow: none; color: var(--text-heading); padding-inline: var(--space-1); text-decoration: underline; text-underline-offset: 0.2em; }
+.flow-bar .flow-link:hover:not(:disabled) { background: none; border-color: transparent; color: var(--text-heading); text-decoration-thickness: 2px; }
 .flow-bar .flow-link:disabled { color: var(--text-muted); text-decoration: none; }
 .flow-bar__back .flow-link:disabled { visibility: hidden; }
 
@@ -1796,6 +1805,8 @@ body {
 @media (max-width: 760px) {
   .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+  .flow-bar__back { grid-area: 2 / 1; }
+  .flow-bar__next { grid-area: 2 / 2; }
   .flow-bar__back, .flow-bar__next { top: 0; }   /* the dots have their own row here */
   .step-pane h1 { font: var(--mw-size-xl); font-weight: var(--mw-bold); }
 }
@@ -1803,17 +1814,34 @@ body {
 /* Welcome */
 .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .welcome-anon { font: var(--text-ui); }
+/* Begin takes the place of the sign-in choices, which keep their room so nothing moves. */
+.welcome-choice { display: grid; align-items: start; }
+.welcome-choice > * { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+.welcome-choice > .is-waiting { visibility: hidden; }
+.welcome-choice p { margin: 0; }
 
-/* Arriving. The words sit on the plain page colour, above the images, so they stay readable. */
+/* Soft backing: behind any words that sit over pictures or stars. One treatment everywhere, in the page colour,
+   fading out at the edges. The blur is on a layer of its own, so there is no seam round the words. */
+.panel, .arrive__words, .stars-credit, .ritual__words span, .ritual__phrase span, .ritual__breath span { position: relative; isolation: isolate; }
+.panel::before, .arrive__words::before, .stars-credit::before, .ritual__words span::before, .ritual__phrase span::before, .ritual__breath span::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--mw-backing-reach));
+  border-radius: var(--mw-soft);
+  background: var(--mw-backing);
+  filter: blur(calc(var(--mw-soft) / 2));
+  pointer-events: none;
+}
+.ritual__block span:empty::before { display: none; }
+
+/* Arriving */
 .arrive__scatter { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .arrive__words {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   width: fit-content;
-  padding: var(--space-3);
-  background: color-mix(in srgb, var(--surface-page) var(--mw-veil), transparent);
 }
 .arrive__words p { margin: 0; }
 .arrive__line {
@@ -1840,10 +1868,13 @@ body {
   .arrive__tile { animation: none; opacity: var(--mw-tile-still); }
 }
 
-/* The way on, in the page. */
-.flow-onward { display: flex; justify-content: center; margin-top: var(--space-2); animation: screen-fade var(--mw-section-fade) ease backwards; }
-.arrive__words .flow-onward { justify-content: flex-start; animation-delay: calc(var(--mw-line-gap) * 3); }
-.step-pane:has(.stars-sky) > .flow-onward { position: absolute; left: 0; right: 0; bottom: var(--mw-foot-room); }
+/* The way on, in the page: on the left, in line with the text. Stars is the one centred screen. */
+.flow-onward { display: flex; justify-content: flex-start; margin-top: var(--space-2); animation: screen-fade var(--mw-section-fade) ease backwards; }
+.flow-onward { transition: opacity var(--mw-section-fade) ease; }
+.flow-onward.is-waiting { visibility: hidden; opacity: 0; }
+.arrive__words .flow-onward { animation-delay: calc(var(--mw-line-gap) * 3); }
+.step-pane:has(.stars-sky) > .flow-onward { position: absolute; left: 0; right: 0; bottom: var(--mw-foot-room); justify-content: center; pointer-events: none; }
+.step-pane:has(.stars-sky) > .flow-onward > * { pointer-events: auto; }
 .is-full-view .flow-onward { display: none; }
 
 /* A quiet line under the bar, on every screen. */
@@ -1851,37 +1882,44 @@ body {
 .mw-foot a { color: var(--text-muted); }
 .is-full-view .mw-foot { display: none; }
 
-/* Writing. Content sits on the plain page colour, above any background stars. */
-.panel { position: relative; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--surface-page); }
+/* Writing. The soft backing reaches past the text, so the text keeps the same left edge as every other screen. */
+.panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.panel > .muted { color: var(--text-secondary); }   /* small print has pictures or stars behind it here */
 .panel > h2, .panel > p { margin: 0; }
 .freewrite { display: flex; flex-direction: column; gap: var(--space-2); }
 .freewrite__box { width: 100%; font: var(--mw-size-m); line-height: var(--mw-body-leading); resize: vertical; }
-/* Follow-up prompts gather under the box: the newest largest, the earlier ones quieter above it. */
-.freewrite__prompts { display: flex; flex-direction: column; gap: var(--space-1); min-height: 1.5em; margin: 0; padding: 0; list-style: none; }
+/* Follow-up prompts gather under the box, the earlier ones quieter above the newest. They have a fixed space, so the
+   box and Next stay still as they arrive; when it is full, the oldest goes. */
+.freewrite__prompts { display: flex; flex-direction: column; gap: var(--space-1); min-height: var(--mw-prompts-height); margin: 0; padding: 0; list-style: none; }
 .freewrite__prompt { font: var(--mw-size-m); color: var(--text-muted); animation: screen-fade var(--mw-line-fade) ease backwards; }
 .freewrite__prompt:last-child { color: var(--text-heading); }
+.freewrite__prompt:nth-last-child(n+4) { display: none; }
+@media (max-width: 760px) {   /* room for the newest only, which may wrap */
+  .freewrite__prompts { min-height: var(--mw-prompts-height-narrow); }
+  .freewrite__prompt:nth-last-child(n+2) { display: none; }
+}
 
 /* The writing screens' sections arrive one after another. */
 .panel > * { animation: screen-fade var(--mw-section-fade) ease backwards; }
 .panel > :nth-child(2) { animation-delay: var(--mw-section-gap); }
 /* From the third on (the box, its notes, Next) they arrive together. */
 .panel > :nth-child(n+3) { animation-delay: calc(var(--mw-section-gap) * 2); }
-.panel > .flow-onward.is-late { animation-delay: 0s; }   /* added once they've written: no wait */
 .panel.panel--together > :nth-child(n) { animation-delay: 0s; }
 .panel > p { line-height: var(--mw-body-leading); }
-/* The scatter behind Looking back: the panel sits over it on plain page colour. */
+/* The scatter behind Looking back. */
 .arrive__scatter--behind { position: absolute; }
 @media (prefers-reduced-motion: reduce) { .panel > *, .freewrite__prompt { animation: none; } }
 .ambient { position: absolute; inset: 0; opacity: var(--mw-ambient); pointer-events: none; }
 .ambient .glimmers-frame { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; outline: 0; }
 
 /* Your words */
-.words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
+.words { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 .words .atk-input.word {
   width: var(--mw-word-width);
   height: auto;
   font: var(--mw-size-xl);
-  text-align: center;
+  padding-inline: 0;
+  text-align: left;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border-input);
@@ -1891,11 +1929,10 @@ body {
 }
 .words .atk-input.word::-webkit-calendar-picker-indicator { display: none !important; }
 @keyframes word-pop { from { opacity: 0; transform: scale(0.85); } }
-.words__lede, .words__status { text-align: center; align-self: center; }
 .words__status { min-height: 1.5em; }
 
 /* Your image */
-.chosen-words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-size-l); }
+.chosen-words { display: flex; flex-wrap: wrap; gap: var(--space-6); font: var(--mw-size-l); }
 .chosen-words.is-arriving { animation: float-up var(--mw-float) cubic-bezier(0.3, 0.1, 0.2, 1) backwards; }
 @keyframes float-up { from { transform: translateY(30vh); } }
 .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--mw-image-tile), 1fr)); gap: var(--space-2); }
@@ -1914,10 +1951,16 @@ body {
 .image-grid.has-pick .image-tile:not(.is-picked) { opacity: var(--mw-image-dim); }
 .image-grid.is-arriving .image-tile { animation: drop-in var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tile) * var(--mw-image-stagger)); }
 @keyframes drop-in { from { opacity: 0; transform: translateY(calc(-1 * var(--mw-image-drop))); } }
+/* The choices under the pictures, in one row. Each keeps its place before it is needed, so choosing moves nothing. */
+.image-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.image-actions .flow-onward { margin-top: 0; }
+.image-view { margin: 0; }
+.image-view.is-waiting { visibility: hidden; }
+.stage__main:has(.own-image) { scrollbar-gutter: stable both-edges; }   /* a scrollbar coming or going shifts nothing */
 /* The question comes last, once the images have landed. */
 .image-prompt.is-arriving { animation: screen-fade var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tiles) * var(--mw-image-stagger) + var(--mw-image-fade)); }
 /* Words on offer, when one of the three boxes is in use. */
-.word-offers { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: var(--mw-offers-height); }
+.word-offers { display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--space-2); min-height: var(--mw-offers-height); }
 .word-offers[hidden] { display: flex; visibility: hidden; }
 .own-image summary { cursor: pointer; color: var(--text-muted); }
 .own-image__body { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-3); }
@@ -1931,7 +1974,7 @@ body {
 .glimmers-frame.stars-sky { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-frame.stars-sky:fullscreen { width: 100vw; height: 100vh; }
 .stars-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
-.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) calc(var(--mw-soft) / 2) var(--mw-backing); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
+.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); --mw-backing-reach: 0px; padding: var(--space-1) var(--space-2); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
 .stars-credit:hover, .stars-credit:focus-visible { text-decoration: underline; }
 .stars-credit svg { width: 26px; height: 16px; fill: currentColor; }
 /* One block in the middle of the sky, above the foot row. It appears with the first breath. */
@@ -1940,10 +1983,11 @@ body {
 .ritual__block.is-on { opacity: 1; }
 .ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-size-l); }
 /* The backing sits behind the words only, so the sky shows everywhere else. */
-.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) var(--mw-soft) var(--mw-backing); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-/* A phrase or question that wraps gets one soft block, so the backing of one line does not cross the next. */
+.ritual__words span { --mw-backing-reach: var(--space-1); padding: 0 var(--space-2); }
+/* A phrase or question that wraps gets one soft block. stars-ritual.js sets its width to the longest line. */
 .ritual__phrase span, .ritual__breath span { display: inline-block; padding: var(--space-1) var(--space-3); text-wrap: balance; }
-.ritual__block span:empty { padding: 0; background: none; box-shadow: none; }
+.ritual__breath span { transition: opacity var(--mw-breath-fade) ease; }
+.ritual__breath span.is-leaving { opacity: 0; }
 .ritual__breath span.is-arriving { animation: screen-fade var(--mw-words-fade) ease backwards; }
 /* The phrases and the breaths share one fixed space, so nothing shifts as the lines change. */
 .ritual__block { display: grid; justify-items: center; gap: var(--space-6); }
@@ -1961,25 +2005,29 @@ body {
 .reassure { margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--accent-focus); color: var(--text-muted); }
 .ambient.is-leaving { animation: sky-leave var(--mw-sent-fade) ease forwards; }
 @keyframes sky-leave { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
-.panel .glimmers-frame { max-width: var(--mw-keepsake); margin-inline: auto; }
+.panel .glimmers-frame { max-width: var(--mw-keepsake); }
+.step-pane > .atk-footer { padding-inline: 0; }
 .panel .glimmers-frame:fullscreen { max-width: none; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .ambient.is-leaving { display: none; } }
 
 /* Wish and post */
-.wish-counter { text-align: right; margin: 0; min-height: 1.2em; }
+/* The note and the count share a line, so the count needs no space of its own. */
+.wish-note { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.wish-note p { margin: 0; }
+.wish-note .muted { color: var(--text-secondary); }
+.wish-counter { flex: none; }
 .wish-format { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); }
 /* Ready to send: laid out like a block page, picture beside its words; stacked when narrow. */
 .post-card { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
-.post-card__picture.glimmers-frame { flex: 1 1 240px; max-width: var(--mw-keepsake); margin: 0 auto; }
+.post-card__picture.glimmers-frame { flex: 1 1 240px; max-width: var(--mw-keepsake); margin: 0; }
 .post-card__text { flex: 1 1 220px; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .post-card__text h3 { margin-top: 0; }
 .post-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--border-subtle, currentColor); }
 .post-row p { margin: 0; }
-.post-actions { justify-content: center; }
 a.atk-btn { text-decoration: none; }
-.text-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin: var(--space-4) 0; }
+.text-links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-2) 0; }
 .text-link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--text-heading); font: var(--text-ui); text-decoration: underline; text-underline-offset: 3px; }
-.copy-link { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.copy-link { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 .copy-link__url { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--text-ui); color: var(--text-muted); }
 .copy-link__button { flex: none; display: inline-flex; padding: var(--space-1); background: none; border: 0; cursor: pointer; color: var(--text-heading); }
 .copy-link__button svg { width: 18px; height: 18px; }
@@ -5406,6 +5454,7 @@ const LIMITS = { wish: 500, title: 60 };
 const SOURCE_TITLE = 'midwintering (animated view)';
 const COPY = {
   wishQuestion: 'As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?',
+  wishPlaceholder: 'My wish for the person reading this would be…',
   wishHint: 'Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.',
   wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',
@@ -5416,10 +5465,10 @@ function cleanText(text, max) {
   return Array.from(String(text ?? '').replace(/\r\n?/g, '\n').trim()).slice(0, max).join('').trim();
 }
 
-// The block's title is the start of the wish, cut at a word boundary (a single long word is cut hard); no wish gives a fallback.
-function titleFrom(wish, blockTitle) {
-  const w = cleanText(wish, LIMITS.wish).replace(/\s+/g, ' ');
-  if (!w) return blockTitle ? `Glimmers from ${blockTitle}` : 'Glimmers';
+// One line of at most LIMITS.title characters, cut at a word boundary (a single long word is cut hard). Block titles
+// on are.na can hold line breaks, and a blank line inside a Markdown link breaks it.
+function shortTitle(text) {
+  const w = String(text ?? '').replace(/\s+/g, ' ').trim();
   const chars = Array.from(w);
   if (chars.length <= LIMITS.title) return w;
   const head = chars.slice(0, LIMITS.title).join('');
@@ -5428,8 +5477,14 @@ function titleFrom(wish, blockTitle) {
   return `${cut.trimEnd()}…`;
 }
 
+// The block's title is the start of the wish; no wish gives a fallback.
+function titleFrom(wish, blockTitle) {
+  const source = shortTitle(blockTitle);
+  return shortTitle(cleanText(wish, LIMITS.wish)) || (source ? `Glimmers from ${source}` : 'Glimmers');
+}
+
 const altTextFor = (blockTitle, blockId) =>
-  `Falling Are.na asterisks, gentle as snow, in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
+  `Falling Are.na asterisks, gentle as snow, in colours taken from ${shortTitle(blockTitle) ? `${shortTitle(blockTitle)}, ` : ''}block ${blockId}`;
 
 // The title is the three words. With none, it falls back to the start of the wish.
 function postTitle({ words, wish, blockTitle }) {
@@ -5440,7 +5495,7 @@ function postTitle({ words, wish, blockTitle }) {
 // The description as paragraphs, each a list of strings and links, so the preview can show what are.na will:
 // the wish, then where the glimmers came from, then where everyone else's wishes are.
 function descriptionParts({ wish, blockTitle, blockUrl, toolUrl, channelUrl }) {
-  const label = String(blockTitle || `block ${blockUrl.split('/').pop()}`).replace(/[[\]]/g, '');
+  const label = shortTitle(String(blockTitle ?? '').replace(/[[\]]/g, '')) || `block ${blockUrl.split('/').pop()}`;
   const parts = [];
   const w = cleanText(wish, LIMITS.wish);
   if (w) parts.push([w]);
@@ -5579,7 +5634,8 @@ function nextScreen(id, state) {
   const index = screenIndex(id);
   if (index < 0 || state.posting || id === 'ready') return null;
   let next = index + 1;
-  if (state.signedOut && SCREENS[next]?.id === 'ready') next++;
+  // Step over the wish screens when they are closed: all of them once it's sent, Ready to send when signed out.
+  while ((state.posted && ['wish', 'ready'].includes(SCREENS[next]?.id)) || (state.signedOut && SCREENS[next]?.id === 'ready')) next++;
   return next < SCREENS.length && screenIsOpen(next, state) ? SCREENS[next].id : null;
 }
 
@@ -6580,7 +6636,29 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
   const timers = new Set();
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const say = (text) => { breathText.textContent = text; block.classList.add('is-on'); };
+  // Text that wraps would leave its box, and so its backing, as wide as the screen allows. Fit it to the longest line.
+  function fit(span) {
+    span.style.width = '';
+    if (!span.textContent || !span.isConnected) return;
+    const range = document.createRange();
+    range.selectNodeContents(span);
+    const { paddingLeft, paddingRight } = getComputedStyle(span);
+    span.style.width = `${Math.ceil(range.getBoundingClientRect().width + parseFloat(paddingLeft) + parseFloat(paddingRight)) + 1}px`;
+  }
+  const refit = () => { fit(phraseText); fit(breathText); };
+  window.addEventListener('resize', refit);
+  // One line fades out before the next fades in, both within the beat, so the rhythm is unchanged.
+  function say(text) {
+    const swap = () => {
+      breathText.textContent = text;
+      fit(breathText);
+      breathText.classList.remove('is-leaving');
+    };
+    block.classList.add('is-on');
+    if (!breathText.textContent) return swap();
+    breathText.classList.add('is-leaving');
+    later(swap, tokenMs('--mw-breath-fade', 800));
+  }
 
   function finish() {
     phrase.classList.remove('is-on');
@@ -6593,6 +6671,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
   function showPhrases(at) {
     if (at >= phrases.length) return finish();
     phraseText.textContent = phrases[at];
+    fit(phraseText);
     phrase.classList.add('is-on');
     later(() => {
       phrase.classList.remove('is-on');
@@ -6608,7 +6687,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
 
   // Four equal beats: in, hold, out, hold. The first time round, the sky arrives with the hold and the out.
   function breathe(left, first = true) {
-    if (!left) { breathText.textContent = ''; return showWords(0); }
+    if (!left) { say(''); return showWords(0); }
     const beat = tokenMs('--mw-breath-beat', 3500);
     say('Breathe in…');
     later(() => {
@@ -6633,7 +6712,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     queueMicrotask(finish);
   } else later(() => breathe(count), tokenMs('--mw-breath-start', 5000));   // let the stars arrive first
 
-  return { element, destroy() { timers.forEach(clearTimeout); timers.clear(); } };
+  return { element, destroy() { timers.forEach(clearTimeout); timers.clear(); window.removeEventListener('resize', refit); } };
 }
 
 </script>
@@ -6755,7 +6834,8 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
   const barTools = h('div', { className: 'flow-bar__tools' });   // a screen's own controls, if it has any
   const screenName = h('p', { className: 'flow-dots__name' });
 
-  // The way on is also offered in the page, near where the person is working, once they're ready for it.
+  // The way on is also offered in the page, near where the person is working. It holds its place from the start,
+  // unseen until they're ready for it, so nothing moves when it shows.
   let onwardAction = null;
   const onwardButton = ATK.Button({ variant: 'primary', children: 'Next →', onClick: () => onwardAction?.onClick?.() });
   const onward = h('div', { className: 'flow-onward' }, onwardButton);
@@ -6766,15 +6846,14 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     'coming-year':  () => S.ahead.trim(),
     wish:           () => S.wish.trim(),
   };
-  function syncOnward(e) {
+  function syncOnward() {
     const check = READY_WHEN[S.screen];
     const ready = onwardAction && !onwardAction.disabled && S.screen !== 'welcome' && (!check || !!check());
-    if (!ready) { onward.remove(); return; }
+    if (!onwardAction || S.screen === 'welcome') { onward.remove(); return; }
+    onward.classList.toggle('is-waiting', !ready);
     onwardButton.textContent = onwardAction.label;
-    const host = els.pane.querySelector('.panel, .arrive__words') || els.pane;
-    if (onward.parentNode === host) return;
-    onward.classList.toggle('is-late', !!e);   // e: they've just typed or chosen
-    host.append(onward);
+    const host = els.pane.querySelector('.panel, .arrive__words, .image-actions') || els.pane;
+    if (onward.parentNode !== host) host.insertBefore(onward, host.querySelector('.image-view'));   // last, or before the link on Your image
   }
 
   function mountBar() {
@@ -6892,22 +6971,26 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
       h('p', { className: 'muted' }, ['Some of what you write is sent to an AI service to find a few words for you. It isn’t linked to your name or Are.na account. Your notes stay in this tab. More in ', h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.']),
     ];
     // The way on sits where the person is working: sign-in choices first, then Begin in their place.
-    if (user) content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
-    if (user || S.route) {
-      content.push(h('div', { className: 'welcome-actions' }, ATK.Button({ variant: 'primary', children: 'Begin', onClick: advance })));
-      return { content, action: null };
-    }
+    const ready = user || S.route;
     const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Continue without Are.na' });
     onwards.classList.add('welcome-anon');
     // Show Arriving as open, then go: advance() needs the choice made first.
-    onwards.addEventListener('click', (e) => { e.preventDefault(); S.route = 'anon'; render(); els.pane.querySelector('.welcome-actions button')?.focus(); });
-    content.push(h('div', { className: 'welcome-actions' }, [
+    onwards.addEventListener('click', (e) => { e.preventDefault(); S.route = 'anon'; render(); els.pane.querySelector('.welcome-begin button')?.focus(); });
+    const choices = [h('div', { className: 'welcome-actions' }, [
       live ? ATK.Button({ variant: 'primary', children: 'Sign in with Are.na', onClick: signIn }) : null,
       ATK.Button({ variant: live ? 'secondary' : 'primary', children: 'Use an access token', onClick: openConnect }),
+    ].filter(Boolean))];
+    if (!live) choices.push(h('p', { className: 'muted' }, '“Sign in with Are.na” works on the published page.'));
+    if (S.signInError) choices.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
+    choices.push(h('p', null, onwards));
+    // Once chosen, the choices stay in the layout, hidden, so the page doesn't move when Begin replaces them.
+    content.push(h('div', { className: 'welcome-choice' }, [
+      h('div', { className: ready ? 'is-waiting' : '' }, choices),
+      ready ? h('div', { className: 'welcome-begin' }, [
+        user ? ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }) : null,
+        ATK.Button({ variant: 'primary', children: 'Begin', onClick: advance }),
+      ].filter(Boolean)) : null,
     ].filter(Boolean)));
-    if (!live) content.push(h('p', { className: 'muted' }, '“Sign in with Are.na” works on the published page.'));
-    if (S.signInError) content.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
-    content.push(h('p', null, onwards));
     return { content, action: null };
   }
 
@@ -7158,13 +7241,13 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     cleanups.push(() => { wordsView = null; });
     startSearch();
     return { content: [
-      h('p', { className: 'lede words__lede' }, 'Three words for your year.'),
+      h('p', { className: 'lede' }, 'Three words for your year.'),
       h('div', { className: 'words' }, inputs),
       offers,
       suggestions,
       status,
       failure,
-      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right to you. You can change them, if you want. Carry them forward as a reminder of what matters to you.'),
+      h('p', { className: 'muted' }, 'Keep the ones that feel right to you. You can change them, if you want. Carry them forward as a reminder of what matters to you.'),
     ], action: continueAction() };
   }
 
@@ -7455,19 +7538,24 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     own.open = S.ownOpen || !!S.source || !!S.sourceError || S.search.status === 'error' || (!signedIn && S.fallback.status === 'error');
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
-    const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'Which image chimes with how you feel in this moment?');
+    const prompt = h('p', { className: `lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'Which image chimes with how you feel in this moment?');
     const withTiles = (el, n) => { el.style.setProperty('--tiles', n); return el; };
     withTiles(prompt, found.length);
 
     const content = [
       words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
       prompt,
-      searchNote ? withTiles(h('p', { className: `muted words__lede${fresh ? ' image-prompt is-arriving' : ''}`, role: 'status' }, searchNote), found.length) : null,
+      searchNote ? withTiles(h('p', { className: `muted${fresh ? ' image-prompt is-arriving' : ''}`, role: 'status' }, searchNote), found.length) : null,
       searchError,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
-      !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
-      S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'View on Are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
+      // Next joins this row (syncOnward). The link holds its place until an image is chosen.
+      h('div', { className: 'image-actions' }, [
+        !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
+        h('p', { className: `muted image-view${S.image?.img ? '' : ' is-waiting'}` }, S.image?.img
+          ? [extLink(S.image.block.blockUrl, 'View on Are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]
+          : 'View on Are.na ↗'),
+      ].filter(Boolean)),
       own,
     ].filter(Boolean);
     return { content, action: continueAction() };
@@ -7741,9 +7829,10 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
       const n = Array.from(S.wish).length;
       counter.textContent = n >= LIMITS.wish * 0.8 ? `${n} of ${LIMITS.wish}` : '';
     };
-    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; persist(); count(); } });
+    const wish = ATK.Textarea({ rows: 6, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; persist(); count(); } });
     wish.maxLength = LIMITS.wish;
     wish.classList.add('freewrite__box');
+    wish.placeholder = COPY.wishPlaceholder;
     wish.setAttribute('aria-label', COPY.wishQuestion);
     count();
     // Set out like the other writing screens, so the question and the typing are the same size.
@@ -7751,8 +7840,11 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
       h('div', { className: 'panel' }, [
         h('h2', null, 'Hope for the turning year'),
         h('p', { className: 'lede' }, COPY.wishQuestion),
-        h('div', { className: 'stack' }, [wish, counter]),
-        h('p', { className: auth.getUser() ? 'reassure' : 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
+        wish,
+        h('div', { className: 'wish-note' }, [
+          h('p', { className: auth.getUser() ? 'reassure' : 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
+          counter,
+        ]),
       ]),
     ], action: continueAction() };
   }
@@ -7775,7 +7867,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
     const out = [
       h('h2', null, 'Yours to keep'),
       player.element,
-      h('div', { className: 'glimmers-tools post-actions' }, [
+      h('div', { className: 'glimmers-tools' }, [
         ATK.Button({ variant: 'primary', children: 'Download GIF', onClick: () => downloadGif(player, block) }),
         ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) }),
       ]),
@@ -7924,7 +8016,7 @@ function createStarsRitual({ words, phrases, done = false, onDone = () => {}, on
       h('div', { className: 'panel panel--together' }, [
         h('h2', null, p ? 'You sent your hope out into the dark' : 'Yours to keep'),
         p ? ATK.StatusMessage({ tone: 'success', children: ` Your glimmers and your wish are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}, among everyone else’s.` }) : null,
-        main.length ? h('div', { className: 'glimmers-tools post-actions' }, main) : null,
+        main.length ? h('div', { className: 'glimmers-tools' }, main) : null,
         h('p', null, 'Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.'),
         player.element,
         h('div', { className: 'copy-link' }, [h('a', { href: url, className: 'copy-link__url', target: '_blank', rel: 'noopener' }, url), copy]),

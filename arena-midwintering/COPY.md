@@ -175,6 +175,7 @@ Follow-up prompts (same behaviour as Looking back, up to five):
 
 - Heading: Hope for the turning year
 - Question: As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?
+- Placeholder: My wish for the person reading this would be...
 - Note under the box: Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.
 - Counter (appears near the limit): {n} of {limit}
 - Signed out, the note is instead: Your wish won’t be posted. You can save it with your writing at the end.

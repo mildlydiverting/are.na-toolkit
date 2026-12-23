@@ -115,7 +115,8 @@
   const barTools = h('div', { className: 'flow-bar__tools' });   // a screen's own controls, if it has any
   const screenName = h('p', { className: 'flow-dots__name' });
 
-  // The way on is also offered in the page, near where the person is working, once they're ready for it.
+  // The way on is also offered in the page, near where the person is working. It holds its place from the start,
+  // unseen until they're ready for it, so nothing moves when it shows.
   let onwardAction = null;
   const onwardButton = ATK.Button({ variant: 'primary', children: 'Next →', onClick: () => onwardAction?.onClick?.() });
   const onward = h('div', { className: 'flow-onward' }, onwardButton);
@@ -126,15 +127,14 @@
     'coming-year':  () => S.ahead.trim(),
     wish:           () => S.wish.trim(),
   };
-  function syncOnward(e) {
+  function syncOnward() {
     const check = READY_WHEN[S.screen];
     const ready = onwardAction && !onwardAction.disabled && S.screen !== 'welcome' && (!check || !!check());
-    if (!ready) { onward.remove(); return; }
+    if (!onwardAction || S.screen === 'welcome') { onward.remove(); return; }
+    onward.classList.toggle('is-waiting', !ready);
     onwardButton.textContent = onwardAction.label;
-    const host = els.pane.querySelector('.panel, .arrive__words') || els.pane;
-    if (onward.parentNode === host) return;
-    onward.classList.toggle('is-late', !!e);   // e: they've just typed or chosen
-    host.append(onward);
+    const host = els.pane.querySelector('.panel, .arrive__words, .image-actions') || els.pane;
+    if (onward.parentNode !== host) host.insertBefore(onward, host.querySelector('.image-view'));   // last, or before the link on Your image
   }
 
   function mountBar() {
@@ -252,22 +252,26 @@
       h('p', { className: 'muted' }, ['Some of what you write is sent to an AI service to find a few words for you. It isn’t linked to your name or Are.na account. Your notes stay in this tab. More in ', h('a', { href: 'arena-midwintering-about.html', target: '_blank', rel: 'noopener' }, 'About and privacy'), '.']),
     ];
     // The way on sits where the person is working: sign-in choices first, then Begin in their place.
-    if (user) content.push(ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }));
-    if (user || S.route) {
-      content.push(h('div', { className: 'welcome-actions' }, ATK.Button({ variant: 'primary', children: 'Begin', onClick: advance })));
-      return { content, action: null };
-    }
+    const ready = user || S.route;
     const onwards = ATK.Link({ variant: 'muted', href: '#', children: 'Continue without Are.na' });
     onwards.classList.add('welcome-anon');
     // Show Arriving as open, then go: advance() needs the choice made first.
-    onwards.addEventListener('click', (e) => { e.preventDefault(); S.route = 'anon'; render(); els.pane.querySelector('.welcome-actions button')?.focus(); });
-    content.push(h('div', { className: 'welcome-actions' }, [
+    onwards.addEventListener('click', (e) => { e.preventDefault(); S.route = 'anon'; render(); els.pane.querySelector('.welcome-begin button')?.focus(); });
+    const choices = [h('div', { className: 'welcome-actions' }, [
       live ? ATK.Button({ variant: 'primary', children: 'Sign in with Are.na', onClick: signIn }) : null,
       ATK.Button({ variant: live ? 'secondary' : 'primary', children: 'Use an access token', onClick: openConnect }),
+    ].filter(Boolean))];
+    if (!live) choices.push(h('p', { className: 'muted' }, '“Sign in with Are.na” works on the published page.'));
+    if (S.signInError) choices.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
+    choices.push(h('p', null, onwards));
+    // Once chosen, the choices stay in the layout, hidden, so the page doesn't move when Begin replaces them.
+    content.push(h('div', { className: 'welcome-choice' }, [
+      h('div', { className: ready ? 'is-waiting' : '' }, choices),
+      ready ? h('div', { className: 'welcome-begin' }, [
+        user ? ATK.StatusMessage({ tone: 'success', children: ` Signed in as ${user.name || user.slug}` }) : null,
+        ATK.Button({ variant: 'primary', children: 'Begin', onClick: advance }),
+      ].filter(Boolean)) : null,
     ].filter(Boolean)));
-    if (!live) content.push(h('p', { className: 'muted' }, '“Sign in with Are.na” works on the published page.'));
-    if (S.signInError) content.push(ATK.StatusMessage({ tone: 'error', label: 'Couldn’t sign in', children: ` ${S.signInError}` }));
-    content.push(h('p', null, onwards));
     return { content, action: null };
   }
 
@@ -518,13 +522,13 @@
     cleanups.push(() => { wordsView = null; });
     startSearch();
     return { content: [
-      h('p', { className: 'lede words__lede' }, 'Three words for your year.'),
+      h('p', { className: 'lede' }, 'Three words for your year.'),
       h('div', { className: 'words' }, inputs),
       offers,
       suggestions,
       status,
       failure,
-      h('p', { className: 'muted words__lede' }, 'Keep the ones that feel right to you. You can change them, if you want. Carry them forward as a reminder of what matters to you.'),
+      h('p', { className: 'muted' }, 'Keep the ones that feel right to you. You can change them, if you want. Carry them forward as a reminder of what matters to you.'),
     ], action: continueAction() };
   }
 
@@ -815,19 +819,24 @@
     own.open = S.ownOpen || !!S.source || !!S.sourceError || S.search.status === 'error' || (!signedIn && S.fallback.status === 'error');
     own.addEventListener('toggle', () => { S.ownOpen = own.open; });
 
-    const prompt = h('p', { className: `lede words__lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'Which image chimes with how you feel in this moment?');
+    const prompt = h('p', { className: `lede image-prompt${fresh ? ' is-arriving' : ''}` }, 'Which image chimes with how you feel in this moment?');
     const withTiles = (el, n) => { el.style.setProperty('--tiles', n); return el; };
     withTiles(prompt, found.length);
 
     const content = [
       words.length ? h('p', { className: `chosen-words${fresh ? ' is-arriving' : ''}` }, words.map(w => h('span', null, w))) : null,
       prompt,
-      searchNote ? withTiles(h('p', { className: `muted words__lede${fresh ? ' image-prompt is-arriving' : ''}`, role: 'status' }, searchNote), found.length) : null,
+      searchNote ? withTiles(h('p', { className: `muted${fresh ? ' image-prompt is-arriving' : ''}`, role: 'status' }, searchNote), found.length) : null,
       searchError,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
-      !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
       imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
-      S.image?.img ? h('p', { className: 'muted words__lede' }, [extLink(S.image.block.blockUrl, 'View on Are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]) : null,
+      // Next joins this row (syncOnward). The link holds its place until an image is chosen.
+      h('div', { className: 'image-actions' }, [
+        !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
+        h('p', { className: `muted image-view${S.image?.img ? '' : ' is-waiting'}` }, S.image?.img
+          ? [extLink(S.image.block.blockUrl, 'View on Are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]
+          : 'View on Are.na ↗'),
+      ].filter(Boolean)),
       own,
     ].filter(Boolean);
     return { content, action: continueAction() };
@@ -1101,9 +1110,10 @@
       const n = Array.from(S.wish).length;
       counter.textContent = n >= LIMITS.wish * 0.8 ? `${n} of ${LIMITS.wish}` : '';
     };
-    const wish = ATK.Textarea({ rows: 5, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; persist(); count(); } });
+    const wish = ATK.Textarea({ rows: 6, value: S.wish, onInput: (e) => { S.wish = e.target.value; S.saved = false; persist(); count(); } });
     wish.maxLength = LIMITS.wish;
     wish.classList.add('freewrite__box');
+    wish.placeholder = COPY.wishPlaceholder;
     wish.setAttribute('aria-label', COPY.wishQuestion);
     count();
     // Set out like the other writing screens, so the question and the typing are the same size.
@@ -1111,8 +1121,11 @@
       h('div', { className: 'panel' }, [
         h('h2', null, 'Hope for the turning year'),
         h('p', { className: 'lede' }, COPY.wishQuestion),
-        h('div', { className: 'stack' }, [wish, counter]),
-        h('p', { className: auth.getUser() ? 'reassure' : 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
+        wish,
+        h('div', { className: 'wish-note' }, [
+          h('p', { className: auth.getUser() ? 'reassure' : 'muted' }, auth.getUser() ? COPY.wishHint : COPY.wishHintSignedOut),
+          counter,
+        ]),
       ]),
     ], action: continueAction() };
   }
@@ -1135,7 +1148,7 @@
     const out = [
       h('h2', null, 'Yours to keep'),
       player.element,
-      h('div', { className: 'glimmers-tools post-actions' }, [
+      h('div', { className: 'glimmers-tools' }, [
         ATK.Button({ variant: 'primary', children: 'Download GIF', onClick: () => downloadGif(player, block) }),
         ATK.Button({ variant: 'secondary', children: 'Download PNG', onClick: () => downloadPng(player, block) }),
       ]),
@@ -1284,7 +1297,7 @@
       h('div', { className: 'panel panel--together' }, [
         h('h2', null, p ? 'You sent your hope out into the dark' : 'Yours to keep'),
         p ? ATK.StatusMessage({ tone: 'success', children: ` Your glimmers and your wish are on are.na${p.channelTitle ? `, in ${p.channelTitle}` : ''}, among everyone else’s.` }) : null,
-        main.length ? h('div', { className: 'glimmers-tools post-actions' }, main) : null,
+        main.length ? h('div', { className: 'glimmers-tools' }, main) : null,
         h('p', null, 'Your glimmers are yours. Come back any time with your link to watch them fall, or leave them running full screen.'),
         player.element,
         h('div', { className: 'copy-link' }, [h('a', { href: url, className: 'copy-link__url', target: '_blank', rel: 'noopener' }, url), copy]),

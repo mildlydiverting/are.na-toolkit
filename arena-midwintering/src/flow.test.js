@@ -68,6 +68,10 @@ describe('nextScreen', () => {
   it('waits on Your image until there are glimmers', () => {
     expect(nextScreen('image', state())).toBeNull();
   });
+  it('goes from Coming year to Sent once posted, over the closed wish screens', () => {
+    expect(nextScreen('coming-year', state({ ...all, posted: true }))).toBe('sent');
+    expect(nextScreen('coming-year', state(all))).toBe('wish');
+  });
   it('never walks past Ready to send or Sent', () => {
     expect(nextScreen('ready', state(all))).toBeNull();
     expect(nextScreen('sent', state({ ...all, posted: true }))).toBeNull();

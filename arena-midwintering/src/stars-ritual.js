@@ -41,7 +41,29 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
   const timers = new Set();
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const say = (text) => { breathText.textContent = text; block.classList.add('is-on'); };
+  // Text that wraps would leave its box, and so its backing, as wide as the screen allows. Fit it to the longest line.
+  function fit(span) {
+    span.style.width = '';
+    if (!span.textContent || !span.isConnected) return;
+    const range = document.createRange();
+    range.selectNodeContents(span);
+    const { paddingLeft, paddingRight } = getComputedStyle(span);
+    span.style.width = `${Math.ceil(range.getBoundingClientRect().width + parseFloat(paddingLeft) + parseFloat(paddingRight)) + 1}px`;
+  }
+  const refit = () => { fit(phraseText); fit(breathText); };
+  window.addEventListener('resize', refit);
+  // One line fades out before the next fades in, both within the beat, so the rhythm is unchanged.
+  function say(text) {
+    const swap = () => {
+      breathText.textContent = text;
+      fit(breathText);
+      breathText.classList.remove('is-leaving');
+    };
+    block.classList.add('is-on');
+    if (!breathText.textContent) return swap();
+    breathText.classList.add('is-leaving');
+    later(swap, tokenMs('--mw-breath-fade', 800));
+  }
 
   function finish() {
     phrase.classList.remove('is-on');
@@ -54,6 +76,7 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
   function showPhrases(at) {
     if (at >= phrases.length) return finish();
     phraseText.textContent = phrases[at];
+    fit(phraseText);
     phrase.classList.add('is-on');
     later(() => {
       phrase.classList.remove('is-on');
@@ -69,7 +92,7 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
 
   // Four equal beats: in, hold, out, hold. The first time round, the sky arrives with the hold and the out.
   function breathe(left, first = true) {
-    if (!left) { breathText.textContent = ''; return showWords(0); }
+    if (!left) { say(''); return showWords(0); }
     const beat = tokenMs('--mw-breath-beat', 3500);
     say('Breathe in…');
     later(() => {
@@ -94,5 +117,5 @@ export function createStarsRitual({ words, phrases, done = false, onDone = () =>
     queueMicrotask(finish);
   } else later(() => breathe(count), tokenMs('--mw-breath-start', 5000));   // let the stars arrive first
 
-  return { element, destroy() { timers.forEach(clearTimeout); timers.clear(); } };
+  return { element, destroy() { timers.forEach(clearTimeout); timers.clear(); window.removeEventListener('resize', refit); } };
 }

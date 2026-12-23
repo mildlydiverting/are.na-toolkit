@@ -61,6 +61,7 @@ body {
   min-width: 0;
 }
 .step-pane > * { flex-shrink: 0; }
+.step-pane > .atk-btn { align-self: flex-start; }   /* a button is as wide as its label, never the column */
 .step-pane.is-entering { animation: screen-fade var(--mw-screen-fade) ease; }
 @keyframes screen-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .step-pane.is-entering { animation: none; } }
@@ -105,11 +106,14 @@ body {
 .flow-bar__tools { position: absolute; right: var(--space-3); top: 50%; translate: 0 -50%; display: flex; gap: var(--space-2); }
 .flow-bar__tools:empty { display: none; }
 @media (max-width: 760px) {
-  .flow-bar__tools { position: static; translate: none; grid-column: 1 / -1; justify-self: center; }
+  /* Either side of Back and Next, so the bar is the same height on every screen. */
+  .flow-bar__tools { position: static; translate: none; grid-area: 2 / 1 / auto / -1; justify-content: space-between; pointer-events: none; }
+  .flow-bar__tools > * { pointer-events: auto; }
 }
 .flow-bar__steps { display: flex; flex-direction: column; align-items: center; }
 /* Back and Next as plain text links. */
 .flow-bar .flow-link { background: none; border-color: transparent; box-shadow: none; color: var(--text-heading); padding-inline: var(--space-1); text-decoration: underline; text-underline-offset: 0.2em; }
+.flow-bar .flow-link:hover:not(:disabled) { background: none; border-color: transparent; color: var(--text-heading); text-decoration-thickness: 2px; }
 .flow-bar .flow-link:disabled { color: var(--text-muted); text-decoration: none; }
 .flow-bar__back .flow-link:disabled { visibility: hidden; }
 
@@ -201,6 +205,8 @@ body {
 @media (max-width: 760px) {
   .flow-bar { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   .flow-bar__steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+  .flow-bar__back { grid-area: 2 / 1; }
+  .flow-bar__next { grid-area: 2 / 2; }
   .flow-bar__back, .flow-bar__next { top: 0; }   /* the dots have their own row here */
   .step-pane h1 { font: var(--mw-size-xl); font-weight: var(--mw-bold); }
 }
@@ -208,17 +214,34 @@ body {
 /* Welcome */
 .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .welcome-anon { font: var(--text-ui); }
+/* Begin takes the place of the sign-in choices, which keep their room so nothing moves. */
+.welcome-choice { display: grid; align-items: start; }
+.welcome-choice > * { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+.welcome-choice > .is-waiting { visibility: hidden; }
+.welcome-choice p { margin: 0; }
 
-/* Arriving. The words sit on the plain page colour, above the images, so they stay readable. */
+/* Soft backing: behind any words that sit over pictures or stars. One treatment everywhere, in the page colour,
+   fading out at the edges. The blur is on a layer of its own, so there is no seam round the words. */
+.panel, .arrive__words, .stars-credit, .ritual__words span, .ritual__phrase span, .ritual__breath span { position: relative; isolation: isolate; }
+.panel::before, .arrive__words::before, .stars-credit::before, .ritual__words span::before, .ritual__phrase span::before, .ritual__breath span::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--mw-backing-reach));
+  border-radius: var(--mw-soft);
+  background: var(--mw-backing);
+  filter: blur(calc(var(--mw-soft) / 2));
+  pointer-events: none;
+}
+.ritual__block span:empty::before { display: none; }
+
+/* Arriving */
 .arrive__scatter { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .arrive__words {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   width: fit-content;
-  padding: var(--space-3);
-  background: color-mix(in srgb, var(--surface-page) var(--mw-veil), transparent);
 }
 .arrive__words p { margin: 0; }
 .arrive__line {
@@ -245,10 +268,13 @@ body {
   .arrive__tile { animation: none; opacity: var(--mw-tile-still); }
 }
 
-/* The way on, in the page. */
-.flow-onward { display: flex; justify-content: center; margin-top: var(--space-2); animation: screen-fade var(--mw-section-fade) ease backwards; }
-.arrive__words .flow-onward { justify-content: flex-start; animation-delay: calc(var(--mw-line-gap) * 3); }
-.step-pane:has(.stars-sky) > .flow-onward { position: absolute; left: 0; right: 0; bottom: var(--mw-foot-room); }
+/* The way on, in the page: on the left, in line with the text. Stars is the one centred screen. */
+.flow-onward { display: flex; justify-content: flex-start; margin-top: var(--space-2); animation: screen-fade var(--mw-section-fade) ease backwards; }
+.flow-onward { transition: opacity var(--mw-section-fade) ease; }
+.flow-onward.is-waiting { visibility: hidden; opacity: 0; }
+.arrive__words .flow-onward { animation-delay: calc(var(--mw-line-gap) * 3); }
+.step-pane:has(.stars-sky) > .flow-onward { position: absolute; left: 0; right: 0; bottom: var(--mw-foot-room); justify-content: center; pointer-events: none; }
+.step-pane:has(.stars-sky) > .flow-onward > * { pointer-events: auto; }
 .is-full-view .flow-onward { display: none; }
 
 /* A quiet line under the bar, on every screen. */
@@ -256,37 +282,44 @@ body {
 .mw-foot a { color: var(--text-muted); }
 .is-full-view .mw-foot { display: none; }
 
-/* Writing. Content sits on the plain page colour, above any background stars. */
-.panel { position: relative; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--surface-page); }
+/* Writing. The soft backing reaches past the text, so the text keeps the same left edge as every other screen. */
+.panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.panel > .muted { color: var(--text-secondary); }   /* small print has pictures or stars behind it here */
 .panel > h2, .panel > p { margin: 0; }
 .freewrite { display: flex; flex-direction: column; gap: var(--space-2); }
 .freewrite__box { width: 100%; font: var(--mw-size-m); line-height: var(--mw-body-leading); resize: vertical; }
-/* Follow-up prompts gather under the box: the newest largest, the earlier ones quieter above it. */
-.freewrite__prompts { display: flex; flex-direction: column; gap: var(--space-1); min-height: 1.5em; margin: 0; padding: 0; list-style: none; }
+/* Follow-up prompts gather under the box, the earlier ones quieter above the newest. They have a fixed space, so the
+   box and Next stay still as they arrive; when it is full, the oldest goes. */
+.freewrite__prompts { display: flex; flex-direction: column; gap: var(--space-1); min-height: var(--mw-prompts-height); margin: 0; padding: 0; list-style: none; }
 .freewrite__prompt { font: var(--mw-size-m); color: var(--text-muted); animation: screen-fade var(--mw-line-fade) ease backwards; }
 .freewrite__prompt:last-child { color: var(--text-heading); }
+.freewrite__prompt:nth-last-child(n+4) { display: none; }
+@media (max-width: 760px) {   /* room for the newest only, which may wrap */
+  .freewrite__prompts { min-height: var(--mw-prompts-height-narrow); }
+  .freewrite__prompt:nth-last-child(n+2) { display: none; }
+}
 
 /* The writing screens' sections arrive one after another. */
 .panel > * { animation: screen-fade var(--mw-section-fade) ease backwards; }
 .panel > :nth-child(2) { animation-delay: var(--mw-section-gap); }
 /* From the third on (the box, its notes, Next) they arrive together. */
 .panel > :nth-child(n+3) { animation-delay: calc(var(--mw-section-gap) * 2); }
-.panel > .flow-onward.is-late { animation-delay: 0s; }   /* added once they've written: no wait */
 .panel.panel--together > :nth-child(n) { animation-delay: 0s; }
 .panel > p { line-height: var(--mw-body-leading); }
-/* The scatter behind Looking back: the panel sits over it on plain page colour. */
+/* The scatter behind Looking back. */
 .arrive__scatter--behind { position: absolute; }
 @media (prefers-reduced-motion: reduce) { .panel > *, .freewrite__prompt { animation: none; } }
 .ambient { position: absolute; inset: 0; opacity: var(--mw-ambient); pointer-events: none; }
 .ambient .glimmers-frame { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; outline: 0; }
 
 /* Your words */
-.words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
+.words { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 .words .atk-input.word {
   width: var(--mw-word-width);
   height: auto;
   font: var(--mw-size-xl);
-  text-align: center;
+  padding-inline: 0;
+  text-align: left;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border-input);
@@ -296,11 +329,10 @@ body {
 }
 .words .atk-input.word::-webkit-calendar-picker-indicator { display: none !important; }
 @keyframes word-pop { from { opacity: 0; transform: scale(0.85); } }
-.words__lede, .words__status { text-align: center; align-self: center; }
 .words__status { min-height: 1.5em; }
 
 /* Your image */
-.chosen-words { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); font: var(--mw-size-l); }
+.chosen-words { display: flex; flex-wrap: wrap; gap: var(--space-6); font: var(--mw-size-l); }
 .chosen-words.is-arriving { animation: float-up var(--mw-float) cubic-bezier(0.3, 0.1, 0.2, 1) backwards; }
 @keyframes float-up { from { transform: translateY(30vh); } }
 .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--mw-image-tile), 1fr)); gap: var(--space-2); }
@@ -319,10 +351,16 @@ body {
 .image-grid.has-pick .image-tile:not(.is-picked) { opacity: var(--mw-image-dim); }
 .image-grid.is-arriving .image-tile { animation: drop-in var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tile) * var(--mw-image-stagger)); }
 @keyframes drop-in { from { opacity: 0; transform: translateY(calc(-1 * var(--mw-image-drop))); } }
+/* The choices under the pictures, in one row. Each keeps its place before it is needed, so choosing moves nothing. */
+.image-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.image-actions .flow-onward { margin-top: 0; }
+.image-view { margin: 0; }
+.image-view.is-waiting { visibility: hidden; }
+.stage__main:has(.own-image) { scrollbar-gutter: stable both-edges; }   /* a scrollbar coming or going shifts nothing */
 /* The question comes last, once the images have landed. */
 .image-prompt.is-arriving { animation: screen-fade var(--mw-image-fade) ease backwards; animation-delay: calc(var(--mw-float) + var(--tiles) * var(--mw-image-stagger) + var(--mw-image-fade)); }
 /* Words on offer, when one of the three boxes is in use. */
-.word-offers { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: var(--mw-offers-height); }
+.word-offers { display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--space-2); min-height: var(--mw-offers-height); }
 .word-offers[hidden] { display: flex; visibility: hidden; }
 .own-image summary { cursor: pointer; color: var(--text-muted); }
 .own-image__body { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-3); }
@@ -336,7 +374,7 @@ body {
 .glimmers-frame.stars-sky { position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto; outline: 0; }
 .glimmers-frame.stars-sky:fullscreen { width: 100vw; height: 100vh; }
 .stars-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
-.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) calc(var(--mw-soft) / 2) var(--mw-backing); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
+.stars-credit { display: inline-flex; align-items: center; gap: var(--space-2); --mw-backing-reach: 0px; padding: var(--space-1) var(--space-2); color: var(--text-heading); font: var(--text-ui); text-decoration: none; }
 .stars-credit:hover, .stars-credit:focus-visible { text-decoration: underline; }
 .stars-credit svg { width: 26px; height: 16px; fill: currentColor; }
 /* One block in the middle of the sky, above the foot row. It appears with the first breath. */
@@ -345,10 +383,11 @@ body {
 .ritual__block.is-on { opacity: 1; }
 .ritual__block p { margin: 0; min-height: 1.5em; font: var(--mw-size-l); }
 /* The backing sits behind the words only, so the sky shows everywhere else. */
-.ritual__words span, .ritual__phrase span, .ritual__breath span { padding: 0 var(--space-2); border-radius: var(--mw-soft); background: var(--mw-backing); box-shadow: 0 0 var(--mw-soft) var(--mw-soft) var(--mw-backing); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-/* A phrase or question that wraps gets one soft block, so the backing of one line does not cross the next. */
+.ritual__words span { --mw-backing-reach: var(--space-1); padding: 0 var(--space-2); }
+/* A phrase or question that wraps gets one soft block. stars-ritual.js sets its width to the longest line. */
 .ritual__phrase span, .ritual__breath span { display: inline-block; padding: var(--space-1) var(--space-3); text-wrap: balance; }
-.ritual__block span:empty { padding: 0; background: none; box-shadow: none; }
+.ritual__breath span { transition: opacity var(--mw-breath-fade) ease; }
+.ritual__breath span.is-leaving { opacity: 0; }
 .ritual__breath span.is-arriving { animation: screen-fade var(--mw-words-fade) ease backwards; }
 /* The phrases and the breaths share one fixed space, so nothing shifts as the lines change. */
 .ritual__block { display: grid; justify-items: center; gap: var(--space-6); }
@@ -366,25 +405,29 @@ body {
 .reassure { margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--accent-focus); color: var(--text-muted); }
 .ambient.is-leaving { animation: sky-leave var(--mw-sent-fade) ease forwards; }
 @keyframes sky-leave { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
-.panel .glimmers-frame { max-width: var(--mw-keepsake); margin-inline: auto; }
+.panel .glimmers-frame { max-width: var(--mw-keepsake); }
+.step-pane > .atk-footer { padding-inline: 0; }
 .panel .glimmers-frame:fullscreen { max-width: none; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .ambient.is-leaving { display: none; } }
 
 /* Wish and post */
-.wish-counter { text-align: right; margin: 0; min-height: 1.2em; }
+/* The note and the count share a line, so the count needs no space of its own. */
+.wish-note { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.wish-note p { margin: 0; }
+.wish-note .muted { color: var(--text-secondary); }
+.wish-counter { flex: none; }
 .wish-format { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); }
 /* Ready to send: laid out like a block page, picture beside its words; stacked when narrow. */
 .post-card { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
-.post-card__picture.glimmers-frame { flex: 1 1 240px; max-width: var(--mw-keepsake); margin: 0 auto; }
+.post-card__picture.glimmers-frame { flex: 1 1 240px; max-width: var(--mw-keepsake); margin: 0; }
 .post-card__text { flex: 1 1 220px; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .post-card__text h3 { margin-top: 0; }
 .post-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--border-subtle, currentColor); }
 .post-row p { margin: 0; }
-.post-actions { justify-content: center; }
 a.atk-btn { text-decoration: none; }
-.text-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin: var(--space-4) 0; }
+.text-links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-2) 0; }
 .text-link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--text-heading); font: var(--text-ui); text-decoration: underline; text-underline-offset: 3px; }
-.copy-link { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.copy-link { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 .copy-link__url { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--text-ui); color: var(--text-muted); }
 .copy-link__button { flex: none; display: inline-flex; padding: var(--space-1); background: none; border: 0; cursor: pointer; color: var(--text-heading); }
 .copy-link__button svg { width: 18px; height: 18px; }

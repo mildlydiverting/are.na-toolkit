@@ -14,7 +14,11 @@
   --mw-bar-gap: var(--space-4, 32px); /* between Back, the dots and Next */
 
   --mw-screen-fade: 0.9s;
-  --mw-veil: 80%;                     /* how solid the panel behind words over pictures is */
+
+  /* The soft backing behind words over pictures or stars */
+  --mw-backing: color-mix(in srgb, var(--surface-page) 80%, transparent);
+  --mw-soft: 18px;                    /* how far its edge fades out */
+  --mw-backing-reach: var(--space-3); /* how far it goes past the words */
 
   /* Arriving: the intro lines */
   --mw-line-first: 0.4s;
@@ -30,6 +34,8 @@
   /* Writing screens */
   --mw-body-leading: 1.7;
   --mw-nudge-pause: 10s;              /* a pause this long brings the next prompt */
+  --mw-prompts-height: 94px;          /* room for three follow-up prompts */
+  --mw-prompts-height-narrow: 56px;   /* on a phone: the newest one, on up to two lines */
   --mw-section-fade: 1.5s;
   --mw-section-gap: 2s;             /* between one section arriving and the next */
   --mw-ambient: 0.28;                 /* how solid the background stars are on Coming year */
@@ -52,12 +58,11 @@
   --mw-breath-start: 1.5s;            /* a blank screen, then the first breath */
   --mw-breaths: 3;
   --mw-breath-beat: 3.5s;             /* in, hold, out, hold: four equal beats */
+  --mw-breath-fade: 0.8s;             /* one breath line fading out, then the next fading in */
   --mw-word-step: 2s;                 /* between one word appearing and the next */
   --mw-phrase-every: 4s;              /* how long each phrase stays */
   --mw-phrase-fade: 2s;
   --mw-words-fade: 2s;
-  --mw-backing: color-mix(in srgb, var(--surface-page) 80%, transparent);  /* behind words on the sky */
-  --mw-soft: 18px;                    /* how far its edge fades out */
   --mw-glow-cycle: 16s;               /* the soft colours drift round once in this long */
   --mw-backdrop-tone: 0.55;           /* blur: how far it's pulled back to the page colour (0–1) */
   --mw-backdrop-blur-pixels: 16;      /* fewer is blurrier */

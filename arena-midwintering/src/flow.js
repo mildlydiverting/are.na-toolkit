@@ -53,7 +53,8 @@ export function nextScreen(id, state) {
   const index = screenIndex(id);
   if (index < 0 || state.posting || id === 'ready') return null;
   let next = index + 1;
-  if (state.signedOut && SCREENS[next]?.id === 'ready') next++;
+  // Step over the wish screens when they are closed: all of them once it's sent, Ready to send when signed out.
+  while ((state.posted && ['wish', 'ready'].includes(SCREENS[next]?.id)) || (state.signedOut && SCREENS[next]?.id === 'ready')) next++;
   return next < SCREENS.length && screenIsOpen(next, state) ? SCREENS[next].id : null;
 }
 

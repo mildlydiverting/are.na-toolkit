@@ -62,6 +62,13 @@ describe('descriptionFor', () => {
     expect(descriptionFor({ ...f, wish: '', blockTitle: 'A [b] c' })).toContain('[A b c]');
     expect(descriptionFor({ ...f, wish: '', blockTitle: '' })).toContain('[block 123]');
   });
+  it('keeps a source title with line breaks in it to one short line', () => {
+    const blockTitle = 'In the early 1900s, new printing methods made detailed illustrations easier.\n\nPa...';
+    const short = 'In the early 1900s, new printing methods made detailed…';
+    expect(descriptionFor({ ...f, wish: '', blockTitle })).toContain(`[${short}](${URLS.blockUrl})`);
+    expect(altTextFor(blockTitle, 123)).toContain(`${short}, block 123`);
+    expect(titleFrom('', 'Moss\n\nand fern')).toBe('Glimmers from Moss and fern');
+  });
 });
 
 describe('altTextFor and metadataFor', () => {

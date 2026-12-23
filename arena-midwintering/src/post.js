@@ -10,6 +10,7 @@ export const LIMITS = { wish: 500, title: 60 };
 export const SOURCE_TITLE = 'midwintering (animated view)';
 export const COPY = {
   wishQuestion: 'As the year turns, what hope or wish do you want to share? What glimmers do you want to send out in the dark?',
+  wishPlaceholder: 'My wish for the person reading this would be…',
   wishHint: 'Your wish will be posted with your glimmers. Nothing else you’ve written goes on are.na.',
   wishHintSignedOut: 'Your wish won’t be posted. You can save it with your writing at the end.',
   publicNote: 'Your wish will be public on are.na.',
@@ -20,10 +21,10 @@ export function cleanText(text, max) {
   return Array.from(String(text ?? '').replace(/\r\n?/g, '\n').trim()).slice(0, max).join('').trim();
 }
 
-// The block's title is the start of the wish, cut at a word boundary (a single long word is cut hard); no wish gives a fallback.
-export function titleFrom(wish, blockTitle) {
-  const w = cleanText(wish, LIMITS.wish).replace(/\s+/g, ' ');
-  if (!w) return blockTitle ? `Glimmers from ${blockTitle}` : 'Glimmers';
+// One line of at most LIMITS.title characters, cut at a word boundary (a single long word is cut hard). Block titles
+// on are.na can hold line breaks, and a blank line inside a Markdown link breaks it.
+export function shortTitle(text) {
+  const w = String(text ?? '').replace(/\s+/g, ' ').trim();
   const chars = Array.from(w);
   if (chars.length <= LIMITS.title) return w;
   const head = chars.slice(0, LIMITS.title).join('');
@@ -32,8 +33,14 @@ export function titleFrom(wish, blockTitle) {
   return `${cut.trimEnd()}…`;
 }
 
+// The block's title is the start of the wish; no wish gives a fallback.
+export function titleFrom(wish, blockTitle) {
+  const source = shortTitle(blockTitle);
+  return shortTitle(cleanText(wish, LIMITS.wish)) || (source ? `Glimmers from ${source}` : 'Glimmers');
+}
+
 export const altTextFor = (blockTitle, blockId) =>
-  `Falling Are.na asterisks, gentle as snow, in colours taken from ${blockTitle ? `${blockTitle}, ` : ''}block ${blockId}`;
+  `Falling Are.na asterisks, gentle as snow, in colours taken from ${shortTitle(blockTitle) ? `${shortTitle(blockTitle)}, ` : ''}block ${blockId}`;
 
 // The title is the three words. With none, it falls back to the start of the wish.
 export function postTitle({ words, wish, blockTitle }) {
@@ -44,7 +51,7 @@ export function postTitle({ words, wish, blockTitle }) {
 // The description as paragraphs, each a list of strings and links, so the preview can show what are.na will:
 // the wish, then where the glimmers came from, then where everyone else's wishes are.
 export function descriptionParts({ wish, blockTitle, blockUrl, toolUrl, channelUrl }) {
-  const label = String(blockTitle || `block ${blockUrl.split('/').pop()}`).replace(/[[\]]/g, '');
+  const label = shortTitle(String(blockTitle ?? '').replace(/[[\]]/g, '')) || `block ${blockUrl.split('/').pop()}`;
   const parts = [];
   const w = cleanText(wish, LIMITS.wish);
   if (w) parts.push([w]);
