@@ -1627,6 +1627,8 @@ body {
 }
 .step-pane > * { flex-shrink: 0; }
 .step-pane > .atk-btn { align-self: flex-start; }   /* a button is as wide as its label, never the column */
+/* The words in index.html, held back so they don't flash up before app.js replaces them. */
+.before-app { display: flex; flex-direction: column; gap: var(--space-3); animation: screen-fade 0.4s ease 1.5s backwards; }
 .step-pane.is-entering { animation: screen-fade var(--mw-screen-fade) ease; }
 @keyframes screen-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .step-pane.is-entering { animation: none; } }

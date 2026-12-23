@@ -23,6 +23,20 @@ Edit anything here, then tell me and I'll put it into the tool. Editing this fil
 - If signing in fails, title: Couldn’t sign in
 - If it can't start: Couldn’t start signing in. Try again, or connect a token instead.
 
+### Before the page has loaded
+
+Read by search engines, and by anyone without JavaScript. Everyone else goes straight to the Welcome screen.
+
+- The title, lede and intro above, and the first paragraph of About
+- No JavaScript: Midwintering needs JavaScript to run. Turn it on in your browser, then reload this page.
+- Links: Read more about Midwintering and privacy, or see the other Are.na Tools and Toys.
+
+### When someone shares the link
+
+- Title: Midwintering: a gentle ritual for the turning year
+- Description: A tiny ritual for the turning of the year. Reflect on what brings you joy, then share hopeful glimmers with others on are.na.
+- Picture description: White and grey asterisk stars falling through a deep blue sky
+
 ## 2. Arriving
 
 Three lines appear one at a time:

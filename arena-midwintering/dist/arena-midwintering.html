@@ -6,6 +6,28 @@
 <title>Midwintering</title>
 <meta name="description" content="A tiny ritual for the turning of the year. Reflect on what brings you joy, then share hopeful glimmers with others on are.na.">
 <link rel="canonical" href="https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html">
+<!-- Sharing: the square picture first, then the wide one. Both live in docs/. -->
+<meta property="og:type"         content="website">
+<meta property="og:site_name"    content="Are.na Tools and Toys">
+<meta property="og:locale"       content="en_GB">
+<meta property="og:url"          content="https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html">
+<meta property="og:title"        content="Midwintering: a gentle ritual for the turning year">
+<meta property="og:description"  content="A tiny ritual for the turning of the year. Reflect on what brings you joy, then share hopeful glimmers with others on are.na.">
+<meta property="og:image"        content="https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering-square.png">
+<meta property="og:image:type"   content="image/png">
+<meta property="og:image:width"  content="1200">
+<meta property="og:image:height" content="1200">
+<meta property="og:image:alt"    content="White and grey asterisk stars falling through a deep blue sky">
+<meta property="og:image"        content="https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering-preview.png">
+<meta property="og:image:type"   content="image/png">
+<meta property="og:image:width"  content="1200">
+<meta property="og:image:height" content="675">
+<meta property="og:image:alt"    content="White and grey asterisk stars falling through a deep blue sky">
+<meta name="twitter:card"        content="summary">
+<meta name="twitter:title"       content="Midwintering: a gentle ritual for the turning year">
+<meta name="twitter:description" content="A tiny ritual for the turning of the year. Reflect on what brings you joy, then share hopeful glimmers with others on are.na.">
+<meta name="twitter:image"       content="https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering-square.png">
+<meta name="twitter:image:alt"   content="White and grey asterisk stars falling through a deep blue sky">
 <!--
   arena-midwintering (in progress)
   ──────────────────────────────────────────────────────────────────
@@ -1662,6 +1684,8 @@ body {
 }
 .step-pane > * { flex-shrink: 0; }
 .step-pane > .atk-btn { align-self: flex-start; }   /* a button is as wide as its label, never the column */
+/* The words in index.html, held back so they don't flash up before app.js replaces them. */
+.before-app { display: flex; flex-direction: column; gap: var(--space-3); animation: screen-fade 0.4s ease 1.5s backwards; }
 .step-pane.is-entering { animation: screen-fade var(--mw-screen-fade) ease; }
 @keyframes screen-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .step-pane.is-entering { animation: none; } }
@@ -2042,7 +2066,17 @@ a.atk-btn { text-decoration: none; }
   </header>
 
   <main class="stage__main" id="main">
-    <section class="step-pane" id="screen" aria-live="polite"></section>
+    <section class="step-pane" id="screen" aria-live="polite">
+      <!-- For search engines, and anyone without JavaScript. app.js replaces it with the first screen. -->
+      <div class="before-app">
+        <h1>Midwintering</h1>
+        <p class="lede">A gentle ritual for the turning year.</p>
+        <p>Midwintering is a small ritual for reflecting on your year, using images saved on Are.na as reminders. It encourages you to think back to good moments from your year, think about your coming year, and to share a small hopeful wish back to a public Are.na channel to inspire others.</p>
+        <p>Find somewhere quiet, and around ten minutes when you won’t be interrupted.</p>
+        <noscript><p>Midwintering needs JavaScript to run. Turn it on in your browser, then reload this page.</p></noscript>
+        <p>Read more <a href="arena-midwintering-about.html">about Midwintering and privacy</a>, or see the other <a href="./">Are.na Tools and Toys</a>.</p>
+      </div>
+    </section>
   </main>
 
   <nav class="flow-bar" id="bar" aria-label="Back and continue"></nav>
