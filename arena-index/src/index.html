@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Are.na Tools and Toys - by Kim @mildlydiverting</title>
+<meta name="description" content="Free browser tools and toys for are.na: a gentle year-end ritual, colour palettes from images, ambient documentary slideshows, random block displays, and tools to merge channels, inspect blocks and find duplicates.">
+<link rel="canonical" href="https://mildlydiverting.github.io/are.na-toolkit/">
+<meta property="og:type"        content="website">
+<meta property="og:url"         content="https://mildlydiverting.github.io/are.na-toolkit/">
+<meta property="og:title"       content="Are.na Tools and Toys">
+<meta property="og:description" content="Free browser tools and toys for are.na: a gentle year-end ritual, colour palettes from images, ambient documentary slideshows, random block displays, and tools to merge channels, inspect blocks and find duplicates.">
+<meta property="og:image"       content="https://mildlydiverting.github.io/are.na-toolkit/arena-hypernormalisation3.jpg">
+<meta name="twitter:card"        content="summary_large_image">
+<meta name="twitter:title"       content="Are.na Tools and Toys">
+<meta name="twitter:description" content="Free browser tools and toys for are.na: a gentle year-end ritual, colour palettes from images, ambient documentary slideshows, random block displays, and tools to merge channels, inspect blocks and find duplicates.">
+<meta name="twitter:image"       content="https://mildlydiverting.github.io/are.na-toolkit/arena-hypernormalisation3.jpg">
+<!-- @include shared/ui/tokens.css -->
+<!-- @include shared/ui/bundle.css -->
+<!-- @include ./styles.css -->
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <div>
+        <h1>Are.na Tools and Toys</h1>
+        <p>Playing with the <a href="https://www.are.na/developers/explore">are.na API</a> to make small fun things. A work in progress.</p>
+      </div>
+      <div id="theme"></div>
+    </header>
+
+    <main class="grid">
+      <article class="tool">
+        <a class="tool__media" href="arena-hypernormalisation.html" tabindex="-1"><img src="arena-hypernormalisation3.jpg" alt="Screenshot from are.na hypernormalisation"></a>
+        <h2><a href="arena-hypernormalisation.html">Are.na Hypernormalisation</a></h2>
+        <p>Pull images and text from are.na and combine them into a <a href="https://www.bbc.co.uk/webarchive/https%3A%2F%2Fwww.bbc.co.uk%2Fblogs%2Fadamcurtis%2Fentries%2F02d9ed3c-d71b-4232-ae17-67da423b5df5">strangely familiar</a> documentary critique of late capitalism. Good for full screen ambient displays, or just staring into the void. (h/t to <a href="https://www.tomscott.com/infinite-adam-curtis/">Tom Scott</a> and <a href="https://www.iamdanw.com">Dan Williams</a>.)</p>
+        <div class="tool__foot">
+          <a class="atk-btn atk-btn--secondary atk-btn--sm" href="arena-hypernormalisation.html" aria-label="Try Are.na Hypernormalisation">Try it</a>
+          <a class="atk-link atk-link--muted" href="https://github.com/mildlydiverting/are.na-toolkit/tree/main/arena-hypernormalisation" aria-label="Are.na Hypernormalisation repo on GitHub">↗ repo</a>
+        </div>
+      </article>
+      <article class="tool">
+        <a class="tool__media" href="arena-midwintering.html" tabindex="-1"><img src="arena-midwintering-wide.jpg" alt="White and grey asterisk stars falling through a deep blue sky"></a>
+        <h2><a href="arena-midwintering.html">Midwintering</a></h2>
+        <p>A gentle ritual for the turning year. Look back at what brought you joy, find three words and an image to carry with you, and send a small wish out into the dark. Takes about ten minutes, somewhere quiet.</p>
+        <div class="tool__foot">
+          <a class="atk-btn atk-btn--secondary atk-btn--sm" href="arena-midwintering.html" aria-label="Try Midwintering">Try it</a>
+          <a class="atk-link atk-link--muted" href="https://github.com/mildlydiverting/are.na-toolkit/tree/main/arena-midwintering" aria-label="Midwintering repo on GitHub">↗ repo</a>
+        </div>
+      </article>
+      <article class="tool">
+        <a class="tool__media" href="arena-palette.html" tabindex="-1"><img src="arena-palette-2.jpg" alt="are.na palette screenshot"></a>
+        <h2><a href="arena-palette.html">Are.na Palette</a></h2>
+        <p>Generate colour palettes from images pulled from your favourite are.na channels. Export as hex, .ase, css, gimp or procreate palettes, or fancy pngs.</p>
+        <div class="tool__foot">
+          <a class="atk-btn atk-btn--secondary atk-btn--sm" href="arena-palette.html" aria-label="Try Are.na Palette">Try it</a>
+          <a class="atk-link atk-link--muted" href="https://github.com/mildlydiverting/are.na-toolkit/tree/main/arena-palette" aria-label="Are.na Palette repo on GitHub">↗ repo</a>
+        </div>
+      </article>
+      <article class="tool">
+        <a class="tool__media" href="arena-picks.html" tabindex="-1"><img src="arena-picks.jpg" alt="Are.na picks screenshot"></a>
+        <h2><a href="arena-picks.html">Are.na Picks</a></h2>
+        <p>A homepage that shows random blocks from one or more are.na channels. Lock the ones you want to keep, then shuffle again, or export a zip file of the best combos. Good for inspiration and serendipitous juxtaposition.</p>
+        <div class="tool__foot">
+          <a class="atk-btn atk-btn--secondary atk-btn--sm" href="arena-picks.html" aria-label="Try Are.na Picks">Try it</a>
+          <a class="atk-link atk-link--muted" href="https://github.com/mildlydiverting/are.na-picks" aria-label="Are.na Picks repo on GitHub">↗ repo</a>
+        </div>
+      </article>
+      <article class="tool">
+        <a class="tool__media" href="arena-merge.html" tabindex="-1"><img src="arena-merge-v2-blue.jpg" alt="Are.na logos, merging"></a>
+        <h2><a href="arena-merge.html">Are.na Merge</a></h2>
+        <p>Add every block from one channel into another in one go. Optional dry-run, optional remove-from-source. For tidying up your own channels — needs a personal access token with write access.</p>
+        <div class="tool__foot">
+          <a class="atk-btn atk-btn--secondary atk-btn--sm" href="arena-merge.html" aria-label="Try Are.na Merge">Try it</a>
+          <a class="atk-link atk-link--muted" href="https://github.com/mildlydiverting/are.na-toolkit/tree/main/arena-merge" aria-label="Are.na Merge repo on GitHub">↗ repo</a>
+        </div>
+      </article>
+      <article class="tool">
+        <a class="tool__media" href="arena-palimpsest.html" tabindex="-1"><img src="arena-palimpsest-preview.jpg" alt="Are.na Palimpsest showing a block’s fields, metadata and the channel it is connected to"></a>
+        <h2><a href="arena-palimpsest.html">Are.na Palimpsest</a></h2>
+        <p>Paste a block URL or ID and see everything are.na knows about it: its fields, its metadata, and the channels it lives in. Handy for seeing what other tools have written onto your blocks, and you can edit the metadata on blocks you own. Public blocks work without a token.</p>
+        <div class="tool__foot">
+          <a class="atk-btn atk-btn--secondary atk-btn--sm" href="arena-palimpsest.html" aria-label="Try Are.na Palimpsest">Try it</a>
+          <a class="atk-link atk-link--muted" href="https://github.com/mildlydiverting/are.na-toolkit/tree/main/arena-palimpsest" aria-label="Are.na Palimpsest repo on GitHub">↗ repo</a>
+        </div>
+      </article>
+      <article class="tool">
+        <a class="tool__media" href="arena-duplicate-finder.html" tabindex="-1"><img src="arena-duplicate-finder-preview.jpg" alt="Are.na Duplicate Finder, showing its six steps and the Connect to are.na screen"></a>
+        <h2><a href="arena-duplicate-finder.html">Are.na Duplicate Finder</a></h2>
+        <p>Find blocks you have saved more than once, such as the same Pinterest or Instagram image imported again and again. Pick the one to keep and the rest are moved onto it and marked. It has a dry run, and it needs a token that can write.</p>
+        <div class="tool__foot">
+          <a class="atk-btn atk-btn--secondary atk-btn--sm" href="arena-duplicate-finder.html" aria-label="Try Are.na Duplicate Finder">Try it</a>
+          <a class="atk-link atk-link--muted" href="https://github.com/mildlydiverting/are.na-toolkit/tree/main/arena-duplicate-finder" aria-label="Are.na Duplicate Finder repo on GitHub">↗ repo</a>
+        </div>
+      </article>
+      <section class="channels">
+        <h2>Good channels to play with</h2>
+        <p>Copy a link, then paste it into one of the tools.</p>
+        <div class="channels__cols">
+          <div>
+          <h3>Images</h3>
+          <ul>
+            <li class="channel"><a href="https://www.are.na/kim-plowright/awesome-qmq5luzkknk"><span>awesome</span> <small>Kim Plowright</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/kim-plowright/awesome-qmq5luzkknk" aria-label="Copy the link to awesome">Copy</button></li>
+            <li class="channel"><a href="https://www.are.na/kim-plowright/public-domain-hciljwrdeai"><span>public domain</span> <small>Kim Plowright</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/kim-plowright/public-domain-hciljwrdeai" aria-label="Copy the link to public domain">Copy</button></li>
+            <li class="channel"><a href="https://www.are.na/luke-harris/film-stills--3"><span>Film Stills</span> <small>Luke Harris</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/luke-harris/film-stills--3" aria-label="Copy the link to Film Stills">Copy</button></li>
+            <li class="channel channel--open"><a href="https://www.are.na/charlie-humble-thomas/f-h-lloyd-steel-casting"><span>F.H. Lloyd Steel Casting</span> <small>Charlie Humble-Thomas</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/charlie-humble-thomas/f-h-lloyd-steel-casting" aria-label="Copy the link to F.H. Lloyd Steel Casting">Copy</button></li>
+            <li class="channel"><a href="https://www.are.na/justin-sloane/calm-utopia"><span>Calm Utopia ◡⍛◡</span> <small>Justin Sloane</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/justin-sloane/calm-utopia" aria-label="Copy the link to Calm Utopia ◡⍛◡">Copy</button></li>
+            <li class="channel"><a href="https://www.are.na/scott-kayhan/koyaanisqatsi-xzjzt3tcae"><span>Koyaanisqatsi</span> <small>Scott Kayhan</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/scott-kayhan/koyaanisqatsi-xzjzt3tcae" aria-label="Copy the link to Koyaanisqatsi">Copy</button></li>
+            <li class="channel"><a href="https://www.are.na/elliott-cost/public-domain-clouds"><span>Public Domain Clouds</span> <small>Elliott Cost</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/elliott-cost/public-domain-clouds" aria-label="Copy the link to Public Domain Clouds">Copy</button></li>
+          </ul>
+          </div>
+          <div>
+          <h3>Text</h3>
+          <ul>
+            <li class="channel"><a href="https://www.are.na/kim-plowright/extremelyinternet"><span>extremelyinternet</span> <small>Kim Plowright</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/kim-plowright/extremelyinternet" aria-label="Copy the link to extremelyinternet">Copy</button></li>
+            <li class="channel channel--open"><a href="https://www.are.na/meg-miller/good-sign-offs"><span>Good Sign-Offs</span> <small>Meg Miller</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/meg-miller/good-sign-offs" aria-label="Copy the link to Good Sign-Offs">Copy</button></li>
+            <li class="channel"><a href="https://www.are.na/drew-shannon-aysltwp9uqo/reading-highlights-quotes"><span>Reading Highlights / Quotes</span> <small>drew. shannon</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/drew-shannon-aysltwp9uqo/reading-highlights-quotes" aria-label="Copy the link to Reading Highlights / Quotes">Copy</button></li>
+            <li class="channel channel--open"><a href="https://www.are.na/john-michael-boling/killer-quotes"><span>Killer Quotes</span> <small>John Michael Boling</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/john-michael-boling/killer-quotes" aria-label="Copy the link to Killer Quotes">Copy</button></li>
+            <li class="channel"><a href="https://www.are.na/are-na-team/portal-quotes"><span>Portal Quotes</span> <small>Are.na Team</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/are-na-team/portal-quotes" aria-label="Copy the link to Portal Quotes">Copy</button></li>
+            <li class="channel channel--open"><a href="https://www.are.na/luca-raimondi/quotes-redefining-the-now"><span>Quotes Redefining the Now</span> <small>Luca Raimondi</small></a><button type="button" class="atk-btn atk-btn--secondary atk-btn--sm" data-copy="https://www.are.na/luca-raimondi/quotes-redefining-the-now" aria-label="Copy the link to Quotes Redefining the Now">Copy</button></li>
+          </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="atk-footer">
+    <h2 class="atk-footer__title">About</h2>
+    <p>These toys were (slightly sheepishly) vibe coded by <a href="https://www.mildlydiverting.com/about">Kim Plowright</a>. Found a bug? Let me know in <a href="https://github.com/mildlydiverting/are.na-toolkit/issues">GitHub issues</a>. Be kind - I never learned to code in a way that means I could hand-build things like this, so AI agents are tiny miracles for me.</p>
+    <p>Want to know more? Find me on <a href="https://www.are.na/kim-plowright">Are.na</a>, <a href="https://www.instagram.com/mildlydiverting/">Instagram</a>, <a href="https://bsky.app/profile/mildlydiverting.bsky.social">Bluesky</a>, get my <a href="https://www.mildlydiverting.com/newsletter">Newsletter</a> or <a href="https://www.mildlydiverting.com/classes-workshops-teaching">come to my drawing classes in Canterbury or Ramsgate, UK.</a></p>
+  </footer>
+
+  <!-- @include shared/ui/bundle.js -->
+  <!-- @include ./app.js -->
+</body>
+</html>

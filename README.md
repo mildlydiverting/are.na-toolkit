@@ -50,7 +50,7 @@ python3 -m http.server 8000 --directory docs
 
 npm install                            # once
 npm test                               # Vitest: pure logic and shared code
-node arena-palette/build.js            # src/ → dist/ (also arena-merge, arena-palimpsest, arena-duplicate-finder, arena-midwintering)
+node arena-palette/build.js            # src/ → dist/ (also arena-merge, arena-palimpsest, arena-duplicate-finder, arena-midwintering, arena-index)
 node arena-palette/build.js --docs     # …and copy to docs/ for GitHub Pages
 node scripts/build-all.js --docs       # every tool that has a build.js
 ```
@@ -64,6 +64,7 @@ node scripts/build-all.js --docs       # every tool that has a build.js
 ```
 are.na-toolkit/
 ├── docs/                          # GitHub Pages: the live tools, screenshots, index.html
+├── arena-index/                   # the front page: src/, dist/, build.js (builds docs/index.html)
 ├── arena-hypernormalisation/      # single-file tool (+ README, NOTES)
 ├── arena-palette/                 # src/, dist/, build.js
 ├── arena-picks-ref/               # reference copy of Picks (source: the are.na-picks repo)
