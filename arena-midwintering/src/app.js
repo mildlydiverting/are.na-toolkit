@@ -676,6 +676,39 @@
 
   const isChosen = (block) => S.image?.block.id === block.id;
 
+  // The link to the chosen image. Its words hold the place until there is one.
+  const viewChosen = () => (S.image?.img
+    ? extLink(S.image.block.blockUrl, 'View on Are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)
+    : 'View on Are.na ↗');
+  const choiceError = () => {
+    const node = ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError });
+    node.classList.add('image-error');
+    return node;
+  };
+
+  // Shows which image is chosen without redrawing the screen: a redraw reloads every picture, and they flash.
+  function syncChoice() {
+    if (!onScreen('image')) return;
+    els.pane.querySelectorAll('[data-block]').forEach((button) => {
+      const on = String(S.image?.block.id) === button.dataset.block;
+      button.setAttribute('aria-pressed', String(on));
+      if (button.matches('.image-tile')) button.classList.toggle('is-picked', on);
+      else button.closest('.atk-block')?.classList.toggle('is-selected', on);
+    });
+    const grid = els.pane.querySelector('.image-grid');
+    grid?.classList.toggle('has-pick', !!grid.querySelector('.is-picked'));
+    const refresh = els.pane.querySelector('.pick-refresh-all');
+    if (refresh) refresh.disabled = refreshingAll || !!imageStatus;
+    els.pane.querySelector('.image-error')?.remove();
+    if (imageError) els.pane.querySelector('.image-actions')?.before(choiceError());
+    const view = els.pane.querySelector('.image-view');
+    view?.classList.toggle('is-waiting', !S.image?.img);
+    view?.replaceChildren(viewChosen());
+    renderBar(continueAction());
+    syncToasts();
+    syncUrl();
+  }
+
   // own: from the pasted block or channel, not the word search.
   async function selectImage(block, own = true) {
     const chosen = { block, img: null, own };
@@ -684,12 +717,12 @@
     S.image = chosen;
     S.colours = [];
     imageStatus = 'Loading image…'; imageError = null;
-    if (onScreen('image')) render();
+    syncChoice();
     try {
       const img = await imageCache.get(block.original);
       if (S.image !== chosen) return;   // another image was chosen meanwhile
       imageStatus = 'Taking colours…';
-      if (onScreen('image')) render();
+      syncChoice();
       await nextFrame();                // let the message show before the (synchronous) extraction
       if (S.image !== chosen) return;
       const colours = extractColours(img);
@@ -709,7 +742,7 @@
       imageError = IMAGE_ERROR;
       autoForward = false;
     }
-    if (onScreen('image')) render();
+    syncChoice();
   }
 
   // Swapping the chosen image's slot means nothing is chosen any more.
@@ -776,7 +809,8 @@
         className: 'pick-select',
         'aria-pressed': String(selected),
         'aria-label': `Use ${b.title || 'this image'}${b.channel ? ` from ${b.channel}` : ''}`,
-        disabled: entry.busy || !!imageStatus,
+        'data-block': String(b.id),
+        disabled: entry.busy,
         onclick: () => selectImage(b),
       });
       cell.querySelector('img').after(select);
@@ -785,9 +819,11 @@
       return cell;
     });
 
+    const refreshAllButton = ATK.Button({ variant: 'secondary', children: refreshingAll ? 'Refreshing…' : 'Refresh all', disabled: refreshingAll || !!imageStatus, onClick: refreshAll });
+    refreshAllButton.classList.add('pick-refresh-all');
     const refreshRow = S.source?.kind === 'channel' && S.grid.length && !gridLoading
       ? h('div', { className: 'pick-tools' }, [
-        ATK.Button({ variant: 'secondary', children: refreshingAll ? 'Refreshing…' : 'Refresh all', disabled: refreshingAll || !!imageStatus, onClick: refreshAll }),
+        refreshAllButton,
         h('span', { className: 'muted' }, 'Hover an image to refresh just that one.'),
       ])
       : null;
@@ -804,6 +840,7 @@
     const found = pool.map((b, i) => {
       const picked = isChosen(b);
       const tile = h('button', {
+        'data-block': String(b.id),
         type: 'button', className: `image-tile${picked ? ' is-picked' : ''}`, 'aria-pressed': String(picked),
         'aria-label': b.title || `Image ${i + 1}`, onclick: () => selectImage(b, false),
       }, h('img', { src: safeUrl(b.url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }));
@@ -853,13 +890,11 @@
       searchNote ? withTiles(h('p', { className: `muted${fresh ? ' image-prompt is-arriving' : ''}`, role: 'status' }, searchNote), found.length) : null,
       searchError,
       found.length ? h('div', { className: `image-grid${anyPicked ? ' has-pick' : ''}${fresh ? ' is-arriving' : ''}`, role: 'group', 'aria-label': 'Images to choose from' }, found) : null,
-      imageError ? ATK.StatusMessage({ tone: 'error', label: 'Image', children: imageError }) : null,
+      imageError ? choiceError() : null,
       // Next joins this row (syncOnward). The link holds its place until an image is chosen.
       h('div', { className: 'image-actions' }, [
         !signedIn && S.fallback.status !== 'idle' ? ATK.Button({ variant: 'secondary', children: 'Show me others', disabled: S.fallback.status === 'loading', onClick: () => { S.fallback.status = 'idle'; startFallback(); } }) : null,
-        h('p', { className: `muted image-view${S.image?.img ? '' : ' is-waiting'}` }, S.image?.img
-          ? [extLink(S.image.block.blockUrl, 'View on Are.na ↗', `View ${S.image.block.title || 'this image'} on are.na (opens in new tab)`)]
-          : 'View on Are.na ↗'),
+        h('p', { className: `muted image-view${S.image?.img ? '' : ' is-waiting'}` }, viewChosen()),
       ].filter(Boolean)),
       own,
     ].filter(Boolean);
