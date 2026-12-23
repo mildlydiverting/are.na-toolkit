@@ -16,6 +16,7 @@ function describeResponse(value) {
       const first = child.length ? describeResponse(child[0]) : 'empty';
       return key + ': array' + (child.length ? ' (first: ' + first + ')' : '');
     }
+    if (key === 'response' || key === 'content') return key + ': ' + typeof child;   // the model chose what is in here
     if (typeof child === 'object') return key + ': object (' + describeResponse(child) + ')';
     return key + ': ' + typeof child;
   });
@@ -36,6 +37,10 @@ export async function extractWithCloudflare(text, env, fetchImpl, count = 3) {
     response_format: { type: 'json_object' },
     // This is a short extraction task; don't spend the output budget on reasoning.
     chat_template_kwargs: { enable_thinking: false }
+  }).catch((error) => {
+    // Logged, so only the error number: the full message could quote the writing.
+    const code = /^(?:\w+: )*(\d{3,5})\b/.exec(String(error?.message || ''))?.[1];
+    throw new Error('Cloudflare Workers AI failed' + (code ? ' (error ' + code + ')' : '') + '.');
   });
 
   const content =
