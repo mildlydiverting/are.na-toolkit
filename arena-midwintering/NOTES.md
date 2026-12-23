@@ -2,17 +2,38 @@
 
 Plan: `arena-midwintering-build-plan.md` (this folder). Rules: ask before changing code; British English; Kim commits; `shared/ui/` only with her go-ahead.
 
-## State
+## State (23 December 2026)
 
-| Phase | State |
+Live, with every phase and review batch built. `HANDOFF.md` has the current state and what's open. The Opus review of the `drift.js` maths (plan §12) isn't recorded as done.
+
+`src/flow.js` holds the screen list and navigation rules. `app.js` has one `screenX()` per screen returning `{ content, action }`, and `render()` puts the action on the bottom bar.
+
+**The phase notes below are a record of how it was built.** Where they differ from this list, this list is right:
+
+| Older note | Now |
 |---|---|
-| 0 Promote shared code | Done (commit on branch `arena-midwintering`). Also promoted `colour.js` and `image-cache.js` (below). |
-| 1 Skeleton and Source | Built and committed. Source and Pick image work in a browser; Glimmers and Wish are placeholders. |
-| 2 Drift engine | Committed (`src/drift.js`, `drift.test.js`). **Waiting for the Opus review of the maths** (plan §12). |
-| 3 Canvas | Built (`src/glimmers.js`, Glimmers step in `app.js`); Kim has seen it run. `T` is now 30 s. |
-| 4 Bookmarkable view | Built, not yet previewed or committed (`src/url-state.js` + test, wiring in `app.js`). See below. |
+| Four steps, the rail, `S.step`, `S.wishStage` | Ten screens: `S.screen`, `S.posting`, `S.posted`, `S.finished` |
+| `POST_CHANNEL = 'zz-test-channel'` | `'midwintering'`, the public channel |
+| Still PNG by default, GIF optional | GIF by default, PNG optional |
+| Title and description from Phase 6 | Title: the wish, cut at 60 characters. Description: wish, three words, source block, channel link (`descriptionParts` in `post.js`) |
+| Writing is held in memory only | `sessionStorage`, key `arena_midwintering_notes` (`notes-store.js`); the wish is cleared once posted |
+| Metadata `midwintering_*` | `mdtk_midwintering_source`, `_seed`, `_colours`, `_wish` |
+| Pause/Play button on the stars | Removed (D12). Reduced motion still starts paused; Space works in the `view=full` link |
+| Copy link leaves out `view=full` | The shared link includes it, and opens the stars alone |
 
-**9 December 2026:** the four-step wizard is now ten screens (plan §13). `src/flow.js` holds the screen list and navigation rules; `app.js` has one `screenX()` per screen returning `{ content, action }`, and `render()` puts the action on the bottom bar's one main button. Older notes below that mention steps, the rail or `S.wishStage` describe the previous shell (`S.screen`, `S.posting` and `S.posted` replace them).
+## Choosing the images (`own-images.js`, `word-search.js`, `year.js`)
+
+- `chooseImages` fills 25 places: the person's own images that match a word, then everyone's from search, then a spread of their own year. Their own take up to 12 places (`OWN_SHARE`), or more if search comes up short.
+- Search needs a Premium or Supporter account. `guest` and `free` are refused without asking; any other tier tries, and a 403 decides. A refusal isn't an error: the person gets their own year.
+- Only public images are offered, because the post names and links to the one they choose.
+- Signed out: `fallback.js` picks from `channels.js`.
+
+## The word service
+
+- Code: `arena-reflective-search-spikes/worker/`. Address: `src/config.js`. Mistral first, Cloudflare Workers AI as the fallback. Deploys are by hand.
+- Takes 30 to 4,000 characters and a `count` from 3 to 10 (3 if left out). The tool cuts longer writing to 4,000 and asks for ten.
+- Limits: 10 requests a minute per connection, 60 a minute for everyone together. Counts are approximate; the spending cap in Mistral is the hard stop.
+- Logs record an error number, never what was sent or what came back. Keep it that way: the About page promises privacy.
 
 ## Shared code this tool uses (all in `shared/`)
 
@@ -49,7 +70,7 @@ Module-level flags: `fetching`, `gridLoading`, `gridError`, `gridGen` (drops sta
 
 ## Checking
 
-- `npm test` from the repo root (`colours.test.js` is the only test here so far).
+- `npm test` from the repo root runs everything, including the word service's tests.
 - The agent's Linux shell can't run Vitest; it checks pure functions with `node --input-type=module -e …`, and the built page's scripts for syntax and duplicate names.
 
 ## Phase 3 notes (canvas)

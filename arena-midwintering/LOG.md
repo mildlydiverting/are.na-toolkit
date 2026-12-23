@@ -153,3 +153,53 @@ Moved without changing logic; each module's tests went with it.
 - 13 Dec: signed out, the Wish screen now says the wish won’t be posted.
 
 - 13 Dec: “Save your notes (PDF)” on Sent (`keepsake-pdf.js`, no library; pages are drawn as pictures, so text isn’t selectable). The Markdown save stays as “Save your notes (text)”.
+
+## 16 to 23 December 2026: copy, launch and first wishes
+
+Written up on 23 December from the git history. Commit numbers are in brackets.
+
+### Copy, and notes that survive a reload (16 to 17 Dec)
+
+- Kim's first full edit of `COPY.md` (`2b89882`), then applied to the tool (`426e368`).
+- `notes-store.js`: writing is kept in `sessionStorage`, so a reload doesn't lose it. It goes when the tab closes. This replaces "memory only".
+- Long writing is no longer refused: the first 4,000 characters are sent.
+- Breathing became four equal beats: in, hold, out, hold.
+
+### More copy, and the About page (20 Dec, `dfeca9d`)
+
+- `src/about.html`: About and privacy, a page of its own. `build.js` now builds two pages. The long privacy text on Welcome is now a short line with a link.
+- Stars starts from a blank screen. The background arrives on the first hold and the stars on the first breath out.
+
+### Review fixes, then published (22 Dec, `450905c`, `194122a`)
+
+- Next also appears in the page, once someone has written or chosen something.
+- Signed out: no Ready to send, and the last screen is called "Yours to keep". The public channels' images also stand in on Arriving.
+- The shared link opens the stars alone (`view=full`).
+- Midwintering has its own footer, because the toolkit's says data only goes to are.na.
+- Word service: words the AI has glued together are dropped. The PDF gained the address and a QR code.
+- Merged `origin/main`, then built to `docs/`: **the ten-screen version went live**, replacing the old four-step page.
+- Word service rate limits: 10 requests a minute per connection, 60 a minute for everyone together (`47c7605`).
+
+### Layout, own pictures and the real channel (23 Dec, just after midnight)
+
+- One left edge on every screen but Stars, one soft backing for words over pictures, and nothing shifts as things appear (`7784cc4`).
+- **Wishes now post to `midwintering`, not `zz-test-channel`** (`1fb625b`).
+- `own-images.js`: Your image favours the person's own pictures. Free accounts, which can't search, get a spread of their year.
+- Breath lines last 4 seconds each, fades included.
+- Midwintering card and picture added to the toolkit index page (`1fb625b`, `4a91096`).
+- Picking an image no longer flashes: the choice is updated in place (`affd5a7`).
+- Square share picture, sharing details, and starter text for search engines and anyone without JavaScript (`01bad3e`).
+- The wish became the block's title, and the three words moved to the description. This changes D16 (`a68e461`).
+- Word service: logs can no longer include anyone's writing. Deployed as `b332ae42`. Its tests now run with the rest (`c2d90cf`).
+
+### First wishes (23 Dec)
+
+- Five wishes in the channel by the morning, one from someone other than Kim, so posting works for other people's accounts. The GIFs are 7 to 9 MB, not the 13 MB the copy said then.
+
+### Docs brought up to date (23 Dec)
+
+- Rewrote `README.md` and `HANDOFF.md`; updated `NOTES.md`, the toolkit `README.md` and `AGENTS.md`. New README picture, `docs/arena-midwintering-wide.jpg` (1600 × 900), drawn with the tool's own `drift.js`, `backdrop.js` and asterisk. No code changed; tests not run.
+
+### Small fixes (23 Dec)
+
+- GIF size in the copy is now "about 8 MB" (was 13), in the tool and `COPY.md`. Out-of-date comments in `config.js` and `index.html` corrected, and the end of `COPY.md`. Built to `dist/` and `docs/`.
