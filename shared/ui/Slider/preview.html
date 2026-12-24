@@ -1,3 +1,17 @@
-<!-- @dsCard group="Forms" height=240 -->
-<div id="demo" style="display:flex;flex-direction:column;gap:20px;max-width:320px;padding:16px"></div>
-<script>document.getElementById('demo').append(ArenaToolkit.Slider({ label: 'Colours', min: 4, max: 12, value: 8 }), ArenaToolkit.Slider({ label: 'Hue rotation', min: -30, max: 30, value: 0, format: v => v + '°' }));</script>
+<!-- @dsCard group="Forms" height=215 -->
+<!doctype html>
+<html>
+<head><style>
+  body { margin: 0; padding: 20px; background: var(--surface-page); color: var(--text-primary); font: var(--text-body); font-family: var(--font-sans); }
+  #root { display: flex; flex-direction: column; gap: 20px; max-width: 320px; }
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+  var atk = window.ArenaToolkit;
+  var root = document.getElementById('root');
+  root.appendChild(atk.Slider({ label: 'Colours', min: 4, max: 12, value: 8 }));
+  root.appendChild(atk.Slider({ label: 'Hue rotation', min: -30, max: 30, value: 0, format: function (v) { return v + '°'; } }));
+</script>
+</body>
+</html>

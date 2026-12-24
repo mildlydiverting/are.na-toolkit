@@ -7,10 +7,12 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, watch } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderHead, SITE } from '../shared/head/head.js';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const MARKER = /^[ \t]*<!--\s*@include\s+(\S+)\s*-->[ \t]*$/gm;
+const HEAD_MARKER = /^[ \t]*<!--\s*@head\s+(\S+)\s*-->[ \t]*$/gm;
 
 // "shared/…" resolves from the repo root; anything else from the tool's src/.
 export function resolveSource(spec, srcDir, repoRoot = REPO_ROOT) {
@@ -72,6 +74,24 @@ function assertImportsIncluded(jsFiles, repoRoot) {
   }
 }
 
+// <!-- @head ./head.json --> → the page's title, sharing tags and JSON-LD (shared/head/README.md).
+function resolveHead(html, { srcDir, repoRoot }) {
+  return html.replace(HEAD_MARKER, (_, spec) => {
+    const file = resolveSource(spec, srcDir, repoRoot);
+    if (!existsSync(file)) throw new Error(`@head "${spec}" not found (looked for ${file})`);
+    try {
+      const meta = JSON.parse(readFileSync(file, 'utf8'));
+      const tags = renderHead(meta);
+      if (meta.image && !existsSync(path.join(repoRoot, 'docs', SITE.images, meta.image))) {
+        throw new Error(`the picture ${meta.image} isn't in docs/${SITE.images}`);
+      }
+      return tags;
+    } catch (err) {
+      throw new Error(`@head "${spec}": ${err.message}`);
+    }
+  });
+}
+
 export function resolveIncludes(html, { srcDir, repoRoot = REPO_ROOT } = {}) {
   const jsFiles = [...html.matchAll(MARKER)]
     .filter(([, spec]) => path.extname(spec).toLowerCase() === '.js')
@@ -81,7 +101,7 @@ export function resolveIncludes(html, { srcDir, repoRoot = REPO_ROOT } = {}) {
     });
   assertImportsIncluded(jsFiles, repoRoot);
 
-  return html.replace(MARKER, (_, spec) => {
+  return resolveHead(html, { srcDir, repoRoot }).replace(MARKER, (_, spec) => {
     const file = resolveSource(spec, srcDir, repoRoot);
     const ext = path.extname(spec).toLowerCase();
     const text = read(file, spec);

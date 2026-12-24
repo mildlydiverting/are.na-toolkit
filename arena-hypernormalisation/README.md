@@ -1,6 +1,6 @@
 # Are.na Hypernormalisation
 
-![Screenshot from Are.na Hypernormalisation showing a woman performing an acrobatic strech and the words "NO, ITS FINE, REALLY"](../docs/arena-hypernormalisation3.jpg)
+![Screenshot from Are.na Hypernormalisation showing a woman performing an acrobatic strech and the words "NO, ITS FINE, REALLY"](../docs/images/arena-hypernormalisation3.jpg)
 
 **[Try it](https://mildlydiverting.github.io/are.na-toolkit/arena-hypernormalisation.html)**
 

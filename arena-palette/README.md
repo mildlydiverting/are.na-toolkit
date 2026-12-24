@@ -1,6 +1,6 @@
 # Are.na Palette
 
-![Screenshot of Are.na Palette: the steps down the left, a photograph of paint swatches, and the named colours taken from it](../docs/arena-palette-2.jpg)
+![Screenshot of Are.na Palette: the steps down the left, a photograph of paint swatches, and the named colours taken from it](../docs/images/arena-palette-2.jpg)
 
 **[Try it](https://mildlydiverting.github.io/are.na-toolkit/arena-palette.html)**
 

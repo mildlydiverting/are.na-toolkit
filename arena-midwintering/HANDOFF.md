@@ -17,7 +17,8 @@
 - **Posted block:** the title is the wish, on one line, cut at 60 characters. The description is the whole wish, the three words, the source block, then the channel link.
 - **Notes** are kept in `sessionStorage`, so a reload or signing in doesn't lose them. They go when the tab closes.
 - **Stars:** four-second breaths, three times round, with a soft glow behind.
-- **Share pictures:** `docs/arena-midwintering-square.png` (first) and `-preview.png`. `docs/arena-midwintering-wide.jpg` (1600 × 900) is for the README.
+- **Pictures** are in `docs/images/`. `arena-midwintering-share.jpg` (1200 × 630) is the one for shared links. `-wide.jpg` is for the README and the index page. `-square.png` and `-preview.png` are no longer used.
+- **Title, description and sharing tags** come from `src/head.json` (`shared/head/README.md`).
 
 ## Open
 

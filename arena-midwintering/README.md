@@ -1,6 +1,6 @@
 # Midwintering
 
-![White and grey asterisk stars falling through a deep blue sky](../docs/arena-midwintering-wide.jpg)
+![White and grey asterisk stars falling through a deep blue sky](../docs/images/arena-midwintering-wide.jpg)
 
 **[Try it](https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering.html)** · [See everyone's wishes](https://www.are.na/kim-plowright/midwintering) · [About and privacy](https://mildlydiverting.github.io/are.na-toolkit/arena-midwintering-about.html)
 

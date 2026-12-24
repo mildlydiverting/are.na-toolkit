@@ -11,6 +11,7 @@ This folder is a **copy**. The master is the Arena Toolkit design-system artifac
 | `<Component>/README.md`, `preview.html` | `project/components/<Component>/…` | ConnectionListInfo, ConnectionList, ThemeChooser, StatusMessage, AccountMenu, AuthPanel, Checkbox, Radio, Slider, OptionList, Progress, StatGrid, StatusLog, Footer, Notice and Toast live here; the older components are documented in the artifact only |
 | `theme-chooser.test.js`, `progress.test.js` | — | test the pure logic (`ThemeChooser.resolve`, `Progress.model`) by loading `bundle.js` with a stub `window` |
 | `index.d.ts` | `project/components/index.d.ts` | artifact only; not copied here |
+| `../head/README.md` | `project/page-details.md` | the "Page details" guide: a shorter version of ours. The repo is the master for this one; update both |
 
 ## Check for drift
 

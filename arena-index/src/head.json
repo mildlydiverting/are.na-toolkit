@@ -1,0 +1,39 @@
+{
+  "page": "index.html",
+  "name": "Are.na Tools and Toys",
+  "title": "Are.na Tools and Toys - by Kim @mildlydiverting",
+  "shareTitle": "Are.na Tools and Toys",
+  "description": "Free browser tools and toys for are.na: a gentle year-end ritual, colour palettes from images, ambient documentary slideshows, random block displays, and tools to merge channels, inspect blocks and find duplicates.",
+  "image": "arena-merge-share.jpg",
+  "imageAlt": "Three overlapping asterisks on deep blue, the middle one patterned",
+  "tools": [
+    {
+      "name": "Are.na Hypernormalisation",
+      "page": "arena-hypernormalisation.html"
+    },
+    {
+      "name": "Midwintering",
+      "page": "arena-midwintering.html"
+    },
+    {
+      "name": "Are.na Palette",
+      "page": "arena-palette.html"
+    },
+    {
+      "name": "Are.na Picks",
+      "page": "arena-picks.html"
+    },
+    {
+      "name": "Are.na Merge",
+      "page": "arena-merge.html"
+    },
+    {
+      "name": "Are.na Palimpsest",
+      "page": "arena-palimpsest.html"
+    },
+    {
+      "name": "Are.na Duplicate Finder",
+      "page": "arena-duplicate-finder.html"
+    }
+  ]
+}

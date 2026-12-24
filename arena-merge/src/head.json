@@ -1,0 +1,10 @@
+{
+  "page": "arena-merge.html",
+  "name": "Are.na Merge",
+  "title": "Are.na Merge — combine two channels",
+  "shareTitle": "Are.na Merge",
+  "description": "Merge all blocks from one are.na channel into another. Runs in your browser, your token stays local.",
+  "image": "arena-merge-share.jpg",
+  "imageAlt": "Three overlapping asterisks on deep blue, the middle one patterned",
+  "category": "UtilitiesApplication"
+}

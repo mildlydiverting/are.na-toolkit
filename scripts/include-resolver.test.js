@@ -95,3 +95,21 @@ describe('stripModuleSyntax', () => {
     expect(stripModuleSyntax(src)).toBe(src);
   });
 });
+
+describe('@head', () => {
+  const head = { page: 'x.html', title: 'X', description: 'About X.' };
+
+  it('writes the page details from a json file', () => {
+    writeFileSync(path.join(srcDir, 'head.json'), JSON.stringify(head));
+    expect(resolveIncludes('<!-- @head ./head.json -->', opts())).toContain('<title>X</title>');
+  });
+
+  it('errors when the picture is not in docs/images', () => {
+    writeFileSync(path.join(srcDir, 'pic.json'), JSON.stringify({ ...head, image: 'x-share.jpg', imageAlt: 'X' }));
+    expect(() => resolveIncludes('<!-- @head ./pic.json -->', opts())).toThrow(/x-share\.jpg isn't in docs\/images/);
+  });
+
+  it('errors when the json file is missing', () => {
+    expect(() => resolveIncludes('<!-- @head ./nope.json -->', opts())).toThrow(/@head ".\/nope\.json" not found/);
+  });
+});

@@ -1,6 +1,6 @@
 # Are.na Duplicate Finder
 
-![The Are.na Duplicate Finder, showing its six steps and the Connect to are.na screen](../docs/arena-duplicate-finder-preview.jpg)
+![The Are.na Duplicate Finder, showing its six steps and the Connect to are.na screen](../docs/images/arena-duplicate-finder-preview.jpg)
 
 **[Try it](https://mildlydiverting.github.io/are.na-toolkit/arena-duplicate-finder.html)**. It needs a personal access token that can write.
 

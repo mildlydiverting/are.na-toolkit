@@ -1,6 +1,6 @@
 # Are.na Merge
 
-![Are.na logos, merging](../docs/arena-merge.png)
+![Are.na logos, merging](../docs/images/arena-merge.png)
 
 **[Try it](https://mildlydiverting.github.io/are.na-toolkit/arena-merge.html)**
 

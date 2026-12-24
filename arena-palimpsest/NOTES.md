@@ -35,7 +35,7 @@ v1 shipped (read-only). Plan: `_claude/arena-palimpsest-build-plan.md`. User doc
 
 ## Open items
 - v1.1 ideas: JSON and Markdown export, channel URLs as input, an opt-in per-channel connection lookup.
-- `docs/arena-palimpsest-preview.jpg` shows block 51566599 in the Light theme.
+- `docs/images/arena-palimpsest-preview.jpg` shows block 51566599 in the Light theme.
 - Still to check by hand: a private block, a private channel (red styling), a block with a `dupe_of` marker, phone width, every theme across the whole page, the 401/403 card and a live 429 banner.
 - are.na search does not index metadata (tested 2026-10-20), so no metadata-to-search links. Possible instead: a channel-scoped scan of block metadata.
 - Plan history and what changed since: `_claude/arena-palimpsest-build-plan.md` (see its "As built" section).
