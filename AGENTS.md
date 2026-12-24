@@ -44,6 +44,8 @@ See `CLAUDE.md`.
   ```
 - Node tooling (≥20): `npm install`, then `npm test` (Vitest) and `npm run build` (every tool with a `build.js`; add `--docs` to copy to `docs/`).
 - **Build guard:** inlining strips `import` lines, so every file a source imports must also be listed as an `@include` in the tool's `src/index.html` (before the file that imports it). The build now fails, naming the marker to add, if one is missing (`scripts/include-resolver.js`). Added 2 Dec 2026 after `throttle.js` started importing `rate-limits.js` and five built pages loaded broken.
+- **Page details** (title, description, sharing tags, JSON-LD) come from a `head.json` per page, through `<!-- @head ./head.json -->`. Never write these tags by hand: see `shared/head/README.md`. Hypernormalisation has no build, so its tags are pasted in from `scripts/print-head.js`; Picks still has its own.
+- **Pictures** live in `docs/images/`. Sharing pictures are 1200 × 630 and end in `-share.jpg`. Exception: `docs/arena-picks.jpg` stays put, because the Picks page (synced from its own repo) points at it.
 - Serve locally (needed for canvas PNG export — `file://` fails CORS):
   ```bash
   python3 -m http.server 8080

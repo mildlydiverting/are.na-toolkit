@@ -61,7 +61,7 @@ node scripts/build-all.js --docs       # every tool that has a build.js
 
 ```
 are.na-toolkit/
-├── docs/                          # GitHub Pages: the live tools, screenshots, index.html
+├── docs/                          # GitHub Pages: the live tools, index.html, and images/
 ├── arena-index/                   # the front page: src/, dist/, build.js (builds docs/index.html)
 ├── arena-hypernormalisation/      # single-file tool (+ README, NOTES)
 ├── arena-palette/                 # src/, dist/, build.js
@@ -73,12 +73,13 @@ are.na-toolkit/
 ├── arena-reflective-search-spikes/ # experiments, and Midwintering’s word service (worker/)
 ├── arena-uploader/                # Python prototype
 ├── shared/
+│   ├── head/                      # page details: titles, sharing tags and JSON-LD, from each head.json
 │   ├── ui/                        # the design system (a copy of the claude.ai artifact; see its README)
 │   ├── api/                       # are.na client, sign-in, request throttle, URL helpers
 │   ├── widgets/                   # connect (token) step, channel picker and finder
 │   ├── colour/                    # colour extraction, conversion and drawing
 │   └── third_party/               # vendored libraries
-├── scripts/                       # @include resolver and build-all
+├── scripts/                       # @include and @head resolver, build-all, print-head
 ├── AGENTS.md, CLAUDE.md           # state of play and rules, for people and AI agents picking this up
 └── README.md
 ```

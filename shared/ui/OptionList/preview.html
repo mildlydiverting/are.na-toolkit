@@ -1,3 +1,16 @@
-<!-- @dsCard group="Forms" height=240 -->
-<div id="demo" style="display:flex;flex-direction:column;gap:20px;max-width:320px;padding:16px"></div>
-<script>document.getElementById('demo').append(ArenaToolkit.OptionList({ label: 'Style', options: ['Bars', 'Dots', 'Stars'], value: 'Bars' }));</script>
+<!-- @dsCard group="Forms" height=150 -->
+<!doctype html>
+<html>
+<head><style>
+  body { margin: 0; padding: 20px; background: var(--surface-page); color: var(--text-primary); font: var(--text-body); font-family: var(--font-sans); }
+  #root { display: flex; flex-direction: column; gap: 20px; max-width: 320px; }
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+  var atk = window.ArenaToolkit;
+  var root = document.getElementById('root');
+  root.appendChild(atk.OptionList({ label: 'Style', options: ['Bars', 'Dots', { value: 'stars', label: 'Stars' }], value: 'Bars' }));
+</script>
+</body>
+</html>

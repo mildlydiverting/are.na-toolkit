@@ -203,3 +203,8 @@ Written up on 23 December from the git history. Commit numbers are in brackets.
 ### Small fixes (23 Dec)
 
 - GIF size in the copy is now "about 8 MB" (was 13), in the tool and `COPY.md`. Out-of-date comments in `config.js` and `index.html` corrected, and the end of `COPY.md`. Built to `dist/` and `docs/`.
+
+### One sharing picture (23 Dec)
+
+- Two sharing pictures became one, 1200 × 630 (`arena-midwintering-share.jpg`). The tags and JSON-LD now come from `src/head.json`, through the toolkit's head template. The Twitter card is the large one.
+- All pictures moved to `docs/images/`; older entries give their old places.

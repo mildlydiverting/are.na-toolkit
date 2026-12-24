@@ -4,9 +4,9 @@ The front page of the toolkit: <https://mildlydiverting.github.io/are.na-toolkit
 
 It's plain HTML, styled with the shared design system (`shared/ui/`). **Edit `src/index.html`, not `docs/index.html`**, because each build replaces the one in `docs/`.
 
-- **A tool:** copy one of the `<article class="tool">` blocks. Its picture goes in `docs/`, and looks best at 16:9.
+- **A tool:** copy one of the `<article class="tool">` blocks. Its picture goes in `docs/images/`, and looks best at 16:9.
 - **A channel:** copy one of the `<li class="channel">` lines. The address appears twice: in the link, and in the Copy button's `data-copy`. Open channels, which anyone can add to, also have `channel--open`, which makes them green.
-- **New tools:** update the two descriptions at the top of the page too (`description` and `og:description`, with its `twitter:` twin).
+- **New tools:** add them to `src/head.json` too: the `description`, and the `tools` list. See [`shared/head/`](../shared/head/README.md).
 
 ## Building
 
